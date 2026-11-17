@@ -19,8 +19,9 @@ import 'package:material_ui/material_ui.dart';
 /// label names the member, so the visible name is left out of semantics, and
 /// the pebble and the dot are decorative here. The row is not interactive.
 /// The dot follows the member's status (primary at home, a hollow ring away,
-/// none while invited) and only appears beside a [trailing] text, which is
-/// what names the status for everyone: the dot is never the only cue.
+/// none while invited or unknown) and only appears beside a [trailing] text,
+/// which is what names the status for everyone: the dot is never the only
+/// cue.
 ///
 /// Standing alone in a list, the row is Clay (`radius.row`, 26) with 12 of
 /// padding, and the list spaces rows by `AppSpacing.sm` without dividers.
