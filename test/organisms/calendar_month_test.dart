@@ -1,10 +1,12 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/bundled_fonts.dart';
 import '../helpers/contrast.dart';
 import '../helpers/host.dart';
+import '../helpers/painted_pixels.dart';
 
 /// Two weeks, Monday 26 October to Sunday 8 November 2026.
 const _dates = [
@@ -528,6 +530,25 @@ void main() {
       });
     }
 
+    _widgets('a focused day draws the ink ring outside its shape, in place '
+        'of the selected ring', (tester) async {
+      await tester.pumpWidget(
+        host(_month(view: _view(selected: '2026-11-05'))),
+      );
+      final scheme = CompappTheme.light.colorScheme;
+
+      for (final date in ['2026-11-05', '2026-11-06']) {
+        final side = _style(tester, date).side!.resolve({WidgetState.focused})!;
+        expect(side.color, scheme.onSurface, reason: date);
+        expect(side.width, AppSizes.borderEmphasis, reason: date);
+        expect(side.strokeAlign, BorderSide.strokeAlignOutside, reason: date);
+      }
+      expect(
+        _style(tester, '2026-11-05').side!.resolve({})!.strokeAlign,
+        BorderSide.strokeAlignInside,
+      );
+    });
+
     _widgets('today that is selected keeps its fill and gets the ring', (
       tester,
     ) async {
@@ -678,6 +699,55 @@ void main() {
         await tester.pumpWidget(host(_month(view: view)));
         expect(tester.takeException(), isAssertionError);
       });
+    }
+  });
+
+  group('the focus ring beside a filled day', () {
+    Future<void> focusDay(WidgetTester tester, String date) async {
+      for (var i = 0; i < 40; i++) {
+        final context = FocusManager.instance.primaryFocus?.context;
+        if (context?.findAncestorWidgetOfExactType<TextButton>()?.key ==
+            Key('calendar.day.$date')) {
+          await tester.pumpAndSettle();
+          return;
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      fail('focus never reached $date');
+    }
+
+    for (final direction in TextDirection.values) {
+      for (final focused in ['2026-11-02', '2026-11-04']) {
+        _widgets('draws its ring on all four sides next to today, '
+            '$focused, ${direction.name}', (tester) async {
+          final ink = CompappTheme.light.colorScheme.onSurface;
+          await tester.pumpWidget(host(_month(), direction: direction));
+          await focusDay(tester, focused);
+
+          final boundary = tester.getTopLeft(find.byKey(hostBoundaryKey));
+          final r = tester.getRect(_day(focused)).shift(-boundary);
+          const w = AppSizes.borderEmphasis;
+          final sides = {
+            'top': Rect.fromLTWH(r.left + 12, r.top - w, r.width - 24, w),
+            'bottom': Rect.fromLTWH(r.left + 12, r.bottom, r.width - 24, w),
+            'left': Rect.fromLTWH(r.left - w, r.top + 12, w, r.height - 24),
+            'right': Rect.fromLTWH(r.right, r.top + 12, w, r.height - 24),
+          };
+          for (final MapEntry(key: side, value: region) in sides.entries) {
+            final pixels = await paintedPixels(
+              tester,
+              hostBoundaryKey,
+              region: region,
+            );
+            expect(
+              countPixels(pixels, ink),
+              greaterThan(0),
+              reason: 'the $side of the ring of $focused',
+            );
+          }
+        });
+      }
     }
   });
 }

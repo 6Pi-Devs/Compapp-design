@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:compapp_design/src/atoms/app_pebble.dart';
 import 'package:compapp_design/src/foundation/calendar_lanes.dart';
+import 'package:compapp_design/src/foundation/equal_row.dart';
+import 'package:compapp_design/src/foundation/focus_last.dart';
 import 'package:compapp_design/src/foundation/widen.dart';
 import 'package:compapp_design/src/models/calendar_month_day.dart';
 import 'package:compapp_design/src/models/calendar_month_view.dart';
@@ -44,7 +46,9 @@ import 'package:flutter/material.dart';
 /// and the header is excluded: a screen reader reads the days, in order. The
 /// whole cell takes a tap, and the button of the number is at least
 /// `AppSizes.minTarget` wide and tall: in a phone column narrower than that it
-/// spills over its neighbors by a pixel or two, as in `CalendarStrip`.
+/// spills over its neighbors by a pixel or two, as in `CalendarStrip`. The
+/// day with focus paints after its neighbors, so its focus ring is never
+/// hidden by a filled day beside it.
 ///
 /// It is a plain column that takes its height from its content and needs a
 /// bounded width. It grows with large text instead of clipping, never clamps
@@ -218,11 +222,12 @@ class _Week extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.xs,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          EqualRow(
+            textDirection: Directionality.of(context),
             children: [
               for (final day in days)
-                Expanded(
+                FocusLast(
+                  key: ValueKey(day.date),
                   child: Widen(
                     minWidth: AppSizes.minTarget,
                     child: _DayButton(
@@ -322,8 +327,16 @@ class _DayButton extends StatelessWidget {
         ),
         backgroundColor: WidgetStatePropertyAll(fill),
         foregroundColor: WidgetStatePropertyAll(ink),
-        side: WidgetStatePropertyAll(
-          isSelected
+        // Focus is the theme's ink ring outside the shape; it takes the place
+        // of the selected ring, which is drawn inside it.
+        side: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? BorderSide(
+                  color: scheme.onSurface,
+                  width: AppSizes.borderEmphasis,
+                  strokeAlign: BorderSide.strokeAlignOutside,
+                )
+              : isSelected
               ? BorderSide(
                   color: scheme.onSurface,
                   width: AppSizes.borderEmphasis,
