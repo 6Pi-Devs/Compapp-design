@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:compapp_design/src/foundation/calendar_lanes.dart';
+import 'package:compapp_design/src/foundation/focus_last.dart';
 import 'package:compapp_design/src/foundation/widen.dart';
 import 'package:compapp_design/src/models/calendar_strip_day.dart';
 import 'package:compapp_design/src/models/calendar_strip_event.dart';
@@ -120,7 +121,7 @@ class CalendarStrip extends StatelessWidget {
                 textDirection: Directionality.of(context),
                 children: [
                   for (var i = 0; i < days.length; i++)
-                    _FocusLast(
+                    FocusLast(
                       key: ValueKey(days[i].date),
                       child: _DayColumn(
                         day: days[i],
@@ -413,57 +414,6 @@ class _EqualColumns extends MultiChildRenderObjectWidget {
   }
 }
 
-class _ColumnsParentData extends ContainerBoxParentData<RenderBox> {
-  /// Whether focus is inside this column: it paints after the others, so its
-  /// focus ring is not hidden by the filled shape of a later neighbor.
-  bool paintLast = false;
-}
-
-/// Marks its column as the one to paint last while focus is inside it.
-class _FocusLast extends StatefulWidget {
-  const new({required this.child, super.key});
-
-  final Widget child;
-
-  @override
-  State<_FocusLast> createState() => _FocusLastState();
-}
-
-class _FocusLastState extends State<_FocusLast> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return _PaintLast(
-      paintLast: _focused,
-      child: Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        includeSemantics: false,
-        onFocusChange: (focused) => setState(() => _focused = focused),
-        child: widget.child,
-      ),
-    );
-  }
-}
-
-class _PaintLast extends ParentDataWidget<_ColumnsParentData> {
-  const new({required this.paintLast, required super.child});
-
-  final bool paintLast;
-
-  @override
-  void applyParentData(RenderObject renderObject) {
-    final data = renderObject.parentData! as _ColumnsParentData;
-    if (data.paintLast == paintLast) return;
-    data.paintLast = paintLast;
-    renderObject.parent?.markNeedsPaint();
-  }
-
-  @override
-  Type get debugTypicalAncestorWidgetClass => _EqualColumns;
-}
-
 typedef _ColumnsPlan = ({
   Size size,
   int perRow,
@@ -473,8 +423,8 @@ typedef _ColumnsPlan = ({
 
 class _RenderEqualColumns extends RenderBox
     with
-        ContainerRenderObjectMixin<RenderBox, _ColumnsParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _ColumnsParentData> {
+        ContainerRenderObjectMixin<RenderBox, FocusLastParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, FocusLastParentData> {
   new(this._textDirection);
 
   TextDirection _textDirection;
@@ -487,8 +437,8 @@ class _RenderEqualColumns extends RenderBox
 
   @override
   void setupParentData(RenderBox child) {
-    if (child.parentData is! _ColumnsParentData) {
-      child.parentData = _ColumnsParentData();
+    if (child.parentData is! FocusLastParentData) {
+      child.parentData = FocusLastParentData();
     }
   }
 
@@ -593,24 +543,15 @@ class _RenderEqualColumns extends RenderBox
         final x = rtl
             ? size.width - (column + 1) * plan.columnWidth
             : column * plan.columnWidth;
-        (child.parentData! as _ColumnsParentData).offset = Offset(x, top);
+        (child.parentData! as FocusLastParentData).offset = Offset(x, top);
       }
       top += rowHeight;
     }
   }
 
   @override
-  void paint(PaintingContext context, Offset offset) {
-    // In order, and the column with focus after the others.
-    for (final last in [false, true]) {
-      for (final child in _children) {
-        final data = child.parentData! as _ColumnsParentData;
-        if (data.paintLast == last) {
-          context.paintChild(child, data.offset + offset);
-        }
-      }
-    }
-  }
+  void paint(PaintingContext context, Offset offset) =>
+      paintFocusedLast(context, offset, _children);
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
