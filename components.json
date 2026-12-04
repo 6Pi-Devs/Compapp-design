@@ -626,6 +626,59 @@
       ]
     },
     {
+      "id": "app-house-loader",
+      "level": "atom",
+      "class": "AppHouseLoader",
+      "playground": "Atoms/AppHouseLoader/playground",
+      "path": "atoms/app_house_loader.dart",
+      "props": [
+        { "name": "label", "type": "String", "required": true, "default": "what is loading, such as \"Loading your home…\": shown under the house and announced" }
+      ],
+      "variants": ["house"],
+      "states": ["frozen", "reduced"],
+      "semantics": "One live region named by label, announced once; the drawing is excluded from semantics",
+      "key": "none",
+      "stories": [
+        "Atoms/AppHouseLoader/house-frozen",
+        "Atoms/AppHouseLoader/house-reduced"
+      ],
+      "notes": [
+        "The loading state of a full screen (Compapp-design#69), from the Dashboard · loading artboard: the preset house of the internal WireframeHouse, projected by IsometricProjection (foundation/, the only isometric math in the package, reused by the Glasshouse of Compapp-design#72) and drawn by HouseOutlinePainter. Every face is clay at decor.wire-face (28%), every floor clay at decor.wire-floor (40%), outlined in iris with dashes of size.wire-dash on and size.wire-dash-gap off (5 and 5), size.wire-stroke (1.2) wide. A scan band of iris at decor.scan-band (16%) sweeps the floor, under a glow of iris-deep at decor.house-shadow (10%) blurred by size.house-shadow-blur (14). The label is font.loader-label (Unbounded 600, 15/22) in ink.",
+        "Motion: the dashes march two dash periods per motion.loading-dash (1.2 s linear loop); the band crosses the floor in motion.loading-scan (2.4 s ease-in-out, alternating). These loops are the one exception to the 2 second rule, and the app removes the loader once the content arrives. Reduce motion draws a static outline with no band and runs no ticker. The tickers follow TickerMode.",
+        "Budget: the outline is projected once per size and kept; a frame only walks the kept polygons to place the dashes and moves the band, inside its own RepaintBoundary. The glow is outside it and never repaints.",
+        "The house is size.house-loader-width (344) wide and shrinks to fit a narrower column. The stories freeze the tickers (TickerMode off), so the dashes and the band stand at their first frame; the reduced state is the reduce motion fallback, through AppAccessibilityScope."
+      ]
+    },
+    {
+      "id": "app-skeleton",
+      "level": "atom",
+      "class": "AppSkeleton",
+      "playground": "Atoms/AppSkeleton/playground",
+      "path": "atoms/app_skeleton.dart",
+      "props": [
+        { "name": "height", "type": "double", "required": true, "default": "height of the block, the height of what it stands in for" },
+        { "name": "width", "type": "double?", "required": false, "default": "null: the block takes the width its parent gives (a row, a grid cell)" },
+        { "name": "shape", "type": "AppSkeletonShape", "required": false, "default": "pill (radius.pill, a circle when width equals height); row (radius.row, 26) and tile (radius.tile, 32)" }
+      ],
+      "variants": ["pill", "row", "tile"],
+      "states": ["shimmer", "reduced"],
+      "semantics": "Decorative, excluded from semantics: the loader of the screen announces the loading",
+      "key": "none",
+      "stories": [
+        "Atoms/AppSkeleton/pill-shimmer",
+        "Atoms/AppSkeleton/pill-reduced",
+        "Atoms/AppSkeleton/row-shimmer",
+        "Atoms/AppSkeleton/row-reduced",
+        "Atoms/AppSkeleton/tile-shimmer",
+        "Atoms/AppSkeleton/tile-reduced"
+      ],
+      "notes": [
+        "A skeleton block of the Dashboard · loading artboard (Compapp-design#69): clay at decor.skeleton (50%) with a 1 px edge of clay at decor.skeleton-edge (85%) inside it, swept by a shimmer to full clay. The app composes the blocks into the skeleton of each screen by size and shape; a skeleton layout per screen is out of scope.",
+        "Motion: the shimmer is the artboard's gradient (clay at 50% to 30% of its line, full clay at 50%, 50% again from 70%, at 100 degrees, twice as wide as the block and tiled) moving two tiles per motion.shimmer (1.6 s linear loop), a loading indicator and so the exception to the 2 second rule. Reduce motion keeps the block at decor.skeleton with no ticker. The ticker follows TickerMode.",
+        "Clay at a share, rather than the artboard's white, so the night theme gets raised blocks of night-raise instead of bright ones; in the light theme clay is white, as on the artboard. The stories freeze the ticker (TickerMode off), so the shimmer stands at its first frame, the highlight on the end edge."
+      ]
+    },
+    {
       "id": "member-row",
       "level": "molecule",
       "class": "MemberRow",

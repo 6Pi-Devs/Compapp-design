@@ -59,7 +59,8 @@
     "ring-label": { "$type": "typography", "$value": { "fontFamily": "Figtree", "fontWeight": 700, "fontSize": "15px", "lineHeight": "15px" } },
     "code": { "$type": "typography", "$value": { "fontFamily": "Unbounded", "fontWeight": 700, "fontSize": "26px", "lineHeight": "32px", "letterSpacing": "3px" }, "$description": "a code the person reads out or types, such as the personal code of the code card" },
     "code-input": { "$type": "typography", "$value": { "fontFamily": "Figtree", "fontWeight": 700, "fontSize": "28px", "lineHeight": "32px" }, "$description": "the characters of the code input, one per cell; Figtree because six Unbounded digits do not fit the cells of a 360 px phone at text scale 2.0" },
-    "caption": { "$type": "typography", "$value": { "fontFamily": "Figtree", "fontWeight": 500, "fontSize": "13px", "lineHeight": "18px" } }
+    "caption": { "$type": "typography", "$value": { "fontFamily": "Figtree", "fontWeight": 500, "fontSize": "13px", "lineHeight": "18px" } },
+    "loader-label": { "$type": "typography", "$value": { "fontFamily": "Unbounded", "fontWeight": 600, "fontSize": "15px", "lineHeight": "22px" }, "$description": "the short line under the house loader, such as \"Loading your home…\", Unbounded 600 at 15 as on the Dashboard · loading artboard" }
   },
   "space": {
     "xs": { "$type": "dimension", "$value": "4px" },
@@ -231,7 +232,12 @@
     "float-button": { "$type": "dimension", "$value": "48px", "$description": "side of a floating round button, such as back or add" },
     "knock-width": { "$type": "dimension", "$value": "96px", "$description": "least width of the knock button, it grows with its text" },
     "knock-ring": { "$type": "dimension", "$value": "24px", "$description": "side of the ring of the knock button while it waits" },
-    "dialog-max-width": { "$type": "dimension", "$value": "560px", "$description": "widest a dialog grows on a tablet or in landscape, as on Material 3" }
+    "dialog-max-width": { "$type": "dimension", "$value": "560px", "$description": "widest a dialog grows on a tablet or in landscape, as on Material 3" },
+    "wire-stroke": { "$type": "dimension", "$value": "1.2px", "$description": "stroke of the dashed outline of the house loader" },
+    "wire-dash": { "$type": "dimension", "$value": "5px", "$description": "dash of the outline of the house loader" },
+    "wire-dash-gap": { "$type": "dimension", "$value": "5px", "$description": "gap of the outline of the house loader" },
+    "house-loader-width": { "$type": "dimension", "$value": "344px", "$description": "widest the house of the house loader draws, as on the Dashboard · loading artboard; it shrinks to fit a narrower column" },
+    "house-shadow-blur": { "$type": "dimension", "$value": "14px", "$description": "blur sigma of the glow under the house loader, the CSS blur(14px)" }
   },
   "state-layer": {
     "pressed-primary": { "$type": "number", "$value": 0.12, "$description": "ink over a primary fill when pressed" },
@@ -249,7 +255,13 @@
   },
   "decor": {
     "room-edge": { "$type": "number", "$value": 0.35, "$description": "glow ring of a room whose owner is home and edge of an occupied room, as a share of their color" },
-    "liquid-back": { "$type": "number", "$value": 0.45, "$description": "back wave of a liquid fill, behind the front one, as a share of the liquid's colour" }
+    "liquid-back": { "$type": "number", "$value": 0.45, "$description": "back wave of a liquid fill, behind the front one, as a share of the liquid's colour" },
+    "wire-face": { "$type": "number", "$value": 0.28, "$description": "fill of a face of the house loader, as a share of clay" },
+    "wire-floor": { "$type": "number", "$value": 0.4, "$description": "fill of a floor of the house loader, as a share of clay" },
+    "scan-band": { "$type": "number", "$value": 0.16, "$description": "scan band of the house loader, as a share of iris" },
+    "house-shadow": { "$type": "number", "$value": 0.1, "$description": "glow under the house loader, as a share of iris-deep" },
+    "skeleton": { "$type": "number", "$value": 0.5, "$description": "fill of a skeleton block, as a share of clay; under reduce motion it stays at this fill" },
+    "skeleton-edge": { "$type": "number", "$value": 0.85, "$description": "1 px edge of a skeleton block, as a share of clay" }
   },
   "opacity": {
     "disabled-inverse-label": { "$type": "number", "$value": 0.65, "$description": "label drawn on the inverse surface, such as a snackbar action, when its control is disabled; 4.5:1 in both themes" }
