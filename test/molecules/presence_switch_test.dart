@@ -211,7 +211,6 @@ void main() {
   group('look', () {
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
-      final colors = theme.extension<AppColors>()!;
 
       for (final direction in TextDirection.values) {
         testWidgets('the selected side is filled: primary at home, the away '
@@ -219,7 +218,7 @@ void main() {
             '($name)', (tester) async {
           for (final (value, selected, other, fill) in [
             (Presence.home, _home, _away, scheme.primary),
-            (Presence.away, _away, _home, colors.presenceAway),
+            (Presence.away, _away, _home, scheme.onSurfaceVariant),
           ]) {
             await tester.pumpWidget(
               host(
@@ -280,7 +279,7 @@ void main() {
           'selected side, muted ink on the other ($name)', (tester) async {
         for (final (value, selected, other, onFill) in [
           (Presence.home, _home, _away, scheme.onPrimary),
-          (Presence.away, _away, _home, colors.onPresenceAway),
+          (Presence.away, _away, _home, scheme.surfaceContainerLowest),
         ]) {
           await tester.pumpWidget(
             host(
@@ -413,7 +412,6 @@ void main() {
       required String awayText,
     }) async {
       final scheme = theme.colorScheme;
-      final colors = theme.extension<AppColors>()!;
       var label = double.infinity;
       var glyph = double.infinity;
       var split = false;
@@ -492,7 +490,7 @@ void main() {
 
       for (final (text, side, onFill, which) in [
         (homeText, _home, scheme.onPrimary, 'home'),
-        (awayText, _away, colors.onPresenceAway, 'away'),
+        (awayText, _away, scheme.surfaceContainerLowest, 'away'),
       ]) {
         final inks = [scheme.onSurfaceVariant, onFill];
         final textRect = inBoundary(
@@ -686,7 +684,7 @@ void main() {
       );
       expect(
         await fill(tester, _away),
-        isSameColorAs(CompappTheme.light.extension<AppColors>()!.presenceAway),
+        isSameColorAs(CompappTheme.light.colorScheme.onSurfaceVariant),
       );
       expect(tester.hasRunningAnimations, isFalse);
     });
@@ -753,7 +751,7 @@ void main() {
       );
       expect(
         await fill(tester, _away),
-        isSameColorAs(CompappTheme.light.extension<AppColors>()!.presenceAway),
+        isSameColorAs(CompappTheme.light.colorScheme.onSurfaceVariant),
       );
     });
 
@@ -1350,7 +1348,6 @@ void main() {
   group('contrast', () {
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
-      final colors = theme.extension<AppColors>()!;
       final backgrounds = {
         'page': scheme.surface,
         'card': scheme.surfaceContainerLowest,
@@ -1360,7 +1357,10 @@ void main() {
         expectContrast(
           {
             'home selected': (scheme.onPrimary, scheme.primary),
-            'away selected': (colors.onPresenceAway, colors.presenceAway),
+            'away selected': (
+              scheme.surfaceContainerLowest,
+              scheme.onSurfaceVariant,
+            ),
             'unselected': (
               scheme.onSurfaceVariant,
               scheme.surfaceContainerHigh,
@@ -1376,7 +1376,7 @@ void main() {
           {
             'home fill/track': (scheme.primary, scheme.surfaceContainerHigh),
             'away fill/track': (
-              colors.presenceAway,
+              scheme.onSurfaceVariant,
               scheme.surfaceContainerHigh,
             ),
             for (final background in backgrounds.entries) ...{

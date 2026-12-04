@@ -28,12 +28,12 @@ void main() {
       final colors = theme.extension<AppColors>()!;
       final icons = {for (final s in styles.values) s.icon};
       expect(icons, hasLength(CalendarEventKind.values.length));
-      expect(styles[CalendarEventKind.visit]!.fill, colors.pebbleSky);
-      expect(styles[CalendarEventKind.overnight]!.fill, colors.pebbleApricot);
-      expect(styles[CalendarEventKind.other]!.fill, colors.pebbleSand);
+      expect(styles[CalendarEventKind.visit]!.fill, colors.lightAzure);
+      expect(styles[CalendarEventKind.overnight]!.fill, colors.lightAmber);
+      expect(styles[CalendarEventKind.other]!.fill, colors.lightTeal);
       final absence = styles[CalendarEventKind.absence]!;
       expect(absence.fill, theme.colorScheme.surfaceContainerHigh);
-      expect(absence.glyph, colors.presenceAway);
+      expect(absence.glyph, theme.colorScheme.onSurfaceVariant);
       expect(absence.border, isTrue);
       expect(
         [

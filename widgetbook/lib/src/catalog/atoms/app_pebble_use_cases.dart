@@ -85,7 +85,8 @@ Widget _pebble(BuildContext context, AppPebbleSize size, _PebbleState state) {
   };
 }
 
-const _maxJoinOrder = 11;
+/// Two rounds of the four member lights, so the knob shows the wrap.
+const _maxJoinOrder = 7;
 
 /// Every prop of [AppPebble] as a knob. The away and admin badges only draw
 /// from s44 up, so below it those knobs change nothing: that is the rule, not

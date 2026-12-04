@@ -11,11 +11,11 @@ import 'package:flutter/material.dart';
 /// event title on a colored bar.
 ///
 /// The kind picks the glyph (a person for a visit, a bed for an overnight
-/// stay, a moon for an absence, a calendar for the rest) and the color (sky,
-/// apricot, a sunken tile with a hairline, sand). The glyph and the title tell
-/// the kinds apart, never the color alone. The colored kinds use the pebble
-/// colors with the dark ink of a pebble in both themes; an absence is quiet
-/// and sunken, with the away gray on its glyph, and never a danger color.
+/// stay, a moon for an absence, a calendar for the rest) and the color (azure,
+/// amber, a sunken tile with a hairline, teal). The glyph and the title tell
+/// the kinds apart, never the color alone. The colored kinds use the member
+/// lights with the dark ink of a light in both themes; an absence is quiet and
+/// sunken, with ink-muted on its glyph, and never a danger color.
 ///
 /// A flat edge means the event goes on past that side of the days shown:
 /// [continuesBefore] flattens the start edge and [continuesAfter] the end

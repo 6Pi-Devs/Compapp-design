@@ -34,13 +34,13 @@ class AppStatusDot extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       AppDotStatus.busy => BoxDecoration(
-        color: colors.busy,
+        color: colors.emberInk,
         shape: BoxShape.circle,
       ),
       AppDotStatus.away => BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: colors.presenceAway,
+          color: scheme.onSurfaceVariant,
           width: AppSizes.borderEmphasis,
         ),
       ),

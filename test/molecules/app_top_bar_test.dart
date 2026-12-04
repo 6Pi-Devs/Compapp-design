@@ -931,12 +931,8 @@ void main() {
         );
 
         expect(tester.widget<AppPebble>(find.byType(AppPebble)).isYou, isFalse);
-        expect(countPixels(band, colors.onPebble), 0, reason: name);
-        expect(
-          countPixels(band, colors.pebbleAt(0)),
-          band.length,
-          reason: name,
-        );
+        expect(countPixels(band, colors.onLight), 0, reason: name);
+        expect(countPixels(band, colors.lightAt(0)), band.length, reason: name);
       });
     }
   });

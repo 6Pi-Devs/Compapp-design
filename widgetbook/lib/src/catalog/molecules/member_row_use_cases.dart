@@ -138,7 +138,8 @@ Widget _row(BuildContext context, _MemberState state) {
   };
 }
 
-const _maxJoinOrder = 11;
+/// Two rounds of the four member lights, so the knob shows the wrap.
+const _maxJoinOrder = 7;
 
 /// Every prop of [MemberRow] as a knob. The member is built from the knobs:
 /// its name, initials, join order, status, you and admin, and its spoken

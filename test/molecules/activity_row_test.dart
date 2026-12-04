@@ -245,7 +245,7 @@ void main() {
       ) async {
         for (final (tone, fill, glyph) in [
           (ActivityTone.neutral, scheme.surfaceContainerHigh, scheme.onSurface),
-          (ActivityTone.busy, colors.busySoft, colors.busy),
+          (ActivityTone.busy, colors.emberSoft, colors.emberInk),
         ]) {
           await tester.pumpWidget(
             host(
@@ -595,7 +595,7 @@ void main() {
               scheme.onSurface,
               scheme.surfaceContainerHigh,
             ),
-            'busy glyph/tile': (colors.busy, colors.busySoft),
+            'busy glyph/tile': (colors.emberInk, colors.emberSoft),
             for (final background in backgrounds.entries)
               'dot/${background.key}': (scheme.primary, background.value),
             for (final background in backgrounds.entries)

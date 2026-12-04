@@ -779,7 +779,6 @@ void main() {
       ) async {
         await tester.pumpWidget(host(_panel(), theme: theme));
         final boundary = tester.getTopLeft(find.byKey(hostBoundaryKey));
-        final colors = theme.extension<AppColors>()!;
 
         Rect dot(String id) => tester
             .getRect(
@@ -804,7 +803,7 @@ void main() {
           region: dot('luis'),
         );
         expect(
-          closestColorDistance(ring, colors.presenceAway),
+          closestColorDistance(ring, scheme.onSurfaceVariant),
           lessThan(0.05),
           reason: 'the ring itself is the away color',
         );

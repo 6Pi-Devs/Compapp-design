@@ -102,7 +102,7 @@ void main() {
   group('look', () {
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
-      final away = theme.extension<AppColors>()!.presenceAway;
+      final away = theme.colorScheme.onSurfaceVariant;
 
       testWidgets('each step fills its share from the start in the right '
           'color ($name)', (tester) async {
@@ -177,7 +177,7 @@ void main() {
       await tester.pumpWidget(_host(_bar(100000)));
       expect(
         await _pixel(tester, _width * 0.25 - 3),
-        isSameColorAs(CompappTheme.light.extension<AppColors>()!.presenceAway),
+        isSameColorAs(CompappTheme.light.colorScheme.onSurfaceVariant),
       );
       expect(
         await _pixel(tester, _width * 0.25 + 3),
@@ -286,7 +286,7 @@ void main() {
   group('contrast', () {
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
-      final away = theme.extension<AppColors>()!.presenceAway;
+      final away = theme.colorScheme.onSurfaceVariant;
 
       test('every fill reaches 3:1 on the track and on every surface '
           '($name)', () {

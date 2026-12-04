@@ -182,10 +182,10 @@ void main() {
               hostBoundaryKey,
               find.text('Soon'),
             ),
-            isSameColorAs(colors.busy),
+            isSameColorAs(colors.emberInk),
           );
-          expect(tester.widget<AppIcon>(_icon).color, colors.busy);
-          expect(tester.widget<AppIcon>(_statusMarker).color, colors.busy);
+          expect(tester.widget<AppIcon>(_icon).color, colors.emberInk);
+          expect(tester.widget<AppIcon>(_statusMarker).color, colors.emberInk);
         });
       }
 
@@ -884,7 +884,7 @@ void main() {
         expectContrast(
           {
             'name/card': (scheme.onSurface, card),
-            'busy status/card': (colors.busy, card),
+            'busy status/card': (colors.emberInk, card),
             'free status/card': (scheme.onSurfaceVariant, card),
           },
           minimum: 4.5,
@@ -895,9 +895,9 @@ void main() {
       test('glyphs, the ring and the border reach 3:1 ($name)', () {
         expectContrast(
           {
-            'busy glyph/card': (colors.busy, card),
-            'busy arc/track': (colors.busy, colors.busySoft),
-            'busy arc/card': (colors.busy, card),
+            'busy glyph/card': (colors.emberInk, card),
+            'busy arc/track': (colors.emberInk, colors.emberSoft),
+            'busy arc/card': (colors.emberInk, card),
             'free glyph/tile': (scheme.onSurface, scheme.surfaceContainerHigh),
             'border/page': (scheme.outline, page),
             'border/card': (scheme.outline, card),

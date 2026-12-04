@@ -24,7 +24,7 @@ import 'package:flutter/material.dart';
 /// said twice.
 ///
 /// Unread is told by the dot, a shape that is there or not, and by the spoken
-/// label, never by color alone. The tile is calm on purpose: busy is amber,
+/// label, never by color alone. The tile is calm on purpose: busy is ember,
 /// and the row has no danger color and says nothing about who is behind.
 ///
 /// The row is at least `AppSizes.row` tall and grows with large text: the
@@ -59,7 +59,7 @@ class ActivityRow extends StatelessWidget {
 
     final (tile, glyph) = switch (entry.tone) {
       ActivityTone.neutral => (scheme.surfaceContainerHigh, scheme.onSurface),
-      ActivityTone.busy => (colors.busySoft, colors.busy),
+      ActivityTone.busy => (colors.emberSoft, colors.emberInk),
     };
     const body = AppTypography.body;
     // The dot sits on the middle of the first line, which grows with the text.

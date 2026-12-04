@@ -66,7 +66,7 @@ List<String> _labels(WidgetTester tester) => [
   return switch (tone) {
     AppBadgeTone.primary => (scheme.primary, scheme.onPrimary),
     AppBadgeTone.busy => (
-      theme.extension<AppColors>()!.busySoft,
+      theme.extension<AppColors>()!.emberSoft,
       scheme.onSurface,
     ),
     AppBadgeTone.soft => (scheme.primaryContainer, scheme.onSurface),

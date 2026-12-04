@@ -59,10 +59,10 @@ void main() {
       );
       final colors = theme.extension<AppColors>()!;
       final fills = {
-        CalendarEventKind.visit: colors.pebbleSky,
-        CalendarEventKind.overnight: colors.pebbleApricot,
+        CalendarEventKind.visit: colors.lightAzure,
+        CalendarEventKind.overnight: colors.lightAmber,
         CalendarEventKind.absence: theme.colorScheme.surfaceContainerHigh,
-        CalendarEventKind.other: colors.pebbleSand,
+        CalendarEventKind.other: colors.lightTeal,
       };
       for (final entry in _entries) {
         final box = tester.widget<Container>(

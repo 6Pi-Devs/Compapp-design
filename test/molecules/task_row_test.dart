@@ -402,7 +402,7 @@ void main() {
   group('contrast', () {
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
-      final away = theme.extension<AppColors>()!.presenceAway;
+      final away = theme.colorScheme.onSurfaceVariant;
       final backgrounds = {
         'page': scheme.surface,
         'card': scheme.surfaceContainerLowest,
