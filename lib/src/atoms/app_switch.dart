@@ -30,7 +30,7 @@ class AppSwitch extends StatelessWidget {
     return MergeSemantics(
       child: InkWell(
         onTap: enabled ? () => onChanged!(!value) : null,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         canRequestFocus: false,
         excludeFromSemantics: true,
         child: ConstrainedBox(

@@ -145,11 +145,11 @@ void main() {
         final origin = tester.getTopLeft(find.byKey(barBoundaryKey));
         final inner = bell.shift(-origin);
 
-        // Inside the 44 square, away from the glyph: the surface fill.
+        // Inside the 44 circle, under the glyph: the surface fill.
         final fill = await paintedColorAt(
           tester,
           barBoundaryKey,
-          Offset(inner.left + 8, inner.bottom - 8),
+          Offset(inner.center.dx, inner.bottom - 8),
         );
         expect(
           fill,
@@ -719,7 +719,7 @@ void main() {
           final border = await paintedPixels(
             tester,
             barBoundaryKey,
-            region: Rect.fromLTWH(drawn.left, drawn.center.dy, 1, 1),
+            region: Rect.fromLTWH(drawn.left, drawn.center.dy - 2, 1, 5),
           );
 
           expect(
@@ -728,9 +728,11 @@ void main() {
             reason: name,
           );
           expect(countPixels(glyph, scheme.primary), 0, reason: name);
+          // The 1 px stroke of a circle is anti-aliased and never solid, but
+          // its core is near the outline and far from the line color.
           expect(
-            countPixels(border, scheme.outline),
-            1,
+            closestColorDistance(border, scheme.outline),
+            lessThan(0.08),
             reason: '$name border',
           );
         },

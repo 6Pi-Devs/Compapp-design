@@ -149,7 +149,7 @@ class _KnockButtonState extends State<KnockButton> {
         ),
         shape: const WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
           ),
         ),
         // A wait is a sunken, decorative state: the button is not a control

@@ -213,7 +213,7 @@ void main() {
       });
     }
 
-    testWidgets('the corners are rounded with radius.sm', (tester) async {
+    testWidgets('the corners are rounded with radius.row', (tester) async {
       await _pumpShown(tester, _bar());
 
       final decoration =
@@ -228,7 +228,7 @@ void main() {
                   )
                   .decoration
               as BoxDecoration;
-      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.sm));
+      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.row));
     });
   });
 

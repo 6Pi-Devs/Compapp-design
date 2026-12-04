@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
+import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
@@ -25,7 +26,7 @@ enum AppBadgeTone {
 /// to [maxCount] and `99+` beyond it, in primary by default. A negative count
 /// is shown as 0. The badge renders "0" when it is given 0: callers hide it
 /// instead when there is nothing to count.
-/// [AppBadge.label] is a rounded rectangle around a short text, soft by
+/// [AppBadge.label] is a pill around a short text, soft by
 /// default. Both grow with large text and never shrink it.
 ///
 /// Neither fill is the information: the number or the label is, in text that
@@ -110,7 +111,7 @@ class AppBadge extends StatelessWidget {
       badge = DecoratedBox(
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: BorderRadius.circular(AppSizes.badgeLabelRadius),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(

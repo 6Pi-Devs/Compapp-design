@@ -130,7 +130,7 @@ class _AppSheetState extends State<AppSheet> {
             decoration: BoxDecoration(
               color: scheme.surfaceContainerLowest,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppRadius.lg),
+                top: Radius.circular(AppRadius.sheet),
               ),
               boxShadow: AppShadows.sheet,
             ),

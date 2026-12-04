@@ -160,7 +160,7 @@ class _ItemSheetState extends State<ItemSheet> {
           decoration: BoxDecoration(
             color: scheme.surfaceContainerLowest,
             borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(AppRadius.lg),
+              top: Radius.circular(AppRadius.sheet),
             ),
             boxShadow: AppShadows.sheet,
           ),
@@ -228,7 +228,7 @@ class _Usage extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.tile),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: ItemSheet._gap),

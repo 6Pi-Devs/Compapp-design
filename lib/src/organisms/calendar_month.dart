@@ -94,7 +94,7 @@ class CalendarMonth extends StatelessWidget {
         decoration: BoxDecoration(
           color: scheme.surfaceContainerLowest,
           border: Border.all(color: scheme.outlineVariant),
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.tile),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
@@ -345,7 +345,7 @@ class _DayButton extends StatelessWidget {
         ),
         shape: const WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
           ),
         ),
       ),

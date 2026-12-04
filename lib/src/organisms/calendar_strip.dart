@@ -106,7 +106,7 @@ class CalendarStrip extends StatelessWidget {
         decoration: BoxDecoration(
           color: scheme.surfaceContainerLowest,
           border: Border.all(color: scheme.outlineVariant),
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.tile),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -253,7 +253,7 @@ class _DayColumn extends StatelessWidget {
         ),
         shape: const WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
           ),
         ),
       ),
@@ -359,7 +359,7 @@ class _EventRow extends StatelessWidget {
           alignment: AlignmentDirectional.centerStart,
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.row)),
             ),
           ),
         ),

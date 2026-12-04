@@ -1,5 +1,12 @@
 import 'package:flutter/painting.dart';
 
+/// Depth comes from coloured glow, not from a neutral drop shadow. Every list
+/// is ordered bottom to top, as `BoxDecoration` paints it. The shadows are the
+/// same in both themes until the night review (#79).
+///
+/// `BoxShadow` has no inset: the `*Inset` lists are the inner highlights a
+/// material paints inside its shape, one logical pixel each, offset towards
+/// the edge they light.
 abstract final class AppShadows {
   /// `elevation.sheet`: ink at 18%, in both themes.
   static const List<BoxShadow> sheet = [
@@ -10,6 +17,75 @@ abstract final class AppShadows {
     ),
   ];
 
-  /// Every token by its JSON name, checked by the parity test.
-  static const Map<String, List<BoxShadow>> values = {'sheet': sheet};
+  /// `elevation.clay`: the soft violet shadow of Clay, iris-deep at 10%.
+  static const List<BoxShadow> clay = [
+    BoxShadow(
+      color: Color.fromRGBO(58, 29, 180, 0.10),
+      offset: Offset(0, 10),
+      blurRadius: 28,
+    ),
+  ];
+
+  /// `elevation.glass`: the shadow of Glass, iris-deep at 16%.
+  static const List<BoxShadow> glass = [
+    BoxShadow(
+      color: Color.fromRGBO(58, 29, 180, 0.16),
+      offset: Offset(0, 14),
+      blurRadius: 34,
+    ),
+  ];
+
+  /// The inset layers of `elevation.glass`: a top highlight of white at 95%
+  /// and a bottom edge of ink at 6%.
+  static const List<BoxShadow> glassInset = [
+    BoxShadow(color: Color.fromRGBO(255, 255, 255, 0.95), offset: Offset(0, 1)),
+    BoxShadow(color: Color.fromRGBO(27, 18, 53, 0.06), offset: Offset(0, -1)),
+  ];
+
+  /// `elevation.glass-border`: the bright edge of Glass, white at 92%.
+  static const BorderSide glassBorder = BorderSide(
+    color: Color.fromRGBO(255, 255, 255, 0.92),
+  );
+
+  /// `elevation.nav-active`: the glow of the active nav pill and of an iris
+  /// action, iris at 45%.
+  static const List<BoxShadow> navActive = [
+    BoxShadow(
+      color: Color.fromRGBO(91, 54, 240, 0.45),
+      offset: Offset(0, 8),
+      blurRadius: 20,
+    ),
+  ];
+
+  /// The inset layer of `elevation.nav-active`: a top highlight of white at
+  /// 35%.
+  static const List<BoxShadow> navActiveInset = [
+    BoxShadow(color: Color.fromRGBO(255, 255, 255, 0.35), offset: Offset(0, 1)),
+  ];
+
+  /// Opacity of the glow of [light] over its colour.
+  static const double lightGlowOpacity = 0.55;
+
+  /// `elevation.light`: the glow of a member light or a running thing in
+  /// [color] at 55%, under a 2 px white ring at 90%.
+  static List<BoxShadow> light(Color color) => [
+    BoxShadow(
+      color: color.withValues(alpha: lightGlowOpacity),
+      offset: const Offset(0, 10),
+      blurRadius: 30,
+    ),
+    const BoxShadow(color: Color.fromRGBO(255, 255, 255, 0.9), spreadRadius: 2),
+  ];
+
+  /// Every shadow token with a fixed colour by its JSON name, the inset
+  /// layers under `<name>.inset`, checked by the parity test. `light` takes
+  /// its colour and is checked through [light].
+  static const Map<String, List<BoxShadow>> values = {
+    'sheet': sheet,
+    'clay': clay,
+    'glass': glass,
+    'glass.inset': glassInset,
+    'nav-active': navActive,
+    'nav-active.inset': navActiveInset,
+  };
 }

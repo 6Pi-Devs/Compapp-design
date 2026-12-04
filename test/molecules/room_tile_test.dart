@@ -352,8 +352,8 @@ void main() {
 
           // Along the top edge, between the corners.
           final edgeRow = <Color>[
-            for (var x = 24; x < size.width - 24; x++)
-              await paintedColorAt(tester, hostBoundaryKey, Offset(x + 0.0, 0)),
+            for (var x = AppRadius.tile; x < size.width - AppRadius.tile; x++)
+              await paintedColorAt(tester, hostBoundaryKey, Offset(x, 0)),
           ];
           final edgePixels = edgeRow.where((c) => _same(c, edge)).length;
           final gapPixels = edgeRow.where((c) => !_same(c, edge)).length;
@@ -367,7 +367,7 @@ void main() {
       });
     }
 
-    testWidgets('every wall has a 1.5 border and 16 corners', (tester) async {
+    testWidgets('every wall has a 1.5 border and tile corners', (tester) async {
       for (final state in RoomTileState.values) {
         await tester.pumpWidget(host(_cell(_tile(state: state))));
 
@@ -375,7 +375,7 @@ void main() {
         expect(shape.side.width, AppSizes.borderRoom, reason: state.name);
         expect(
           shape.borderRadius,
-          BorderRadius.circular(AppRadius.md),
+          BorderRadius.circular(AppRadius.tile),
           reason: state.name,
         );
       }

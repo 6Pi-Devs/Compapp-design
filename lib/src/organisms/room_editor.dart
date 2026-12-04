@@ -424,7 +424,7 @@ class _Card extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLowest,
         border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.tile),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: _gap),
@@ -535,7 +535,7 @@ class _IconButton extends StatelessWidget {
         foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
         ),
       ),
@@ -701,7 +701,7 @@ class _RoomRowState extends State<_RoomRow> {
           foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.sm),
+              borderRadius: BorderRadius.circular(AppRadius.row),
             ),
           ),
         ),

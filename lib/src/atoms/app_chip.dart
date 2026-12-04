@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 enum AppChipKind { room, item, type }
 
 /// A toggleable chip on top of Material's `FilterChip`, which `CompappTheme`
-/// styles: 44 tall with `radius.sm`, never a pill.
+/// styles: a pill 44 tall.
 ///
 /// Selected adds a check and a primary border, so selection never relies on
 /// color alone. A null [onTap] disables the chip. The label names the chip
@@ -94,7 +94,7 @@ class AppChip extends StatelessWidget {
             shape: kind == AppChipKind.item
                 ? const DashedBorder(
                     borderRadius: BorderRadius.all(
-                      Radius.circular(AppRadius.sm),
+                      Radius.circular(AppRadius.pill),
                     ),
                   )
                 : null,

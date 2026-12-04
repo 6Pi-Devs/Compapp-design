@@ -159,7 +159,7 @@ void main() {
         const Size(_width, 4),
       );
       final clip = tester.widget<ClipRRect>(find.byType(ClipRRect));
-      expect(clip.borderRadius, BorderRadius.circular(2));
+      expect(clip.borderRadius, BorderRadius.circular(AppRadius.pill));
       expect(
         (await _pixel(tester, 0)).a,
         lessThan(1),

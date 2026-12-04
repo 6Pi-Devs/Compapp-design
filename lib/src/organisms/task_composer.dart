@@ -178,7 +178,7 @@ class _TaskComposerState extends State<TaskComposer> {
         decoration: BoxDecoration(
           color: scheme.surfaceContainerLowest,
           border: Border.all(color: scheme.outlineVariant),
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.tile),
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -280,7 +280,7 @@ class _Suggestions extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+          borderRadius: BorderRadius.circular(AppRadius.row),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -340,7 +340,7 @@ class _Suggestion extends StatelessWidget {
           ),
           shape: const WidgetStatePropertyAll(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.row)),
             ),
           ),
         ),
