@@ -1127,7 +1127,7 @@ void main() {
                 as BoxDecoration;
         expect(card.color, scheme.surfaceContainerLowest);
         expect((card.border! as Border).top.color, scheme.outlineVariant);
-        expect(card.borderRadius, BorderRadius.circular(AppRadius.md));
+        expect(card.borderRadius, BorderRadius.circular(AppRadius.tile));
         final list =
             tester
                     .widget<DecoratedBox>(

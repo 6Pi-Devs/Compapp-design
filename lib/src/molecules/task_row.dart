@@ -96,7 +96,7 @@ class TaskRow extends StatelessWidget {
                 shape: WidgetStatePropertyAll(
                   RoundedRectangleBorder(
                     borderRadius: BorderRadius.all(
-                      Radius.circular(AppRadius.sm),
+                      Radius.circular(AppRadius.row),
                     ),
                   ),
                 ),

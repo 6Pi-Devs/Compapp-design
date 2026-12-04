@@ -277,9 +277,7 @@ void main() {
         }
       });
 
-      testWidgets('the tile has rounded corners of radius.sm ($name)', (
-        tester,
-      ) async {
+      testWidgets('the tile is a circle ($name)', (tester) async {
         await tester.pumpWidget(
           host(_row(), theme: theme, background: scheme.surface),
         );
@@ -289,7 +287,7 @@ void main() {
         final decoration =
             tester.widget<DecoratedBox>(_tile.first).decoration
                 as BoxDecoration;
-        expect(decoration.borderRadius, BorderRadius.circular(AppRadius.sm));
+        expect(decoration.borderRadius, AppRadius.orb(AppSizes.activityTile));
         expect(
           await paintedColorAt(
             tester,
@@ -303,7 +301,7 @@ void main() {
           await paintedColorAt(
             tester,
             hostBoundaryKey,
-            tile.topLeft + const Offset(AppRadius.sm, 1),
+            tile.topLeft + const Offset(AppSizes.activityTile / 2, 1),
           ),
           isNot(isSameColorAs(scheme.surface)),
           reason: 'the edge of the tile past the corner is filled',

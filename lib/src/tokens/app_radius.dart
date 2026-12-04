@@ -1,22 +1,41 @@
 import 'package:flutter/painting.dart';
 
+/// Glasshouse shapes: everything tappable is a [pill] or a circle ([orb]),
+/// containers step [row], [tile] and [sheet].
 abstract final class AppRadius {
-  static const double xs = 6;
-  static const double sm = 10;
-  static const double md = 16;
-  static const double lg = 24;
+  /// Full (`radius.pill`): larger than any shape, so the corners meet in a
+  /// stadium, half the shorter side. Buttons, chips, switches, the nav pill,
+  /// ribbons and badges.
+  static const double pill = 9999;
+
+  /// A reading row or a field (`radius.row`).
+  static const double row = 26;
+
+  /// A tile or a card (`radius.tile`).
+  static const double tile = 32;
+
+  /// A sheet or a dialog (`radius.sheet`).
+  static const double sheet = 36;
+
+  /// Fraction of the side used as the corner radius of an orb: a circle.
+  static const double orbFraction = 0.5;
 
   /// Fraction of the pebble size used as its corner radius.
   static const double pebbleFraction = 0.3;
 
   /// Every token by its JSON name, checked by the parity test.
   static const Map<String, double> values = {
-    'xs': xs,
-    'sm': sm,
-    'md': md,
-    'lg': lg,
+    'pill': pill,
+    'row': row,
+    'tile': tile,
+    'sheet': sheet,
+    'orb': orbFraction,
     'pebble': pebbleFraction,
   };
+
+  /// A circle of [size]: a member orb or a glyph tile.
+  static BorderRadius orb(double size) =>
+      BorderRadius.circular(size * orbFraction);
 
   static BorderRadius pebble(double size) =>
       BorderRadius.circular(size * pebbleFraction);

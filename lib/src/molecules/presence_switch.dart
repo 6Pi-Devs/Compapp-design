@@ -79,7 +79,7 @@ class PresenceSwitch extends StatelessWidget {
   static const double _inset = AppSpacing.xs;
   static const double _sideHeight =
       AppSizes.presenceControl - 2 * (_inset + AppSizes.hairline);
-  static const double _trackRadius = AppRadius.md;
+  static const double _trackRadius = AppRadius.row;
   static const double _sideRadius = _trackRadius - _inset - AppSizes.hairline;
 
   @override

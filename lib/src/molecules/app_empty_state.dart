@@ -102,6 +102,9 @@ class AppEmptyState extends StatelessWidget {
   }
 }
 
+/// Corner of a small room, concentric with the outline it sits in.
+const double _roomRadius = AppRadius.row - AppSpacing.xs;
+
 /// The dashed plan: a room outline holding three small rooms over one wide
 /// and one small, like a floor plan seen from above.
 class _PlanMotif extends StatelessWidget {
@@ -113,7 +116,7 @@ class _PlanMotif extends StatelessWidget {
     const gap = AppSpacing.xs;
 
     Widget room() => Expanded(
-      child: _DashedBox(color: color, radius: AppRadius.xs),
+      child: _DashedBox(color: color, radius: _roomRadius),
     );
 
     return SizedBox(
@@ -121,7 +124,7 @@ class _PlanMotif extends StatelessWidget {
       height: AppSizes.emptyMotifHeight,
       child: _DashedBox(
         color: color,
-        radius: AppRadius.md,
+        radius: AppRadius.row,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xs),
           child: Column(
@@ -150,7 +153,7 @@ class _PlanMotif extends StatelessWidget {
                       children: [
                         SizedBox(
                           width: 2 * column + gap,
-                          child: _DashedBox(color: color, radius: AppRadius.xs),
+                          child: _DashedBox(color: color, radius: _roomRadius),
                         ),
                         const SizedBox(width: gap),
                         room(),

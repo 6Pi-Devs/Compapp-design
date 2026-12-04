@@ -657,7 +657,7 @@ void main() {
         final pixels = await paintedPixels(
           tester,
           hostBoundaryKey,
-          region: Rect.fromLTWH(cell.left + 8, cell.bottom - 3, 4, 2),
+          region: Rect.fromLTWH(cell.center.dx - 2, cell.bottom - 3, 4, 2),
         );
         expect(
           countPixels(pixels, CompappTheme.light.colorScheme.primary),
@@ -683,18 +683,18 @@ void main() {
         );
         final boundary = tester.getTopLeft(find.byKey(hostBoundaryKey));
 
-        Future<List<Color>> corner(String date) async {
+        Future<List<Color>> bottom(String date) async {
           final cell = tester.getRect(_day(date)).shift(-boundary);
           return await paintedPixels(
             tester,
             hostBoundaryKey,
-            region: Rect.fromLTWH(cell.left + 8, cell.bottom - 3, 4, 2),
+            region: Rect.fromLTWH(cell.center.dx - 2, cell.bottom - 3, 4, 2),
           );
         }
 
-        final today = await corner('2026-11-01');
+        final today = await bottom('2026-11-01');
         expect(countPixels(today, scheme.primary), today.length);
-        expect(countPixels(await corner('2026-11-02'), scheme.primary), 0);
+        expect(countPixels(await bottom('2026-11-02'), scheme.primary), 0);
         for (final text in ['Sun', '1']) {
           final style = tester
               .widget<Text>(

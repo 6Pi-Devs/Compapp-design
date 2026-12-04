@@ -221,7 +221,7 @@ void main() {
       final shape =
           tester.widget<OutlinedButton>(_log).style!.shape!.resolve({})!
               as RoundedRectangleBorder;
-      expect(shape.borderRadius, BorderRadius.circular(AppRadius.sm));
+      expect(shape.borderRadius, BorderRadius.circular(AppRadius.row));
     });
 
     testWidgets('a tap calls onLogAgain once, a tap on the row does not', (

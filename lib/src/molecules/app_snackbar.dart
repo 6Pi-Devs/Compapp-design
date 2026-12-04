@@ -225,7 +225,7 @@ class _Bar extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: scheme.inverseSurface,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+          borderRadius: BorderRadius.circular(AppRadius.row),
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: AppSizes.controlLg),

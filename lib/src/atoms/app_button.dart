@@ -176,7 +176,6 @@ class AppButton extends StatelessWidget {
   ButtonStyle _style(ColorScheme scheme, AppButtonSize resolvedSize) {
     final large = resolvedSize == AppButtonSize.lg;
     final height = large ? AppSizes.controlLg : AppSizes.controlMd;
-    final radius = large ? AppRadius.md : AppRadius.sm;
 
     return ButtonStyle(
       // Pressed is a fill (below), so the ink overlay and the ripple of
@@ -185,7 +184,9 @@ class AppButton extends StatelessWidget {
       splashFactory: NoSplash.splashFactory,
       minimumSize: WidgetStatePropertyAll(Size(AppSizes.minDrawn, height)),
       shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
       ),
       backgroundColor: WidgetStateProperty.resolveWith(
         (states) => _background(scheme, states),

@@ -8,6 +8,7 @@ import '../helpers/bundled_fonts.dart';
 import '../helpers/contrast.dart';
 import '../helpers/host.dart';
 import '../helpers/painted_color.dart';
+import '../helpers/painted_pixels.dart';
 
 const _spokenInUse = 'Washer, in use by Carlos, 34 minutes';
 
@@ -221,9 +222,18 @@ void main() {
         final drawn = _drawn(tester);
         final middle = drawn.center.dy - box.top;
 
+        // The chip is a pill: its 1 px stroke at the side is a curve,
+        // anti-aliased and never solid, but its core is near the outline.
         expect(
-          await paintedColorAt(tester, hostBoundaryKey, Offset(0, middle)),
-          isSameColorAs(scheme.outline),
+          closestColorDistance(
+            await paintedPixels(
+              tester,
+              hostBoundaryKey,
+              region: Rect.fromLTWH(0, middle - 2, 1, 5),
+            ),
+            scheme.outline,
+          ),
+          lessThan(0.08),
           reason: 'the border is the outline color, 3:1 on the page',
         );
         expect(
@@ -237,14 +247,14 @@ void main() {
       });
     }
 
-    testWidgets('is a 10 radius plate with room for the 34 glyph', (
+    testWidgets('is a row radius plate with room for the 34 glyph', (
       tester,
     ) async {
       await tester.pumpWidget(host(_beacon()));
 
       final button = tester.widget<OutlinedButton>(_button);
       final shape = button.style!.shape!.resolve({})! as RoundedRectangleBorder;
-      expect(shape.borderRadius, BorderRadius.circular(AppRadius.sm));
+      expect(shape.borderRadius, BorderRadius.circular(AppRadius.row));
       expect(
         _drawn(tester).height,
         AppSizes.minDrawn,
@@ -755,7 +765,7 @@ void main() {
 
       final button = tester.widget<OutlinedButton>(_button);
       final shape = button.style!.shape!.resolve({})! as RoundedRectangleBorder;
-      expect(shape.borderRadius, BorderRadius.circular(AppRadius.md));
+      expect(shape.borderRadius, BorderRadius.circular(AppRadius.tile));
       expect(tester.getSize(_button).height, greaterThan(AppSizes.minTarget));
       expect(tester.getSize(_button).width, greaterThan(AppSizes.minTarget));
     });

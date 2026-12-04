@@ -1141,9 +1141,9 @@ void main() {
         final card = boxes.first;
         expect(card.color, scheme.surfaceContainerLowest);
         expect((card.border! as Border).top.color, scheme.outlineVariant);
-        expect(card.borderRadius, BorderRadius.circular(AppRadius.md));
+        expect(card.borderRadius, BorderRadius.circular(AppRadius.tile));
         expect(boxes[1].color, scheme.surface);
-        expect(boxes[1].borderRadius, BorderRadius.circular(AppRadius.sm));
+        expect(boxes[1].borderRadius, BorderRadius.circular(AppRadius.row));
       });
 
       _widgets('the tray has a dashed hairline outline and words in the '

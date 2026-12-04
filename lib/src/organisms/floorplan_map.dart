@@ -195,7 +195,7 @@ class _Plan extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLowest,
         border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.tile),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.sm),
@@ -207,7 +207,7 @@ class _Plan extends StatelessWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 color: scheme.surface,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
+                borderRadius: BorderRadius.circular(AppRadius.row),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.sm),
@@ -293,7 +293,9 @@ class _AwayTray extends StatelessWidget {
       child: DecoratedBox(
         decoration: ShapeDecoration(
           shape: DashedBorder(
-            borderRadius: const BorderRadius.all(Radius.circular(AppRadius.sm)),
+            borderRadius: const BorderRadius.all(
+              Radius.circular(AppRadius.row),
+            ),
             side: BorderSide(
               color: scheme.outlineVariant,
               width: AppSizes.borderRoom,
@@ -369,7 +371,7 @@ class _AbsentMember extends StatelessWidget {
         ),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
           ),
         ),
       ),

@@ -504,12 +504,10 @@ void main() {
       }
     });
 
-    testWidgets('uses token radii: md for large, sm for medium', (
-      tester,
-    ) async {
+    testWidgets('is a pill in both sizes', (tester) async {
       for (final (size, radius) in [
-        (AppButtonSize.lg, AppRadius.md),
-        (AppButtonSize.md, AppRadius.sm),
+        (AppButtonSize.lg, AppRadius.pill),
+        (AppButtonSize.md, AppRadius.pill),
       ]) {
         await tester.pumpWidget(
           _host(AppButton(label: 'Go', size: size, onPressed: () {})),

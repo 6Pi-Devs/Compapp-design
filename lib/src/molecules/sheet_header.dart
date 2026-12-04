@@ -136,7 +136,7 @@ class SheetHeader extends StatelessWidget {
                     ),
                     shape: WidgetStatePropertyAll(
                       RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
                       ),
                     ),
                   ),
@@ -232,7 +232,9 @@ class _FocusRingState extends State<_FocusRing> {
                       color: Theme.of(context).colorScheme.onSurface,
                       width: AppSizes.borderEmphasis,
                     ),
-                    borderRadius: BorderRadius.circular(AppRadius.xs),
+                    borderRadius: BorderRadius.circular(
+                      AppSizes.borderEmphasis,
+                    ),
                   ),
                 ),
               ),

@@ -138,7 +138,7 @@ class _Destination extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final ink = selected ? scheme.onSurface : scheme.onSurfaceVariant;
-    const plateRadius = BorderRadius.all(Radius.circular(AppRadius.sm));
+    const plateRadius = BorderRadius.all(Radius.circular(AppRadius.pill));
     final badge = destination.badgeCount;
     final spoken = destination.semanticLabel;
 

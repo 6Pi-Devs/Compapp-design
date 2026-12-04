@@ -72,37 +72,31 @@ abstract final class ControlThemes {
   /// Medium text button: no fill until pressed, 44 tall.
   static TextButtonThemeData textButton(ColorScheme scheme, TextTheme text) {
     return TextButtonThemeData(
-      style:
-          _base(
-            scheme,
-            text,
-            height: AppSizes.controlMd,
-            radius: AppRadius.sm,
-          ).copyWith(
-            padding: const WidgetStatePropertyAll(
-              EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
-              ),
-            ),
-            backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-            foregroundColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.disabled)
-                  ? scheme.onSurfaceVariant
-                  : scheme.primary,
-            ),
-            side: _focusSide(scheme),
+      style: _base(scheme, text, height: AppSizes.controlMd).copyWith(
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
           ),
+        ),
+        backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? scheme.onSurfaceVariant
+              : scheme.primary,
+        ),
+        side: _focusSide(scheme),
+      ),
     );
   }
 
-  /// Chip: surface fill, outline border, `radius.sm`, 44 tall. Selected is
+  /// Chip: surface fill, outline border, `radius.pill`, 44 tall. Selected is
   /// primary-soft with a primary border. `AppChip` lifts the height to 44.
   static ChipThemeData chip(ColorScheme scheme, TextTheme text) {
     final label = text.labelMedium!;
     return ChipThemeData(
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
       ),
       color: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) return scheme.surface;
@@ -175,12 +169,12 @@ abstract final class ControlThemes {
   }
 
   /// Text field: surface fill (the ground when disabled), outline border, 52
-  /// tall, `radius.sm`. Focus and error use a 2 px border.
+  /// tall, `radius.row`. Focus and error use a 2 px border.
   static InputDecorationThemeData inputDecoration(
     ColorScheme scheme,
     TextTheme text,
   ) {
-    const radius = BorderRadius.all(Radius.circular(AppRadius.sm));
+    const radius = BorderRadius.all(Radius.circular(AppRadius.row));
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
       borderRadius: radius,
       borderSide: BorderSide(color: color, width: width),
@@ -226,7 +220,6 @@ abstract final class ControlThemes {
     ColorScheme scheme,
     TextTheme text, {
     required double height,
-    double radius = AppRadius.md,
   }) {
     return ButtonStyle(
       textStyle: const WidgetStatePropertyAll(AppTypography.label),
@@ -240,7 +233,9 @@ abstract final class ControlThemes {
         ),
       ),
       shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
       ),
       elevation: const WidgetStatePropertyAll(0),
       shadowColor: const WidgetStatePropertyAll(Colors.transparent),

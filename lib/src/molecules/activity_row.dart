@@ -81,7 +81,7 @@ class ActivityRow extends StatelessWidget {
         foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
         shape: const WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.row)),
           ),
         ),
       ),
@@ -96,7 +96,7 @@ class ActivityRow extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: tile,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  borderRadius: AppRadius.orb(AppSizes.activityTile),
                 ),
                 child: Center(
                   child: AppIcon(

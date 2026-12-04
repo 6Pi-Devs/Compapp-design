@@ -90,7 +90,7 @@ class AppConfirmDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: scheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.sheet),
       ),
       insetPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,

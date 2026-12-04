@@ -343,7 +343,7 @@ class AppTopBar extends StatelessWidget {
 
   /// A 44 square button with no padding. Material pads the hit area to 48.
   static ButtonStyle _squareStyle({
-    double radius = AppRadius.sm,
+    double radius = AppRadius.pill,
     Color? foreground,
   }) {
     return ButtonStyle(

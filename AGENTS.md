@@ -282,9 +282,15 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `font.code` | `AppTypography.code` (Unbounded 700, 26/32, 3 px tracking): the code of `CodeCard`. No `TextTheme` slot |
 | `font.code-input` | `AppTypography.codeInput` (Figtree 700, 28/32): one character per cell of `AppCodeInput`. Figtree, because six Unbounded digits do not fit the cells of a 360 px phone at text scale 2.0. No `TextTheme` slot |
 | `space.xs` to `xxl` | `AppSpacing.xs`, `sm`, `md`, `lg`, `xl`, `xxl` (4, 8, 16, 24, 32, 48) |
-| `radius.xs` to `lg`, `radius.pebble` | `AppRadius.xs`, `sm`, `md`, `lg`, `AppRadius.pebble(size)` |
+| `radius.pill` | `AppRadius.pill` (9999, a stadium): everything tappable, buttons, chips, switches, the nav plate, ribbons, badges, the freshness bar |
+| `radius.row`, `tile`, `sheet` | `AppRadius.row` (26: rows, fields, code cells, the snackbar), `tile` (32: tiles and cards), `sheet` (36: sheets and dialogs) |
+| `radius.orb`, `radius.pebble` | `AppRadius.orb(size)` (a circle: glyph tiles, member orbs), `AppRadius.pebble(size)`. A focus ring around a text, which has no shape, is rounded by its own width (`size.border-emphasis`) |
 | `elevation.sheet` | `AppShadows.sheet` |
-| `elevation.flat` | `AppSizes.hairline` (1px `colorScheme.outlineVariant` border) |
+| `elevation.flat` | `AppSizes.hairline` (1px `colorScheme.outlineVariant` border): the hairline of Clay |
+| `elevation.clay` | `AppShadows.clay` (`0 10 28`, iris-deep at 10%) |
+| `elevation.glass`, `glass-border` | `AppShadows.glass` (`0 14 34`, iris-deep at 16%), `glassInset` (inner top highlight, white at 95%, and inner bottom edge, ink at 6%), `glassBorder` (1 px, white at 92%) |
+| `elevation.light` | `AppShadows.light(color)`: glow `0 10 30` of a member light at 55% under a 2 px white ring at 90% |
+| `elevation.nav-active` | `AppShadows.navActive` (`0 8 20`, iris at 45%), `navActiveInset` (inner top highlight, white at 35%): the active nav pill and an iris action |
 | `motion.presence`, `motion.in-use` | `AppMotion.presence`, `inUse` and their curves |
 | `motion.spin` | `AppMotion.spin`, `spinCurve` (one turn of a loading spinner) |
 | `motion.snackbar` | `AppMotion.snackbar`, `snackbarCurve` (enter and exit of `AppSnackbar`) |
@@ -302,7 +308,7 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `size.pebble-badge`, `pebble-badge-glyph`, `pebble-badge-offset` | `AppSizes.pebbleBadge*`: away and admin badges (20 box, 11 glyph), drawn from s44 up, and how far they hang outside |
 | `size.border-dashed` | `AppSizes.borderDashed` (1.5): dashed outline of an invited pebble |
 | `size.dot`, `dot-unread` | `AppSizes.dot` (8), `dotUnread` (10): `AppStatusDot` |
-| `size.badge-count`, `badge-count-padding`, `badge-label-radius` | `AppSizes.badgeCount` (18, smallest side), `badgeCountPadding` (5), `badgeLabelRadius` (8): `AppBadge` |
+| `size.badge-count`, `badge-count-padding` | `AppSizes.badgeCount` (18, smallest side), `badgeCountPadding` (5): `AppBadge` |
 | `font.badge-count`, `badge-label` | `AppTypography.badgeCount` (12, 600, 18 line), `badgeLabel` (12, 600, 16 line): text of `AppBadge` |
 | `font.nav-label` | `AppTypography.navLabel` (600, 12/16): label under a navigation icon |
 | `font.ring-label` | `AppTypography.ringLabel` (700, 15, line height equal to size): label in the middle of `AppProgressRing` |
@@ -317,6 +323,8 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `size.ribbon` | `AppSizes.ribbon` (28, grows with its text): least height of an `EventRibbon` |
 | `size.activity-tile` | `AppSizes.activityTile` (40): glyph tile of `ActivityRow` |
 | `size.presence-control` | `AppSizes.presenceControl` (68, grows with its text): least height of `PresenceSwitch` and `KnockButton` |
+| `size.presence-switch` | `AppSizes.presenceSwitch` (60): height of the presence switch once it moves onto Glass ([#61](https://github.com/6Pi-Devs/Compapp-design/issues/61)); `presence-control` holds the current height until then |
+| `size.nav-tab`, `float-button` | `AppSizes.navTab` (56): a tab of the floating nav bar and its active pill; `floatButton` (48): a floating round button (back, add) |
 | `size.knock-width`, `knock-ring` | `AppSizes.knockWidth` (96, grows with its text), `knockRing` (24): least width of `KnockButton` and the ring it shows while it waits |
 | `size.dialog-max-width` | `AppSizes.dialogMaxWidth` (560): widest an `AppConfirmDialog` grows on a tablet or in landscape |
 | `size.border-emphasis`, `focus-ring` | `AppSizes.borderEmphasis` (2, selected, focus and error borders), `focusRing` (4, iris-soft ring around a focused field) |
@@ -344,7 +352,7 @@ A component theme sets colors, shapes, sizes and text styles only. It must not r
 | `inversePrimary` | iris-soft | Passes 4.5:1 on the inverse surface in both themes |
 | `surfaceTint` | transparent | No Material tint over surfaces |
 
-The sheet shadow uses the light ink color at 18% in both themes, so it darkens the page in dark mode too.
+The sheet shadow uses the light ink color at 18% in both themes, so it darkens the page in dark mode too. The Glasshouse shadows (clay, glass, light, nav-active) are coloured glow, also the same in both themes until the night review ([#79](https://github.com/6Pi-Devs/Compapp-design/issues/79)). `BoxShadow` has no inset, so the inner highlights are separate `*Inset` lists that the material painting them draws inside its shape.
 
 ## Catalog publishing
 

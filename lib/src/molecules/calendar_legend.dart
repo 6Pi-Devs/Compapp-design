@@ -54,7 +54,7 @@ class _Entry extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: style.fill,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
               border: style.border
                   ? Border.all(color: scheme.outlineVariant)
                   : null,

@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 
 /// A labeled single-line text field on top of Material's `TextField`, which
 /// `CompappTheme` styles through its input decoration theme: 52 tall,
-/// `radius.sm`, a 2 px primary border and a primary-soft ring when focused.
+/// `radius.row`, a 2 px primary border and a primary-soft ring when focused.
 ///
 /// The [label] sits above the field and names it for assistive technology
 /// together with [hint]. [helperText] is shown below the field until
@@ -278,7 +278,7 @@ class _FocusRing extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: color,
                     borderRadius: BorderRadius.circular(
-                      AppRadius.sm + AppSizes.focusRing,
+                      AppRadius.row + AppSizes.focusRing,
                     ),
                   ),
                 ),

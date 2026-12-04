@@ -256,7 +256,7 @@ void main() {
         );
         expect(
           decoration.borderRadius,
-          const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+          const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
         );
         expect(decoration.boxShadow, AppShadows.sheet);
         final painted = await paintedColorAt(
