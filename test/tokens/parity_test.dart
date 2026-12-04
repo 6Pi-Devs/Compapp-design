@@ -13,6 +13,7 @@ import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_state_layers.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
+import 'package:compapp_design/src/tokens/reduced_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -43,6 +44,7 @@ void main() {
       'radius',
       'elevation',
       'motion',
+      'spring',
       'target',
       'size',
       'state-layer',
@@ -176,30 +178,129 @@ void main() {
     expect(value['color'], valueOf(section('color'), 'ink'));
   });
 
-  test('motion matches AppMotion', () {
+  group('motion', () {
     final motion = section('motion');
-
-    expect(AppMotion.values.keys.toSet(), names(motion));
-    expect(AppMotion.curves.keys.toSet(), names(motion));
     const curves = {
       'easeOut': Curves.easeOut,
       'easeInOut': Curves.easeInOut,
+      'easeOutCubic': Curves.easeOutCubic,
+      'easeInCubic': Curves.easeInCubic,
+      'ease': Curves.ease,
+      'decelerate': Curves.decelerate,
       'linear': Curves.linear,
     };
-    for (final name in names(motion)) {
+
+    test('durations, curves and reduced equivalents match AppMotion', () {
+      expect(AppMotion.values.keys.toSet(), names(motion));
+      expect(AppMotion.curves.keys.toSet(), names(motion));
+      expect(AppMotion.reduced.keys.toSet(), names(motion));
+      for (final name in names(motion)) {
+        final extensions = extensionsOf(motion, name);
+        expect(
+          AppMotion.values[name],
+          _ms(valueOf(motion, name)),
+          reason: 'motion.$name',
+        );
+        expect(
+          _curveKey(AppMotion.curves[name]!),
+          _curveKey(_curve(extensions['curve']! as String, curves)),
+          reason: 'motion.$name curve',
+        );
+        expect(
+          AppMotion.reduced[name],
+          _reduced(extensions['reduced']),
+          reason: 'motion.$name reduced',
+        );
+      }
+    });
+
+    test('loops repeat, and ranges and amplitudes match AppMotion', () {
+      const loops = {
+        'in-use',
+        'spin',
+        'liquid-wave',
+        'wiggle',
+        'float',
+        'air-drift',
+        'sheen',
+        'loading-dash',
+        'loading-scan',
+        'shimmer',
+      };
+      for (final name in names(motion)) {
+        expect(
+          extensionsOf(motion, name)['repeat'] ?? false,
+          loops.contains(name),
+          reason: 'motion.$name repeat',
+        );
+      }
+      expect(extensionsOf(motion, 'loading-scan')['alternate'], isTrue);
       expect(
-        AppMotion.values[name],
-        _ms(valueOf(motion, name)),
-        reason: 'motion.$name',
+        AppMotion.liquidWaveMax,
+        _ms(extensionsOf(motion, 'liquid-wave')['max']),
+      );
+      expect(AppMotion.floatMax, _ms(extensionsOf(motion, 'float')['max']));
+      expect(
+        AppMotion.airDriftMax,
+        _ms(extensionsOf(motion, 'air-drift')['max']),
       );
       expect(
-        AppMotion.curves[name],
-        curves[extensionsOf(motion, name)['curve']],
-        reason: 'motion.$name curve',
+        AppMotion.floatDistance,
+        _px(extensionsOf(motion, 'float')['distance']),
+      );
+      final wiggle = extensionsOf(motion, 'wiggle');
+      expect(AppMotion.wiggleEvery, _ms(wiggle['every']));
+      expect(AppMotion.wiggleTimes, wiggle['times']);
+      expect(
+        AppMotion.wiggleAngle,
+        double.parse((wiggle['angle']! as String).replaceAll('deg', '')),
+      );
+    });
+  });
+
+  test('springs match AppMotion.springs', () {
+    final springs = section('spring');
+
+    expect(AppMotion.springs.keys.toSet(), names(springs));
+    for (final name in names(springs)) {
+      final value = valueOf(springs, name)! as Json;
+      final spring = AppMotion.springs[name]!;
+      final ratio = (value['dampingRatio'] as num).toDouble();
+      final stiffness = (value['stiffness'] as num).toDouble();
+      final mass = (value['mass'] as num).toDouble();
+      expect(spring.mass, mass, reason: 'spring.$name mass');
+      expect(spring.stiffness, stiffness, reason: 'spring.$name stiffness');
+      expect(spring.dampingRatio, ratio, reason: 'spring.$name ratio');
+      expect(
+        spring.damping,
+        closeTo(
+          SpringDescription.withDampingRatio(
+            mass: mass,
+            stiffness: stiffness,
+            ratio: ratio,
+          ).damping,
+          1e-9,
+        ),
+        reason: 'spring.$name damping',
+      );
+      expect(
+        spring.reduced,
+        _reduced(extensionsOf(springs, name)['reduced']),
+        reason: 'spring.$name reduced',
       );
     }
-    expect(extensionsOf(motion, 'in-use')['repeat'], isTrue);
-    expect(extensionsOf(motion, 'spin')['repeat'], isTrue);
+    final press = extensionsOf(springs, 'press');
+    expect(AppMotion.pressScale, press['scale']);
+    expect(AppMotion.pressReducedOpacity, press['reduced-opacity']);
+    expect(AppMotion.popFromScale, extensionsOf(springs, 'pop')['from-scale']);
+  });
+
+  test('a fade of reducedFade is the common reduced equivalent', () {
+    expect(
+      AppMotion.presenceReduced,
+      const ReducedMotion.fade(AppMotion.reducedFade),
+    );
+    expect(AppMotion.reducedFade, const Duration(milliseconds: 150));
   });
 
   test('target and sizes match AppSizes', () {
@@ -295,6 +396,25 @@ Color _hex(String hex) {
 
 double _px(Object? value) =>
     double.parse((value! as String).replaceAll('px', ''));
+
+ReducedMotion _reduced(Object? value) =>
+    value == 'none' ? ReducedMotion.none : ReducedMotion.fade(_ms(value));
+
+/// A `Cubic` compares by its control points, other curves by identity.
+Object _curveKey(Curve curve) =>
+    curve is Cubic ? (curve.a, curve.b, curve.c, curve.d) : curve;
+
+/// A curve by its JSON name, or a `cubic-bezier(a, b, c, d)`.
+Curve _curve(String value, Map<String, Curve> named) {
+  final bezier = RegExp(r'^cubic-bezier\((.*)\)$').firstMatch(value);
+  if (bezier == null) return named[value]!;
+  final [a, b, c, d] = bezier
+      .group(1)!
+      .split(',')
+      .map((part) => double.parse(part.trim()))
+      .toList();
+  return Cubic(a, b, c, d);
+}
 
 Duration _ms(Object? value) =>
     Duration(milliseconds: int.parse((value! as String).replaceAll('ms', '')));
