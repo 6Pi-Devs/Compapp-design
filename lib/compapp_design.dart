@@ -93,6 +93,7 @@ export 'src/organisms/activity_list.dart';
 export 'src/organisms/calendar_month.dart';
 export 'src/organisms/calendar_strip.dart';
 export 'src/organisms/floorplan_map.dart';
+export 'src/organisms/glasshouse.dart';
 export 'src/organisms/item_sheet.dart';
 export 'src/organisms/presence_panel.dart';
 export 'src/organisms/room_draw_board.dart';

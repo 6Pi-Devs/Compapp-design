@@ -1494,6 +1494,23 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<FloorplanMap>(t).view.loadingLabel, 'Zed'),
     ),
   ],
+  'Glasshouse': [
+    for (final (knob, value, kind, count) in [
+      ('bedrooms', '5', GlasshouseRoomKind.bedroom, 5),
+      ('bathrooms', '2', GlasshouseRoomKind.bathroom, 2),
+      ('kitchens', '2', GlasshouseRoomKind.kitchen, 2),
+      ('livingRooms', '0', GlasshouseRoomKind.livingRoom, 0),
+      ('otherRooms', '2', GlasshouseRoomKind.other, 2),
+    ])
+      KnobCase(
+        knob,
+        value,
+        (t) => expect(
+          _widget<Glasshouse>(t).view.rooms.where((r) => r.kind == kind),
+          hasLength(count),
+        ),
+      ),
+  ],
   'ItemSheet': [
     KnobCase(
       'mode',

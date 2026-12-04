@@ -236,7 +236,8 @@
     "wire-dash": { "$type": "dimension", "$value": "5px", "$description": "dash of the outline of the house loader" },
     "wire-dash-gap": { "$type": "dimension", "$value": "5px", "$description": "gap of the outline of the house loader" },
     "house-loader-width": { "$type": "dimension", "$value": "344px", "$description": "widest the house of the house loader draws, as on the Dashboard · loading artboard; it shrinks to fit a narrower column" },
-    "house-shadow-blur": { "$type": "dimension", "$value": "14px", "$description": "blur sigma of the glow under the house loader, the CSS blur(14px)" }
+    "house-shadow-blur": { "$type": "dimension", "$value": "14px", "$description": "blur sigma of the glow under the house loader, the CSS blur(14px)" },
+    "house-edge": { "$type": "dimension", "$value": "0.7px", "$description": "white edge of every face and floor of the Glasshouse, at the artboard's scale; it scales with the house" }
   },
   "state-layer": {
     "pressed-primary": { "$type": "number", "$value": 0.12, "$description": "ink over a primary fill when pressed" },
@@ -260,7 +261,17 @@
     "scan-band": { "$type": "number", "$value": 0.16, "$description": "scan band of the house loader, as a share of iris" },
     "house-shadow": { "$type": "number", "$value": 0.1, "$description": "glow under the house loader, as a share of iris-deep" },
     "skeleton": { "$type": "number", "$value": 0.5, "$description": "fill of a skeleton block, as a share of clay; under reduce motion it stays at this fill" },
-    "skeleton-edge": { "$type": "number", "$value": 0.85, "$description": "1 px edge of a skeleton block, as a share of clay" }
+    "skeleton-edge": { "$type": "number", "$value": 0.85, "$description": "1 px edge of a skeleton block, as a share of clay" },
+    "house-glow": { "$type": "number", "$value": 0.22, "$description": "glow under the Glasshouse at its centre, as a share of iris-deep; a radial gradient, never a blur" },
+    "house-slab": { "$type": "number", "$value": 0.75, "$description": "top of the slab under the Glasshouse, as a share of clay" },
+    "house-floor": { "$type": "number", "$value": 0.86, "$description": "floor of a room and of the hall of the Glasshouse, as a share of clay" },
+    "house-edge": { "$type": "number", "$value": 0.95, "$description": "edge of every face and floor of the Glasshouse, as a share of the white of glass" },
+    "house-wall-top": { "$type": "number", "$value": 0.95, "$description": "top of the gradient of a glass wall of the Glasshouse, as a share of clay" },
+    "house-wall-bottom": { "$type": "number", "$value": 0.55, "$description": "bottom of the gradient of a glass wall of the Glasshouse, as a share of air-lilac" },
+    "house-front": { "$type": "number", "$value": 0.35, "$description": "shade of the front face of a box of the Glasshouse: iris over the colour of its top, at this share" },
+    "house-side": { "$type": "number", "$value": 0.18, "$description": "shade of the side face of a box of the Glasshouse: iris over the colour of its top, at this share" },
+    "house-window": { "$type": "number", "$value": 0.16, "$description": "pane of an unlit window of a bedroom of the Glasshouse, as a share of ink" },
+    "house-sky": { "$type": "number", "$value": 0.45, "$description": "pane of a window of a common room of the Glasshouse, as a share of air-sky" }
   },
   "opacity": {
     "disabled-inverse-label": { "$type": "number", "$value": 0.65, "$description": "label drawn on the inverse surface, such as a snackbar action, when its control is disabled; 4.5:1 in both themes" }

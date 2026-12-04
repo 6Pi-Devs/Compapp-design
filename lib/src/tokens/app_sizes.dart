@@ -220,6 +220,10 @@ abstract final class AppSizes {
   /// (`size.house-shadow-blur`).
   static const double houseShadowBlur = 14;
 
+  /// White edge of every face and floor of the Glasshouse, at the scale of
+  /// the artboard (`size.house-edge`). It scales with the house.
+  static const double houseEdge = 0.7;
+
   /// Every token by its JSON name, checked by the parity test.
   static const Map<String, double> values = {
     'target.min': minTarget,
@@ -286,5 +290,6 @@ abstract final class AppSizes {
     'size.wire-dash-gap': wireDashGap,
     'size.house-loader-width': houseLoaderWidth,
     'size.house-shadow-blur': houseShadowBlur,
+    'size.house-edge': houseEdge,
   };
 }
