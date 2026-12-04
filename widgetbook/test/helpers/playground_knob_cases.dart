@@ -920,6 +920,27 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<AppLiquidFill>(t).staggerIndex, 1),
     ),
   ],
+  'AppHouseLoader': [
+    KnobCase(
+      'label',
+      'Zed',
+      (t) => expect(_widget<AppHouseLoader>(t).label, 'Zed'),
+    ),
+  ],
+  'AppSkeleton': [
+    KnobCase(
+      'shape',
+      'tile',
+      (t) => expect(_widget<AppSkeleton>(t).shape, AppSkeletonShape.tile),
+    ),
+    KnobCase('height', '40', (t) => expect(_widget<AppSkeleton>(t).height, 40)),
+    KnobCase('width', '100', (t) => expect(_widget<AppSkeleton>(t).width, 100)),
+    KnobCase(
+      'fills width',
+      'true',
+      (t) => expect(_widget<AppSkeleton>(t).width, isNull),
+    ),
+  ],
   'AppTopBar': [
     KnobCase(
       'form',
@@ -1524,6 +1545,23 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'Zed',
       (t) => expect(_widget<FloorplanMap>(t).view.loadingLabel, 'Zed'),
     ),
+  ],
+  'Glasshouse': [
+    for (final (knob, value, kind, count) in [
+      ('bedrooms', '5', GlasshouseRoomKind.bedroom, 5),
+      ('bathrooms', '2', GlasshouseRoomKind.bathroom, 2),
+      ('kitchens', '2', GlasshouseRoomKind.kitchen, 2),
+      ('livingRooms', '0', GlasshouseRoomKind.livingRoom, 0),
+      ('otherRooms', '2', GlasshouseRoomKind.other, 2),
+    ])
+      KnobCase(
+        knob,
+        value,
+        (t) => expect(
+          _widget<Glasshouse>(t).view.rooms.where((r) => r.kind == kind),
+          hasLength(count),
+        ),
+      ),
   ],
   'ItemSheet': [
     KnobCase(
