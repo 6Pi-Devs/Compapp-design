@@ -55,12 +55,11 @@ The durations, curves and springs are the `motion.*` and `spring.*` tokens ([Tok
 
 ### Rollout status
 
-Done on `main`: the palette (light and provisional night), the Unbounded and Figtree type scale, the motion and spring tokens, the accessibility plumbing (`AccessibilityPreferences`, `AppAccessibilityScope`) and `AppAirBackground`. Every component already reads the Glasshouse colours and type through the tokens, but keeps the v1 shapes, surfaces and motion until its issue lands:
+Done on `main`: the palette (light and provisional night), the Unbounded and Figtree type scale, the radii, glow shadows and sizes, the motion and spring tokens, the accessibility plumbing (`AccessibilityPreferences`, `AppAccessibilityScope`) and `AppAirBackground`. Every component already reads the Glasshouse colours and type through the tokens, but keeps the v1 shapes, surfaces and motion until its issue lands:
 
 | Still in the v1 look | Re-skinned by |
 |----------------------|---------------|
-| Radii, shadows (the neutral `AppShadows.sheet`) and sizes | [#51](https://github.com/6Pi-Devs/Compapp-design/issues/51) |
-| No Clay, Light or Glass material yet | [#54](https://github.com/6Pi-Devs/Compapp-design/issues/54), [#55](https://github.com/6Pi-Devs/Compapp-design/issues/55) |
+| No Clay, Light or Glass material yet: the glow shadows exist as tokens, and components still use the neutral `AppShadows.sheet` | [#54](https://github.com/6Pi-Devs/Compapp-design/issues/54), [#55](https://github.com/6Pi-Devs/Compapp-design/issues/55) |
 | `CompappTheme` and the control themes | [#57](https://github.com/6Pi-Devs/Compapp-design/issues/57) |
 | `AppButton`, `AppChip`, `AppSwitch`, `AppTextField`, `AppCodeInput` | [#58](https://github.com/6Pi-Devs/Compapp-design/issues/58) |
 | `AppPebble`, `AppBadge`, `AppStatusDot`, `AppFreshnessBar`, `AppProgressRing`, `AppIcon` | [#59](https://github.com/6Pi-Devs/Compapp-design/issues/59) |
