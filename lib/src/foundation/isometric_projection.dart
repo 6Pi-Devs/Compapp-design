@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
@@ -18,6 +20,26 @@ import 'package:flutter/painting.dart';
 class IsometricProjection {
   const new({this.origin = Offset.zero, this.scale = 1})
     : assert(scale > 0, 'scale must be positive');
+
+  /// The projection that fits a drawing in [size], centred, leaving [margin]
+  /// on every side. [bounds] is everything the drawing covers under a
+  /// projection of scale 1 whose origin is zero.
+  factory fitting(Rect bounds, Size size, {double margin = 0}) {
+    final room = Size(size.width - 2 * margin, size.height - 2 * margin);
+    final scale = math.min(
+      room.width / bounds.width,
+      room.height / bounds.height,
+    );
+    final drawn = bounds.size * scale;
+    final corner = Offset(
+      (size.width - drawn.width) / 2,
+      (size.height - drawn.height) / 2,
+    );
+    return IsometricProjection(
+      origin: corner - bounds.topLeft * scale,
+      scale: scale,
+    );
+  }
 
   /// How far a plan unit moves across the screen: cos 30 degrees, rounded
   /// as on the artboards.

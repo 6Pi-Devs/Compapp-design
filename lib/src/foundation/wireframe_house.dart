@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:compapp_design/src/foundation/isometric_box.dart';
 import 'package:compapp_design/src/foundation/isometric_projection.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
@@ -80,20 +78,8 @@ class WireframeHouse {
 
   /// The projection that fits [bounds] in [size], centred, leaving [margin]
   /// on every side (half a stroke, so the outline is not cut).
-  IsometricProjection projectionFor(Size size, {double margin = 0}) {
-    final box = bounds;
-    final room = Size(size.width - 2 * margin, size.height - 2 * margin);
-    final scale = math.min(room.width / box.width, room.height / box.height);
-    final drawn = box.size * scale;
-    final corner = Offset(
-      (size.width - drawn.width) / 2,
-      (size.height - drawn.height) / 2,
-    );
-    return IsometricProjection(
-      origin: corner - box.topLeft * scale,
-      scale: scale,
-    );
-  }
+  IsometricProjection projectionFor(Size size, {double margin = 0}) =>
+      IsometricProjection.fitting(bounds, size, margin: margin);
 
   /// The house of the "Dashboard · loading" artboard: a 210 by 190 plan of
   /// four rooms, a hall and three rooms on a slab, with two back walls,
