@@ -1,17 +1,15 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design_widgetbook/src/catalog/atoms/app_glass_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
+import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
-import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 
-/// Width of the switch. The golden harness sizes a scenario to its content, so
-/// a switch that takes the space that is left would be drawn with none.
-const _switchWidth = 320.0;
-
 /// One use case per side of the Molecules board (home selected and away
-/// selected) and the disabled switch. The sides change fill with motion,
+/// selected), the disabled switch and the Clay its Glass becomes with reduce
+/// transparency, each over the four Air lights. The thumb moves on a spring,
 /// frozen here so the golden is deterministic.
 WidgetbookComponent buildPresenceSwitch() {
   return WidgetbookComponent(
@@ -20,25 +18,36 @@ WidgetbookComponent buildPresenceSwitch() {
       _playground(),
       for (final side in Presence.values) _fixed('switch-${side.name}', side),
       _fixed('switch-disabled', Presence.home, enabled: false),
+      _fixed(
+        'switch-${GlassLook.reduceTransparency.storyName}',
+        Presence.home,
+        look: GlassLook.reduceTransparency,
+      ),
     ],
   );
 }
 
-WidgetbookUseCase _fixed(String name, Presence side, {bool enabled = true}) {
+WidgetbookUseCase _fixed(
+  String name,
+  Presence side, {
+  bool enabled = true,
+  GlassLook look = GlassLook.glass,
+}) {
   return WidgetbookUseCase(
     name: name,
-    builder: (context) => useCaseFrame(
+    builder: (context) => barFrame(
       child: FrozenMotion(
-        child: SizedBox(
-          width: _switchWidth,
-          child: PresenceSwitch(
-            value: side,
-            onChanged: enabled ? (_) {} : null,
-            homeLabel: context.sample(en: "I'm home", es: 'Estoy en casa'),
-            awayLabel: context.sample(en: "I'm out", es: 'Estoy fuera'),
-            semanticLabel: context.sample(
-              en: 'Your presence',
-              es: 'Tu presencia',
+        child: AirLightsBackdrop(
+          child: look.wrap(
+            PresenceSwitch(
+              value: side,
+              onChanged: enabled ? (_) {} : null,
+              homeLabel: context.sample(en: "I'm home", es: 'Estoy en casa'),
+              awayLabel: context.sample(en: "I'm out", es: 'Estoy fuera'),
+              semanticLabel: context.sample(
+                en: 'Your presence',
+                es: 'Tu presencia',
+              ),
             ),
           ),
         ),
@@ -89,9 +98,8 @@ WidgetbookUseCase _playground() {
         description: 'Must not be empty: an empty one falls back to the sample',
       );
 
-      return useCaseFrame(
-        child: SizedBox(
-          width: _switchWidth,
+      return barFrame(
+        child: AirLightsBackdrop(
           child: SeededState<Presence>(
             initial: value,
             builder: (context, current, onChanged) => PresenceSwitch(

@@ -1087,20 +1087,22 @@
         { "name": "semanticLabel", "type": "String", "required": true, "default": "name of the group for assistive technology (\"Your presence\")" }
       ],
       "variants": ["switch"],
-      "states": ["home", "away", "disabled"],
-      "semantics": "A radio group named by semanticLabel with two toggle buttons (homeLabel, awayLabel), exactly one checked and in a mutually exclusive group, each focusable and activated by tap, Enter and Space. The glyphs and the second drawing of each face (see notes) add nothing. The selected side is the only one under a filled thumb (3:1 against the track) and both sides have their own glyph and label, so the state is never color alone. A null onChanged disables both sides: they take no tap, no focus and no key, and report not enabled while keeping their labels and which side is checked",
+      "states": ["home", "away", "disabled", "reduce-transparency"],
+      "semantics": "A radio group named by semanticLabel with two toggle buttons (homeLabel, awayLabel), exactly one checked and in a mutually exclusive group, each focusable and activated by tap, Enter and Space. The glyphs and the second drawing of each face (see notes) add nothing. The selected side is the only one under the iris thumb and both sides have their own glyph and label, so the state is never color alone. A null onChanged disables both sides: they take no tap, no focus and no key, and report not enabled while keeping their labels and which side is checked",
       "key": "presence.switch, presence.switch.home, presence.switch.away",
       "notes": [
-        "Board gaps: the board builds the sides from two AppButtons with a fill each, but the away side is filled with ink-muted and AppButton has no variant for it, so the sides are Material TextButtons under one filled thumb that slides.",
-        "Board gaps: the track gets a 1 px outline border the board does not draw, so it keeps 3:1 against the page and a card. With it the sides are 54 tall where the board draws 56 (64 minus 4 and 4), and their corner is concentric with the track (radius.row less the 4 inset and the 1 px border). The track is radius.row, not the Glasshouse pill, because a pill as tall as the stacked sides at large text would cut into their labels; the Glass switch (#61) keeps the pill for the side-by-side layout.",
-        "While the thumb slides every label and glyph is drawn twice, in the muted ink clipped to what is outside the thumb and in the on-color clipped to the thumb, so no color is blended and every pixel reads on every frame. At rest each face is drawn once. The second drawing is excluded from semantics, pointer and focus. The thumb jumps when animations are off. Each face sets its own text style, so a line limit, an italic or an underline around the switch does not change a label while the thumb slides.",
-        "Disabled (a null onChanged) is not dimmed by opacity, which would wash the labels out: the thumb is the muted ink (onSurfaceVariant, at least 3:1 against the track in both themes) at either value, so the selected side is still the only one under a filled thumb, its label and glyph are surfaceContainerLowest (4.5:1 on the thumb), the other side keeps the muted ink on the track (4.5:1) and the track border is the hairline (outlineVariant). The thumb still slides when the value changes from outside, which is how the app shows the side it is sending.",
+        "Glasshouse (Compapp-design#61, the Dashboard artboard): the track is Glass (GlassSurface), size.presence-switch (60) tall with a 4 px inset, and counts towards the three glass surfaces of a screen. The thumb is iris at either side with the nav-active glow and inner highlight, the label and glyph on it on-iris, the other side ink. The sides are Material TextButtons under the one thumb that moves. The glyph is size.glyph-action (20), the label font.label. Reduce transparency or high contrast: the track is Clay (a hairline, an outline with high contrast).",
+        "The corner of the track is half of size.presence-switch (30): a pill while the sides sit side by side on one line, and the same 30 when they grow or stack at large text, so a pill never cuts into their labels. The sides are 52 tall with a concentric 26 corner. The Glass edge replaces the v1 outline border.",
+        "Motion: the thumb runs on spring.toggle (300 / 0.7, about 500 ms) through SpringMotion, on an unbounded controller so its small overshoot shows (the track clips it). With reduce motion it fades in place over the spring's reduced fade (150 ms): the old thumb fades out, the new one in, the faces cross-fade their colors, and nothing overshoots. Choosing the other side plays HapticFeedback.lightImpact before onChanged, so the app does not have to.",
+        "While the thumb slides every label and glyph is drawn twice, in ink clipped to what is outside the thumb and in the on-color clipped to the thumb, so no color is blended and every pixel reads on every frame. At rest and during the reduced fade each face is drawn once. The second drawing is excluded from semantics, pointer and focus. Each face sets its own text style, so a line limit, an italic or an underline around the switch does not change a label while the thumb slides.",
+        "Disabled (a null onChanged) is not dimmed by opacity, which would wash the labels out: the thumb is the muted ink (onSurfaceVariant) with no glow at either value, so the selected side is still the only one under a filled thumb, its label and glyph are surfaceContainerLowest (4.5:1 on the thumb) and the other side is the muted ink (4.5:1 on Glass and Clay). The thumb still slides when the value changes from outside, which is how the app shows the side it is sending.",
         "The contract names a Presence type: it is a new two-value enum (home, away) because MemberStatus also has invited and unknown."
       ],
       "stories": [
         "Molecules/PresenceSwitch/switch-home",
         "Molecules/PresenceSwitch/switch-away",
-        "Molecules/PresenceSwitch/switch-disabled"
+        "Molecules/PresenceSwitch/switch-disabled",
+        "Molecules/PresenceSwitch/switch-reduce-transparency"
       ]
     },
     {
@@ -1110,23 +1112,24 @@
       "playground": "Molecules/KnockButton/playground",
       "path": "molecules/knock_button.dart",
       "props": [
-        { "name": "label", "type": "String", "required": true, "default": "visible label of the ready button (\"Who's home?\"), which names it" },
+        { "name": "label", "type": "String", "required": true, "default": "names the ready button for assistive technology (\"Who's home?\"); the round button shows only the knock glyph" },
         { "name": "onKnock", "type": "VoidCallback", "required": true, "default": "called by a tap while the button is ready" },
-        { "name": "cooldown", "type": "KnockCooldown?", "required": false, "default": "null: ready. Set: inert, with the share of the wait left (remaining, 0 to 1, never NaN), a label (\"Asked\"), the time left (\"11 min\") and the spoken sentence (semanticLabel)" }
+        { "name": "cooldown", "type": "KnockCooldown?", "required": false, "default": "null: ready. Set: inert, with the share of the wait left (remaining, 0 to 1, never NaN), a label (\"Asked\", said in the sentence only), the time left (\"11 min\", shown under the ring) and the spoken sentence (semanticLabel)" }
       ],
       "variants": ["button"],
-      "states": ["ready", "cooldown"],
-      "semantics": "One node in both states, never replaced: a button, focusable, with a focus action and a focused flag. Ready: enabled, named by label, a tap calls onKnock. Cooldown: the same node marked disabled, without the tap action, named by cooldown.semanticLabel (\"Asked who's home. You can ask again in 11 minutes\"). The visible texts, the ring and Material's own node add nothing. The Material button is the same widget in both states and stays focusable and inert in the wait, so keyboard focus stays on it when the wait starts and the next Tab goes to the next control. The wait is told by words and a ring, never color alone. Calm: no danger color, no blame",
+      "states": ["ready", "cooldown", "reduce-transparency"],
+      "semantics": "One node in both states, never replaced: a button, focusable, with a focus action and a focused flag. Ready: enabled, named by label, a tap calls onKnock. Cooldown: the same node marked disabled, without the tap action, named by cooldown.semanticLabel (\"Asked who's home. You can ask again in 11 minutes\"). The glyph, the ring, the time left and Material's own node add nothing. The Material button is the same widget in both states and stays focusable and inert in the wait, so keyboard focus stays on it when the wait starts and the next Tab goes to the next control. The wait is told by the time left and a ring in place of the glyph, never color alone. Calm: no danger color, no blame",
       "key": "presence.knock",
       "notes": [
         "The contract lists availableAt: DateTime? and now: DateTime. The design system keeps no clock and no dates, so the app counts the wait and passes KnockCooldown (remaining share, label, time left, spoken sentence) instead.",
-        "Board gaps: the glyph is 18 (size.glyph-lg) where the board draws 20, and the 2 px between the ring and the two lines of text, and between them, is not drawn (there is no 2 px token).",
-        "Board gaps: the ring is AppProgressRing at 24 with its 4 px stroke where the board draws a 2.5 px one, and its track has the same color as the sunken fill, so only the arc shows.",
+        "Glasshouse (Compapp-design#61, the Dashboard artboard): a round Glass button, size.presence-switch (60) wide to sit beside the presence switch, that counts towards the three glass surfaces of a screen. Ready shows the knock glyph in ink at size.glyph-nav (22; the artboard draws 24, which has no glyph token) and scales on a press (PressFeedback) with the ink layer over the glass. The label is no longer drawn: the artboard's button is icon-only, so label names it. Reduce transparency or high contrast: Clay.",
+        "The wait has no artboard: the ring (AppProgressRing at size.knock-ring, 24, primary) replaces the glyph, over the time left (font.caption at 600, ink). cooldown.label is said in the sentence only, since two lines do not fit a 60 circle. The circle stays 60 while the time left fits and grows into a pill with it at large text; the ready glyph never grows. size.knock-width and size.presence-control are no longer used.",
         "The semantics node is the same one before and after the wait starts (a test compares its id and checks it is still focused), so a screen reader keeps its cursor. How a given screen reader announces the change of name and enabled state is not verified on a device."
       ],
       "stories": [
         "Molecules/KnockButton/button-ready",
-        "Molecules/KnockButton/button-cooldown"
+        "Molecules/KnockButton/button-cooldown",
+        "Molecules/KnockButton/button-reduce-transparency"
       ]
     },
     {

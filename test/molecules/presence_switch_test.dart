@@ -50,6 +50,31 @@ Offset _fillProbe(WidgetTester tester, Finder side) {
 Future<Color> fill(WidgetTester tester, Finder side) =>
     paintedColorAt(tester, hostBoundaryKey, _fillProbe(tester, side));
 
+/// [host] with the track on Clay, as reduce transparency draws it: Glass over
+/// a plain background is a blend no test can name, Clay is opaque. The glass
+/// itself is checked on its own.
+Widget _host(
+  Widget child, {
+  ThemeData? theme,
+  double textScale = 1,
+  TextDirection direction = TextDirection.ltr,
+  double width = hostWidth,
+  Color? background,
+}) => host(
+  AppAccessibilityScope(reduceTransparency: true, child: child),
+  theme: theme,
+  textScale: textScale,
+  direction: direction,
+  width: width,
+  background: background,
+);
+
+/// A frame of the thumb on the spring.
+const _frame = Duration(milliseconds: 16);
+
+/// Partway through a slide, well before the spring settles.
+const _midSlide = Duration(milliseconds: 120);
+
 /// Shows [child] with animations off, as the system setting does.
 Widget _frozen(Widget child) => Builder(
   builder: (context) => MediaQuery(
@@ -62,26 +87,28 @@ void main() {
   final themes = [('light', CompappTheme.light), ('dark', CompappTheme.dark)];
 
   group('content', () {
-    testWidgets('shows both labels with the sun and the moon', (tester) async {
-      await tester.pumpWidget(host(_switch()));
+    testWidgets('shows both labels with the house and the moon', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_switch()));
 
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Out'), findsOneWidget);
       expect(tester.widget<AppIcon>(_icon(_home)).icon, AppIcons.home);
       expect(tester.widget<AppIcon>(_icon(_away)).icon, AppIcons.away);
-      expect(tester.widget<AppIcon>(_icon(_home)).size, AppSizes.glyphLg);
+      expect(tester.widget<AppIcon>(_icon(_home)).size, AppSizes.glyphAction);
     });
 
-    testWidgets('the track is 64 tall, fills the width and splits it into two '
+    testWidgets('the track is 60 tall, fills the width and splits it into two '
         'equal sides', (tester) async {
-      await tester.pumpWidget(host(_switch()));
+      await tester.pumpWidget(_host(_switch()));
 
       expect(tester.getSize(_track).width, hostWidth);
-      expect(tester.getSize(_track).height, AppSizes.presenceControl);
+      expect(tester.getSize(_track).height, AppSizes.presenceSwitch);
       expect(tester.getSize(_home).width, tester.getSize(_away).width);
       expect(
         tester.getSize(_home).height,
-        AppSizes.presenceControl - 2 * (AppSpacing.xs + AppSizes.hairline),
+        AppSizes.presenceSwitch - 2 * AppSpacing.xs,
       );
       expect(
         tester.getRect(_away).left - tester.getRect(_home).right,
@@ -92,7 +119,7 @@ void main() {
     testWidgets('each side is drawn at least 44 and hit at least 48', (
       tester,
     ) async {
-      await tester.pumpWidget(host(_switch()));
+      await tester.pumpWidget(_host(_switch()));
 
       for (final side in [_home, _away]) {
         expect(tester.getSize(side).height, greaterThanOrEqualTo(48));
@@ -103,7 +130,7 @@ void main() {
     testWidgets('can be measured by intrinsic sizing, as the goldens do', (
       tester,
     ) async {
-      await tester.pumpWidget(host(IntrinsicHeight(child: _switch())));
+      await tester.pumpWidget(_host(IntrinsicHeight(child: _switch())));
 
       expect(tester.takeException(), isNull);
     });
@@ -122,14 +149,14 @@ void main() {
       tester,
     ) async {
       final calls = <Presence>[];
-      await tester.pumpWidget(host(_switch(onChanged: calls.add)));
+      await tester.pumpWidget(_host(_switch(onChanged: calls.add)));
 
       await tester.tap(_away);
       await tester.pump();
       expect(calls, [Presence.away]);
 
       await tester.pumpWidget(
-        host(_switch(value: Presence.away, onChanged: calls.add)),
+        _host(_switch(value: Presence.away, onChanged: calls.add)),
       );
       await tester.tap(_home);
       await tester.pump();
@@ -138,7 +165,7 @@ void main() {
 
     testWidgets('tapping the selected side does nothing', (tester) async {
       final calls = <Presence>[];
-      await tester.pumpWidget(host(_switch(onChanged: calls.add)));
+      await tester.pumpWidget(_host(_switch(onChanged: calls.add)));
 
       await tester.tap(_home);
       await tester.pump();
@@ -148,11 +175,40 @@ void main() {
       expect(calls, isEmpty);
     });
 
+    testWidgets('choosing the other side plays a light haptic, choosing the '
+        'selected one does not', (tester) async {
+      final haptics = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') {
+            haptics.add(call.arguments);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await tester.pumpWidget(_host(_switch()));
+
+      await tester.tap(_home);
+      await tester.pump();
+      expect(haptics, isEmpty);
+
+      await tester.tap(_away);
+      await tester.pump();
+      expect(haptics, ['HapticFeedbackType.lightImpact']);
+    });
+
     testWidgets('tapping the label or the glyph of a side chooses it', (
       tester,
     ) async {
       final calls = <Presence>[];
-      await tester.pumpWidget(host(_switch(onChanged: calls.add)));
+      await tester.pumpWidget(_host(_switch(onChanged: calls.add)));
 
       await tester.tap(find.text('Out'));
       await tester.tap(_icon(_away));
@@ -164,7 +220,7 @@ void main() {
     testWidgets('Tab visits the home side then the away side, and Enter and '
         'Space choose the unselected one', (tester) async {
       final calls = <Presence>[];
-      await tester.pumpWidget(host(_switch(onChanged: calls.add)));
+      await tester.pumpWidget(_host(_switch(onChanged: calls.add)));
 
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
@@ -183,7 +239,7 @@ void main() {
 
     testWidgets('has two tab stops: the track and the glyphs are not '
         'focusable', (tester) async {
-      await tester.pumpWidget(host(_switch()));
+      await tester.pumpWidget(_host(_switch()));
 
       final focusable = FocusManager.instance.rootScope.traversalDescendants
           .where(
@@ -198,7 +254,7 @@ void main() {
     testWidgets('a semantic tap chooses the other side', (tester) async {
       final handle = tester.ensureSemantics();
       final calls = <Presence>[];
-      await tester.pumpWidget(host(_switch(onChanged: calls.add)));
+      await tester.pumpWidget(_host(_switch(onChanged: calls.add)));
 
       tester.semantics.tap(find.semantics.byLabel('Out'));
       await tester.pump();
@@ -213,15 +269,14 @@ void main() {
       final scheme = theme.colorScheme;
 
       for (final direction in TextDirection.values) {
-        testWidgets('the selected side is filled: primary at home, the away '
-            'color away, and the other side shows the track, $direction '
-            '($name)', (tester) async {
+        testWidgets('the selected side is under the iris thumb and the other '
+            'side shows the track, $direction ($name)', (tester) async {
           for (final (value, selected, other, fill) in [
             (Presence.home, _home, _away, scheme.primary),
-            (Presence.away, _away, _home, scheme.onSurfaceVariant),
+            (Presence.away, _away, _home, scheme.primary),
           ]) {
             await tester.pumpWidget(
-              host(
+              _host(
                 _switch(value: value),
                 theme: theme,
                 background: scheme.surface,
@@ -245,7 +300,7 @@ void main() {
                 hostBoundaryKey,
                 _fillProbe(tester, other),
               ),
-              isSameColorAs(scheme.surfaceContainerHigh),
+              isSameColorAs(scheme.surfaceContainerLowest),
               reason: '$value: the other side has no fill',
             );
             expect(
@@ -258,31 +313,59 @@ void main() {
         });
       }
 
-      testWidgets('the track has an outline border ($name)', (tester) async {
+      testWidgets('the track is Glass, and Clay with a hairline under reduce '
+          'transparency and an outline under high contrast ($name)', (
+        tester,
+      ) async {
         await tester.pumpWidget(
           host(_switch(), theme: theme, background: scheme.surface),
         );
-        final box = tester.getRect(find.byKey(hostBoundaryKey));
-        final track = tester.getRect(_track);
-
         expect(
-          await paintedColorAt(
-            tester,
-            hostBoundaryKey,
-            Offset(track.center.dx - box.left, track.top - box.top),
-          ),
-          isSameColorAs(scheme.outline),
+          find.descendant(of: _track, matching: find.byType(BackdropFilter)),
+          findsOneWidget,
         );
-      });
 
-      testWidgets('labels and glyphs follow the fill: on-color on the '
-          'selected side, muted ink on the other ($name)', (tester) async {
-        for (final (value, selected, other, onFill) in [
-          (Presence.home, _home, _away, scheme.onPrimary),
-          (Presence.away, _away, _home, scheme.surfaceContainerLowest),
+        for (final (scope, edge) in [
+          (
+            (Widget child) =>
+                AppAccessibilityScope(reduceTransparency: true, child: child),
+            scheme.outlineVariant,
+          ),
+          (
+            (Widget child) =>
+                AppAccessibilityScope(highContrast: true, child: child),
+            scheme.outline,
+          ),
         ]) {
           await tester.pumpWidget(
-            host(
+            host(scope(_switch()), theme: theme, background: scheme.surface),
+          );
+          final box = tester.getRect(find.byKey(hostBoundaryKey));
+          final track = tester.getRect(_track);
+
+          expect(
+            find.descendant(of: _track, matching: find.byType(BackdropFilter)),
+            findsNothing,
+          );
+          expect(
+            await paintedColorAt(
+              tester,
+              hostBoundaryKey,
+              Offset(track.center.dx - box.left, track.top - box.top),
+            ),
+            isSameColorAs(edge),
+          );
+        }
+      });
+
+      testWidgets('labels and glyphs follow the fill: on-iris on the '
+          'selected side, ink on the other ($name)', (tester) async {
+        for (final (value, selected, other, onFill) in [
+          (Presence.home, _home, _away, scheme.onPrimary),
+          (Presence.away, _away, _home, scheme.onPrimary),
+        ]) {
+          await tester.pumpWidget(
+            _host(
               _switch(value: value),
               theme: theme,
               background: scheme.surface,
@@ -293,7 +376,7 @@ void main() {
 
           for (final (side, color) in [
             (selected, onFill),
-            (other, scheme.onSurfaceVariant),
+            (other, scheme.onSurface),
           ]) {
             final label = value == Presence.home
                 ? (side == selected ? 'Home' : 'Out')
@@ -326,7 +409,7 @@ void main() {
       testWidgets('is calm: no danger color is drawn ($name)', (tester) async {
         for (final value in Presence.values) {
           await tester.pumpWidget(
-            host(
+            _host(
               _switch(value: value),
               theme: theme,
               background: scheme.surface,
@@ -343,21 +426,21 @@ void main() {
       testWidgets('keyboard focus draws a 2 px ink ring outside the side '
           '($name)', (tester) async {
         await tester.pumpWidget(
-          host(_switch(), theme: theme, background: scheme.surface),
+          _host(_switch(), theme: theme, background: scheme.surface),
         );
         final box = tester.getRect(find.byKey(hostBoundaryKey));
         final away = tester.getRect(_away);
         final probe = Offset(away.center.dx - box.left, away.top - box.top - 1);
         expect(
           await paintedColorAt(tester, hostBoundaryKey, probe),
-          isSameColorAs(scheme.surfaceContainerHigh),
+          isSameColorAs(scheme.surfaceContainerLowest),
           reason: 'no ring before focus',
         );
 
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
-        await tester.pump(AppMotion.presence);
+        await tester.pumpAndSettle();
 
         expect(
           await paintedColorAt(tester, hostBoundaryKey, probe),
@@ -465,7 +548,7 @@ void main() {
         }
         expect(
           seam.length,
-          lessThanOrEqualTo(stacked ? 8 + AppRadius.row : 8),
+          lessThanOrEqualTo(stacked ? 8 + AppSizes.presenceSwitch / 2 : 8),
           reason: '$what: the track and the thumb meet in two lines at most',
         );
 
@@ -500,7 +583,7 @@ void main() {
       }
 
       for (final (text, side, onFill, which) in [
-        (homeText, _home, scheme.onPrimary, 'home'),
+        (homeText, _home, scheme.surfaceContainerLowest, 'home'),
         (awayText, _away, scheme.surfaceContainerLowest, 'away'),
       ]) {
         final inks = [scheme.onSurfaceVariant, onFill];
@@ -570,8 +653,15 @@ void main() {
           testWidgets('every label and glyph reads on every frame of the '
               'thumb sliding from $way, $scene ($name)', (tester) async {
             final scheme = theme.colorScheme;
-            Widget at(Presence value) => host(
-              _switch(value: value, home: homeText, away: awayText),
+            // The disabled switch slides the same way and has no glow, so
+            // the background beside each drawing is flat.
+            Widget at(Presence value) => _host(
+              _switch(
+                value: value,
+                home: homeText,
+                away: awayText,
+                enabled: false,
+              ),
               theme: theme,
               background: scheme.surface,
               direction: direction,
@@ -595,10 +685,9 @@ void main() {
             var split = false;
             var frames = 0;
             var scored = 0;
-            for (var elapsed = 0; elapsed <= 700; elapsed += 16) {
-              await tester.pump(
-                elapsed == 0 ? Duration.zero : const Duration(milliseconds: 16),
-              );
+            await tester.pump();
+            while (tester.hasRunningAnimations) {
+              await tester.pump(_frame);
               // The second drawings sit exactly where the button draws.
               final moving = find.text(homeText).evaluate().length == 3;
               if (moving) {
@@ -664,18 +753,18 @@ void main() {
       }
     }
 
-    testWidgets('the thumb slides over motion.presence: it is under the old '
-        'side at the start and between the sides halfway', (tester) async {
+    testWidgets('the thumb slides on spring.toggle: it is under the old side '
+        'at the start and between the sides partway', (tester) async {
       final scheme = CompappTheme.light.colorScheme;
-      await tester.pumpWidget(host(_switch(), background: scheme.surface));
+      await tester.pumpWidget(_host(_switch(), background: scheme.surface));
       await tester.pumpAndSettle();
       await tester.pumpWidget(
-        host(_switch(value: Presence.away), background: scheme.surface),
+        _host(_switch(value: Presence.away), background: scheme.surface),
       );
       await tester.pump();
       expect(await fill(tester, _home), isSameColorAs(scheme.primary));
 
-      await tester.pump(AppMotion.presence ~/ 2);
+      await tester.pump(_midSlide);
       final box = tester.getRect(find.byKey(hostBoundaryKey));
       final middle = Offset(
         (tester.getRect(_home).right + tester.getRect(_away).left) / 2 -
@@ -684,30 +773,67 @@ void main() {
       );
       expect(
         await paintedColorAt(tester, hostBoundaryKey, middle),
-        isNot(isSameColorAs(scheme.surfaceContainerHigh)),
+        isNot(isSameColorAs(scheme.surfaceContainerLowest)),
         reason: 'the thumb is over the gap between the sides',
       );
 
-      await tester.pump(AppMotion.presence);
+      await tester.pumpAndSettle();
       expect(
         await fill(tester, _home),
-        isSameColorAs(scheme.surfaceContainerHigh),
+        isSameColorAs(scheme.surfaceContainerLowest),
       );
+      expect(await fill(tester, _away), isSameColorAs(scheme.primary));
+    });
+
+    /// Whether the thumb shows past the far edge of the away side, in the
+    /// inset of the track, on some frame of a slide from home to away.
+    Future<bool> overshoots(
+      WidgetTester tester, {
+      required bool reduced,
+    }) async {
+      final scheme = CompappTheme.light.colorScheme;
+      Widget at(Presence value) => _host(
+        reduced ? _frozen(_switch(value: value)) : _switch(value: value),
+        background: scheme.surface,
+      );
+      await tester.pumpWidget(at(Presence.home));
+      await tester.pumpWidget(at(Presence.away));
+      final box = tester.getRect(find.byKey(hostBoundaryKey));
+      final away = tester.getRect(_away);
+      final past = Offset(away.right + 2 - box.left, away.center.dy - box.top);
+      var seen = false;
+      await tester.pump();
+      while (tester.hasRunningAnimations) {
+        await tester.pump(_frame);
+        final color = await paintedColorAt(tester, hostBoundaryKey, past);
+        seen = seen || isSameColorAs(scheme.primary).matches(color, {});
+      }
       expect(
-        await fill(tester, _away),
-        isSameColorAs(CompappTheme.light.colorScheme.onSurfaceVariant),
+        await paintedColorAt(tester, hostBoundaryKey, past),
+        isNot(isSameColorAs(scheme.primary)),
+        reason: 'at rest the thumb is back inside its side',
       );
-      expect(tester.hasRunningAnimations, isFalse);
+      return seen;
+    }
+
+    testWidgets('the spring overshoots the side it goes to, then settles', (
+      tester,
+    ) async {
+      expect(await overshoots(tester, reduced: false), isTrue);
+    });
+
+    testWidgets('reduced motion skips the overshoot', (tester) async {
+      expect(await overshoots(tester, reduced: true), isFalse);
     });
 
     testWidgets('each side is drawn once at rest and the second drawing only '
         'exists while the thumb slides', (tester) async {
-      await tester.pumpWidget(host(_switch()));
+      await tester.pumpWidget(_host(_switch()));
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Out'), findsOneWidget);
 
-      await tester.pumpWidget(host(_switch(value: Presence.away)));
-      await tester.pump(AppMotion.presence ~/ 2);
+      await tester.pumpWidget(_host(_switch(value: Presence.away)));
+      await tester.pump(_midSlide);
       expect(find.text('Home'), findsNWidgets(3));
       expect(find.text('Out'), findsNWidgets(3));
 
@@ -720,11 +846,11 @@ void main() {
         'and takes no tap or focus', (tester) async {
       final handle = tester.ensureSemantics();
       final calls = <Presence>[];
-      await tester.pumpWidget(host(_switch(onChanged: calls.add)));
+      await tester.pumpWidget(_host(_switch(onChanged: calls.add)));
       await tester.pumpWidget(
-        host(_switch(value: Presence.away, onChanged: calls.add)),
+        _host(_switch(value: Presence.away, onChanged: calls.add)),
       );
-      await tester.pump(AppMotion.presence ~/ 2);
+      await tester.pump(_midSlide);
 
       expect(semanticsLabels(tester), [_group, 'Home', 'Out']);
       final focusable = FocusManager.instance.rootScope.traversalDescendants
@@ -741,34 +867,51 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('the thumb jumps when animations are off: no second drawing '
-        'at all', (tester) async {
+    testWidgets('with reduce motion the thumb fades over 150 ms, in place, '
+        'with no second drawing', (tester) async {
       final scheme = CompappTheme.light.colorScheme;
       await tester.pumpWidget(
-        host(_frozen(_switch()), background: scheme.surface),
+        _host(_frozen(_switch()), background: scheme.surface),
       );
       await tester.pumpWidget(
-        host(
+        _host(
           _frozen(_switch(value: Presence.away)),
           background: scheme.surface,
         ),
       );
       await tester.pump();
+      await tester.pump(AppMotion.reducedFade ~/ 2);
 
       expect(find.text('Home'), findsOneWidget);
+      final box = tester.getRect(find.byKey(hostBoundaryKey));
+      final middle = Offset(
+        (tester.getRect(_home).right + tester.getRect(_away).left) / 2 -
+            box.left,
+        tester.getRect(_home).center.dy - box.top,
+      );
+      expect(
+        await paintedColorAt(tester, hostBoundaryKey, middle),
+        isSameColorAs(scheme.surfaceContainerLowest),
+        reason: 'the thumb does not cross the gap',
+      );
+      for (final side in [_home, _away]) {
+        final color = await fill(tester, side);
+        expect(color, isNot(isSameColorAs(scheme.primary)));
+        expect(color, isNot(isSameColorAs(scheme.surfaceContainerLowest)));
+      }
+
+      await tester.pump(AppMotion.reducedFade ~/ 2);
+      expect(tester.hasRunningAnimations, isFalse);
       expect(
         await fill(tester, _home),
-        isSameColorAs(scheme.surfaceContainerHigh),
+        isSameColorAs(scheme.surfaceContainerLowest),
       );
-      expect(
-        await fill(tester, _away),
-        isSameColorAs(CompappTheme.light.colorScheme.onSurfaceVariant),
-      );
+      expect(await fill(tester, _away), isSameColorAs(scheme.primary));
     });
 
     testWidgets('the labels do not change with the text style around the '
         'switch, at rest or mid-slide', (tester) async {
-      Widget switchAt(Presence value, {required bool around}) => host(
+      Widget switchAt(Presence value, {required bool around}) => _host(
         around
             ? DefaultTextStyle(
                 style: const TextStyle(
@@ -802,7 +945,7 @@ void main() {
       expect(tester.getRect(find.text(homeText)), plain);
 
       await tester.pumpWidget(switchAt(Presence.away, around: true));
-      await tester.pump(AppMotion.presence ~/ 2);
+      await tester.pump(_midSlide);
 
       final copies = find.text(homeText);
       expect(copies, findsNWidgets(3), reason: 'the button and two drawings');
@@ -831,7 +974,7 @@ void main() {
         'too, and down when the sides stack', (tester) async {
       final scheme = CompappTheme.light.colorScheme;
       await tester.pumpWidget(
-        host(
+        _host(
           _switch(),
           direction: TextDirection.rtl,
           background: scheme.surface,
@@ -839,13 +982,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.pumpWidget(
-        host(
+        _host(
           _switch(value: Presence.away),
           direction: TextDirection.rtl,
           background: scheme.surface,
         ),
       );
-      await tester.pump(AppMotion.presence ~/ 2);
+      await tester.pump(_midSlide);
       final box = tester.getRect(find.byKey(hostBoundaryKey));
       final middle = Offset(
         (tester.getRect(_home).left + tester.getRect(_away).right) / 2 -
@@ -854,13 +997,13 @@ void main() {
       );
       expect(
         await paintedColorAt(tester, hostBoundaryKey, middle),
-        isNot(isSameColorAs(scheme.surfaceContainerHigh)),
+        isNot(isSameColorAs(scheme.surfaceContainerLowest)),
         reason: 'right to left: the thumb is over the gap too',
       );
       await tester.pumpAndSettle();
 
       await tester.pumpWidget(
-        host(
+        _host(
           _switch(home: 'Estoy en casa y disponible', away: 'Estoy fuera'),
           textScale: 2,
           background: scheme.surface,
@@ -868,7 +1011,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.pumpWidget(
-        host(
+        _host(
           _switch(
             value: Presence.away,
             home: 'Estoy en casa y disponible',
@@ -878,7 +1021,7 @@ void main() {
           background: scheme.surface,
         ),
       );
-      await tester.pump(AppMotion.presence ~/ 2);
+      await tester.pump(_midSlide);
       final stackedBox = tester.getRect(find.byKey(hostBoundaryKey));
       final between = Offset(
         tester.getRect(_home).center.dx - stackedBox.left,
@@ -887,7 +1030,7 @@ void main() {
       );
       expect(
         await paintedColorAt(tester, hostBoundaryKey, between),
-        isNot(isSameColorAs(scheme.surfaceContainerHigh)),
+        isNot(isSameColorAs(scheme.surfaceContainerLowest)),
         reason: 'stacked: the thumb is over the gap between the rows',
       );
     });
@@ -898,8 +1041,8 @@ void main() {
 
     const home = 'Estoy en casa y disponible';
     const away = 'Estoy fuera de casa';
-    // The track around the pair: the inset and the hairline on both sides.
-    const around = 2 * (AppSpacing.xs + AppSizes.hairline);
+    // The track around the pair: the inset on both sides.
+    const around = 2 * AppSpacing.xs;
 
     Finder pair() => find.byWidgetPredicate((widget) => widget is EqualPair);
 
@@ -908,7 +1051,7 @@ void main() {
         testWidgets('the pair answers its sizes as it lays out, at $width '
             'wide and ${scale}x', (tester) async {
           await tester.pumpWidget(
-            host(
+            _host(
               _switch(home: home, away: away),
               width: width,
               textScale: scale,
@@ -926,13 +1069,13 @@ void main() {
     testWidgets('at its largest intrinsic width the sides are side by side', (
       tester,
     ) async {
-      await tester.pumpWidget(host(_switch(home: home, away: away)));
+      await tester.pumpWidget(_host(_switch(home: home, away: away)));
       final widest = tester
           .renderObject<RenderBox>(pair())
           .getMaxIntrinsicWidth(double.infinity);
 
       await tester.pumpWidget(
-        host(
+        _host(
           _switch(home: home, away: away),
           width: widest + around,
         ),
@@ -952,34 +1095,34 @@ void main() {
 
     testWidgets('its largest intrinsic width is enough for nothing to wrap: '
         'more room does not make it shorter', (tester) async {
-      await tester.pumpWidget(host(_switch(home: home, away: away)));
+      await tester.pumpWidget(_host(_switch(home: home, away: away)));
       final widest = tester
           .renderObject<RenderBox>(pair())
           .getMaxIntrinsicWidth(double.infinity);
 
       await tester.pumpWidget(
-        host(
+        _host(
           _switch(home: home, away: away),
           width: widest + around,
         ),
       );
       final snug = tester.getSize(_track).height;
       await tester.pumpWidget(
-        host(
+        _host(
           _switch(home: home, away: away),
           width: widest + around + 200,
         ),
       );
 
       expect(tester.getSize(_track).height, snug);
-      expect(snug, AppSizes.presenceControl, reason: 'one line each');
+      expect(snug, AppSizes.presenceSwitch, reason: 'one line each');
     });
 
     for (final scale in [1.0, 2.0]) {
       testWidgets('at its least intrinsic width no word is cut, at '
           '${scale}x', (tester) async {
         await tester.pumpWidget(
-          host(
+          _host(
             _switch(home: home, away: away),
             textScale: scale,
           ),
@@ -989,7 +1132,7 @@ void main() {
             .getMinIntrinsicWidth(double.infinity);
 
         await tester.pumpWidget(
-          host(
+          _host(
             _switch(home: home, away: away),
             width: least + around,
             textScale: scale,
@@ -1010,7 +1153,7 @@ void main() {
 
   group('right to left', () {
     testWidgets('the home side is at the start, the right', (tester) async {
-      await tester.pumpWidget(host(_switch(), direction: TextDirection.rtl));
+      await tester.pumpWidget(_host(_switch(), direction: TextDirection.rtl));
 
       expect(
         tester.getRect(_home).center.dx,
@@ -1020,7 +1163,7 @@ void main() {
 
     testWidgets('the track keeps the same inset on both sides', (tester) async {
       for (final direction in TextDirection.values) {
-        await tester.pumpWidget(host(_switch(), direction: direction));
+        await tester.pumpWidget(_host(_switch(), direction: direction));
         final track = tester.getRect(_track);
         final first = direction == TextDirection.ltr
             ? tester.getRect(_home)
@@ -1029,7 +1172,7 @@ void main() {
             ? tester.getRect(_away)
             : tester.getRect(_home);
 
-        const inset = AppSpacing.xs + AppSizes.hairline;
+        const inset = AppSpacing.xs;
         expect(first.left - track.left, inset, reason: '$direction');
         expect(track.right - last.right, inset, reason: '$direction');
       }
@@ -1038,7 +1181,7 @@ void main() {
     testWidgets('the glyph stays before its label in reading order', (
       tester,
     ) async {
-      await tester.pumpWidget(host(_switch(), direction: TextDirection.rtl));
+      await tester.pumpWidget(_host(_switch(), direction: TextDirection.rtl));
 
       expect(
         tester.getRect(_icon(_home)).center.dx,
@@ -1050,7 +1193,7 @@ void main() {
   group('disabled', () {
     testWidgets('a null onChanged ignores taps on both sides', (tester) async {
       for (final value in Presence.values) {
-        await tester.pumpWidget(host(_switch(value: value, enabled: false)));
+        await tester.pumpWidget(_host(_switch(value: value, enabled: false)));
         await tester.pumpAndSettle();
         await tester.tap(_home, warnIfMissed: false);
         await tester.tap(_away, warnIfMissed: false);
@@ -1065,7 +1208,7 @@ void main() {
     });
 
     testWidgets('neither side takes focus or keys', (tester) async {
-      await tester.pumpWidget(host(_switch(enabled: false)));
+      await tester.pumpWidget(_host(_switch(enabled: false)));
 
       final focusable = FocusManager.instance.rootScope.traversalDescendants
           .where(
@@ -1080,7 +1223,7 @@ void main() {
     testWidgets('semantics say it is not enabled and keep the labels and the '
         'checked side', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(host(_switch(enabled: false)));
+      await tester.pumpWidget(_host(_switch(enabled: false)));
 
       expect(tester.getSemantics(_track).getSemanticsData().label, _group);
       expect(
@@ -1115,10 +1258,10 @@ void main() {
       final scheme = theme.colorScheme;
 
       testWidgets('is drawn with the disabled look: muted thumb under the '
-          'selected side, hairline border, not dimmed ($name)', (tester) async {
+          'selected side, not dimmed ($name)', (tester) async {
         for (final value in Presence.values) {
           await tester.pumpWidget(
-            host(
+            _host(
               _switch(value: value, enabled: false),
               theme: theme,
               background: scheme.surface,
@@ -1130,7 +1273,6 @@ void main() {
           final selectedLabel = value == Presence.home ? 'Home' : 'Out';
           final otherLabel = value == Presence.home ? 'Out' : 'Home';
           final box = tester.getRect(find.byKey(hostBoundaryKey));
-          final track = tester.getRect(_track);
 
           final thumb = await paintedColorAt(
             tester,
@@ -1143,19 +1285,11 @@ void main() {
             _fillProbe(tester, other),
           );
           expect(thumb, isSameColorAs(scheme.onSurfaceVariant));
-          expect(trackFill, isSameColorAs(scheme.surfaceContainerHigh));
+          expect(trackFill, isSameColorAs(scheme.surfaceContainerLowest));
           expect(
             contrastRatio(thumb, trackFill),
             greaterThanOrEqualTo(3),
             reason: '$value: the selected side is told apart from the track',
-          );
-          expect(
-            await paintedColorAt(
-              tester,
-              hostBoundaryKey,
-              Offset(track.center.dx - box.left, track.top - box.top),
-            ),
-            isSameColorAs(scheme.outlineVariant),
           );
           for (final (label, color) in [
             (selectedLabel, scheme.surfaceContainerLowest),
@@ -1182,7 +1316,7 @@ void main() {
               ),
               'label on the track': (
                 scheme.onSurfaceVariant,
-                scheme.surfaceContainerHigh,
+                scheme.surfaceContainerLowest,
               ),
             },
             minimum: 4.5,
@@ -1195,11 +1329,11 @@ void main() {
     testWidgets('still slides to a new value while disabled', (tester) async {
       final scheme = CompappTheme.light.colorScheme;
       await tester.pumpWidget(
-        host(_switch(enabled: false), background: scheme.surface),
+        _host(_switch(enabled: false), background: scheme.surface),
       );
       await tester.pumpAndSettle();
       await tester.pumpWidget(
-        host(
+        _host(
           _switch(value: Presence.away, enabled: false),
           background: scheme.surface,
         ),
@@ -1208,7 +1342,7 @@ void main() {
       expect(await fill(tester, _home), isSameColorAs(scheme.onSurfaceVariant));
       expect(tester.hasRunningAnimations, isTrue);
 
-      await tester.pump(AppMotion.presence ~/ 2);
+      await tester.pump(_midSlide);
       final box = tester.getRect(find.byKey(hostBoundaryKey));
       final middle = Offset(
         (tester.getRect(_home).right + tester.getRect(_away).left) / 2 -
@@ -1221,21 +1355,20 @@ void main() {
         reason: 'the thumb is over the gap between the sides',
       );
 
-      await tester.pump(AppMotion.presence);
+      await tester.pumpAndSettle();
       expect(
         await fill(tester, _home),
-        isSameColorAs(scheme.surfaceContainerHigh),
+        isSameColorAs(scheme.surfaceContainerLowest),
       );
       expect(await fill(tester, _away), isSameColorAs(scheme.onSurfaceVariant));
-      expect(tester.hasRunningAnimations, isFalse);
     });
 
     testWidgets('becomes enabled again when onChanged comes back', (
       tester,
     ) async {
       final calls = <Presence>[];
-      await tester.pumpWidget(host(_switch(enabled: false)));
-      await tester.pumpWidget(host(_switch(onChanged: calls.add)));
+      await tester.pumpWidget(_host(_switch(enabled: false)));
+      await tester.pumpWidget(_host(_switch(onChanged: calls.add)));
       await tester.tap(_away);
       await tester.pump();
 
@@ -1247,7 +1380,7 @@ void main() {
     testWidgets('is a labeled group of two toggle buttons, one checked, and '
         'nothing is said twice', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(host(_switch()));
+      await tester.pumpWidget(_host(_switch()));
 
       expect(tester.getSemantics(_track).getSemanticsData().label, _group);
       expect(
@@ -1288,7 +1421,7 @@ void main() {
 
     testWidgets('the checked side follows the value', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(host(_switch(value: Presence.away)));
+      await tester.pumpWidget(_host(_switch(value: Presence.away)));
 
       expect(
         tester.getSemantics(_home),
@@ -1336,7 +1469,7 @@ void main() {
         tester,
       ) async {
         final handle = tester.ensureSemantics();
-        await tester.pumpWidget(host(wrap(_switch())));
+        await tester.pumpWidget(_host(wrap(_switch())));
 
         expect(tester.getSemantics(_track).getSemanticsData().label, _group);
         expect(tester.getSemantics(_home).getSemanticsData().label, 'Home');
@@ -1363,14 +1496,10 @@ void main() {
       test('labels reach 4.5:1 on every fill ($name)', () {
         expectContrast(
           {
-            'home selected': (scheme.onPrimary, scheme.primary),
-            'away selected': (
+            'selected': (scheme.onPrimary, scheme.primary),
+            'unselected on Clay': (
+              scheme.onSurface,
               scheme.surfaceContainerLowest,
-              scheme.onSurfaceVariant,
-            ),
-            'unselected': (
-              scheme.onSurfaceVariant,
-              scheme.surfaceContainerHigh,
             ),
           },
           minimum: 4.5,
@@ -1378,25 +1507,20 @@ void main() {
         );
       });
 
-      test('the selected fill, the track and the ring reach 3:1 ($name)', () {
+      test('the thumb and the focus ring reach 3:1 ($name)', () {
         expectContrast(
           {
-            'home fill/track': (scheme.primary, scheme.surfaceContainerHigh),
-            'away fill/track': (
-              scheme.onSurfaceVariant,
-              scheme.surfaceContainerHigh,
-            ),
+            'thumb/Clay track': (scheme.primary, scheme.surfaceContainerLowest),
             for (final background in backgrounds.entries) ...{
-              'track outline/${background.key}': (
-                scheme.outline,
-                background.value,
-              ),
               'focus ring/${background.key}': (
                 scheme.onSurface,
                 background.value,
               ),
             },
-            'focus ring/track': (scheme.onSurface, scheme.surfaceContainerHigh),
+            'focus ring/Clay track': (
+              scheme.onSurface,
+              scheme.surfaceContainerLowest,
+            ),
           },
           minimum: 3,
           reason: name,
@@ -1415,7 +1539,7 @@ void main() {
         'is cut', (tester) async {
       for (final scale in [1.0, 1.3, 1.5, 2.0]) {
         await tester.pumpWidget(
-          host(
+          _host(
             _switch(home: home, away: away),
             textScale: scale,
           ),
@@ -1426,13 +1550,13 @@ void main() {
         final awaySide = tester.getRect(_away);
 
         expect(tester.takeException(), isNull, reason: reason);
-        expect(track.height, greaterThanOrEqualTo(AppSizes.presenceControl));
+        expect(track.height, greaterThanOrEqualTo(AppSizes.presenceSwitch));
         final stacked = awaySide.top >= homeSide.bottom;
         if (stacked) {
           expect(homeSide.width, awaySide.width, reason: reason);
           expect(homeSide.left, awaySide.left, reason: reason);
           expect(awaySide.top - homeSide.bottom, AppSpacing.xs);
-          expect(homeSide.width, track.width - 2 * (AppSpacing.xs + 1));
+          expect(homeSide.width, track.width - 2 * AppSpacing.xs);
         } else {
           expect(homeSide.height, awaySide.height, reason: reason);
           expect(homeSide.top, awaySide.top, reason: reason);
@@ -1452,7 +1576,7 @@ void main() {
         }
         expect(
           tester.getSize(_icon(_home)),
-          const Size.square(AppSizes.glyphLg),
+          const Size.square(AppSizes.glyphAction),
           reason: '$reason: the glyph keeps its size',
         );
         expect(track.bottom, greaterThanOrEqualTo(homeSide.bottom));
@@ -1460,11 +1584,11 @@ void main() {
     });
 
     testWidgets('the text is scaled, never clamped', (tester) async {
-      await tester.pumpWidget(host(_switch(home: home, away: away)));
+      await tester.pumpWidget(_host(_switch(home: home, away: away)));
       final base = tester.getSize(find.text(home)).height;
 
       await tester.pumpWidget(
-        host(_switch(home: home, away: away), textScale: 2),
+        _host(_switch(home: home, away: away), textScale: 2),
       );
 
       expect(
@@ -1475,7 +1599,7 @@ void main() {
 
     testWidgets('right to left wraps the same way at 2.0', (tester) async {
       await tester.pumpWidget(
-        host(
+        _host(
           _switch(home: home, away: away),
           textScale: 2,
           direction: TextDirection.rtl,
