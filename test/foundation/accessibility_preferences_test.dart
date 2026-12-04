@@ -34,7 +34,7 @@ Widget _tree({
   bool? highContrast,
   Widget? probe,
 }) {
-  Widget child = probe ?? _Probe(onRead);
+  var child = probe ?? _Probe(onRead);
   if (scope) {
     child = AppAccessibilityScope(
       reduceMotion: reduceMotion,
