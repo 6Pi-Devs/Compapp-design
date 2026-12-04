@@ -15,13 +15,16 @@ void main() {
         for (final package in entry.packages) package: entry,
     };
 
-    expect(
-      byPackage.keys,
-      containsAll(['Bricolage Grotesque', 'Instrument Sans']),
-    );
-    final text = byPackage['Instrument Sans']!.paragraphs
-        .map((p) => p.text)
-        .join();
-    expect(text, contains('SIL OPEN FONT LICENSE'));
+    expect(byPackage.keys, containsAll(['Unbounded', 'Figtree']));
+    expect(byPackage.keys, isNot(contains('Bricolage Grotesque')));
+    expect(byPackage.keys, isNot(contains('Instrument Sans')));
+    for (final (font, copyright) in [
+      ('Unbounded', 'Copyright 2022 The Unbounded Project Authors'),
+      ('Figtree', 'Copyright 2022 The Figtree Project Authors'),
+    ]) {
+      final text = byPackage[font]!.paragraphs.map((p) => p.text).join();
+      expect(text, contains('SIL OPEN FONT LICENSE'), reason: font);
+      expect(text, contains(copyright), reason: font);
+    }
   });
 }

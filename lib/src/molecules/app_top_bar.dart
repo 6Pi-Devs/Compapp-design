@@ -318,7 +318,7 @@ class AppTopBar extends StatelessWidget {
                     key: const Key('topBar.action'),
                     onPressed: onAction,
                     style: const ButtonStyle(
-                      textStyle: WidgetStatePropertyAll(AppTypography.label),
+                      textStyle: WidgetStatePropertyAll(AppTypography.labelSm),
                     ),
                     child: Semantics(
                       sortKey: const OrdinalSortKey(1),

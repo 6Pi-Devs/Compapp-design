@@ -100,7 +100,7 @@ class _KnockButtonState extends State<KnockButton> {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: AppTypography.label.copyWith(color: scheme.onSurface),
+                style: AppTypography.labelSm.copyWith(color: scheme.onSurface),
               ),
             ],
           )

@@ -402,7 +402,9 @@ Widget _header(BuildContext context, _GroupData data, _FocusHandoff handoff) {
         Flexible(
           child: Text(
             data.title,
-            style: AppTypography.label.copyWith(color: scheme.onSurfaceVariant),
+            style: AppTypography.labelSm.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ),
         if (count != null) ...[

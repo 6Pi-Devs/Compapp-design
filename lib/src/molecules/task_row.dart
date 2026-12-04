@@ -66,7 +66,7 @@ class TaskRow extends StatelessWidget {
                       children: [
                         Text(
                           task.title,
-                          style: AppTypography.labelLg.copyWith(
+                          style: AppTypography.label.copyWith(
                             color: scheme.onSurface,
                           ),
                         ),

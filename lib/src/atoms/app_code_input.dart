@@ -4,6 +4,7 @@ import 'dart:ui' show SemanticsInputType, SemanticsValidationResult;
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
+import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -390,7 +391,7 @@ class _Cells extends StatelessWidget {
 
     // The cell height is a minimum: it grows with a large text scale, so the
     // line of the digit keeps `space.sm` above and below inside the cell.
-    final style = Theme.of(context).textTheme.headlineSmall!;
+    const style = AppTypography.codeInput;
     final line =
         MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
     final height = math.max(AppSizes.codeCellHeight, line + AppSpacing.sm * 2);
@@ -479,7 +480,7 @@ class _Cell extends StatelessWidget {
             child: Center(
               child: Text(
                 character,
-                style: theme.textTheme.headlineSmall!.copyWith(
+                style: AppTypography.codeInput.copyWith(
                   color: scheme.onSurface,
                 ),
               ),

@@ -397,9 +397,7 @@ class _Section extends StatelessWidget {
                 header: true,
                 child: Text(
                   title,
-                  style: AppTypography.labelLg.copyWith(
-                    color: scheme.onSurface,
-                  ),
+                  style: AppTypography.label.copyWith(color: scheme.onSurface),
                 ),
               ),
               ?action,
@@ -748,7 +746,7 @@ class _RoomRowState extends State<_RoomRow> {
     final texts = _Texts(
       name: room.room.name,
       subtitle: room.subtitle,
-      nameStyle: AppTypography.labelLg,
+      nameStyle: AppTypography.label,
       nameColor: scheme.onSurface,
     );
     final lead = room.occupants.isEmpty

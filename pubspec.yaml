@@ -22,17 +22,15 @@ flutter:
   uses-material-design: true
 
   assets:
-    - fonts/OFL-BricolageGrotesque.txt
-    - fonts/OFL-InstrumentSans.txt
+    - fonts/OFL-Figtree.txt
+    - fonts/OFL-Unbounded.txt
 
+  # Variable fonts: fontWeight drives the wght axis, so one file serves every
+  # weight. Unbounded covers 200 to 900, Figtree 300 to 900.
   fonts:
-    - family: Bricolage Grotesque
+    - family: Unbounded
       fonts:
-        - asset: fonts/BricolageGrotesque-Variable.ttf
-          weight: 600
-    - family: Instrument Sans
+        - asset: fonts/Unbounded-Variable.ttf
+    - family: Figtree
       fonts:
-        - asset: fonts/InstrumentSans-Regular.ttf
-          weight: 400
-        - asset: fonts/InstrumentSans-SemiBold.ttf
-          weight: 600
+        - asset: fonts/Figtree-Variable.ttf

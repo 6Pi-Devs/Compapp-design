@@ -1,10 +1,10 @@
-import 'dart:io';
-
 import 'package:compapp_design/compapp_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/bundled_fonts.dart';
 
 Widget _host(Widget child, {ThemeData? theme, double width = 360}) {
   return MaterialApp(
@@ -669,7 +669,7 @@ void main() {
       expect(_borderColor(tester, 0), scheme.error);
     });
 
-    testWidgets('digits use the headline style in ink', (tester) async {
+    testWidgets('digits use the code-input style in ink', (tester) async {
       final controller = TextEditingController(text: '4');
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -682,6 +682,7 @@ void main() {
           )
           .style!;
       expect(style.fontSize, 28);
+      expect(style.fontFamily, AppTypography.codeInput.fontFamily);
       expect(style.color, CompappTheme.light.colorScheme.onSurface);
     });
 
@@ -1171,15 +1172,9 @@ void main() {
   });
 
   group('large text', () {
-    setUpAll(() async {
-      // The real digits: without the bundled font a test draws every glyph
-      // as a solid em square, which proves nothing about the fit.
-      final bytes = File('fonts/BricolageGrotesque-Variable.ttf')
-          .readAsBytesSync();
-      final loader = FontLoader('packages/compapp_design/Bricolage Grotesque')
-        ..addFont(Future.value(ByteData.sublistView(bytes)));
-      await loader.load();
-    });
+    // The real glyphs: without the bundled fonts a test draws every glyph
+    // as a solid em square, which proves nothing about the fit.
+    setUpAll(loadBundledFonts);
 
     Future<void> pumpAt(
       WidgetTester tester,

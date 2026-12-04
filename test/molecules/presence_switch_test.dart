@@ -807,11 +807,7 @@ void main() {
           TextDecoration.none,
           reason: 'copy $i',
         );
-        expect(
-          style.fontSize,
-          AppTypography.labelLg.fontSize,
-          reason: 'copy $i',
-        );
+        expect(style.fontSize, AppTypography.label.fontSize, reason: 'copy $i');
         expect(
           tester.getRect(copies.at(i)),
           tester.getRect(copies.first),

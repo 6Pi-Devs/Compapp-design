@@ -353,7 +353,7 @@ class _Suggestion extends StatelessWidget {
               Text(
                 suggestion.title,
                 textAlign: TextAlign.start,
-                style: AppTypography.labelLg.copyWith(
+                style: AppTypography.label.copyWith(
                   color: enabled ? scheme.onSurface : scheme.onSurfaceVariant,
                 ),
               ),

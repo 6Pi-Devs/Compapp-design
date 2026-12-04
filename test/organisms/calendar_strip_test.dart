@@ -657,7 +657,7 @@ void main() {
         final pixels = await paintedPixels(
           tester,
           hostBoundaryKey,
-          region: Rect.fromLTWH(cell.left + 8, cell.top + 22, 4, 4),
+          region: Rect.fromLTWH(cell.left + 8, cell.bottom - 3, 4, 2),
         );
         expect(
           countPixels(pixels, CompappTheme.light.colorScheme.primary),
@@ -688,7 +688,7 @@ void main() {
           return await paintedPixels(
             tester,
             hostBoundaryKey,
-            region: Rect.fromLTWH(cell.left + 8, cell.top + 22, 4, 4),
+            region: Rect.fromLTWH(cell.left + 8, cell.bottom - 3, 4, 2),
           );
         }
 

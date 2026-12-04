@@ -99,7 +99,7 @@ abstract final class ControlThemes {
   /// Chip: surface fill, outline border, `radius.sm`, 44 tall. Selected is
   /// primary-soft with a primary border. `AppChip` lifts the height to 44.
   static ChipThemeData chip(ColorScheme scheme, TextTheme text) {
-    final label = text.labelLarge!;
+    final label = text.labelMedium!;
     return ChipThemeData(
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
@@ -229,7 +229,7 @@ abstract final class ControlThemes {
     double radius = AppRadius.md,
   }) {
     return ButtonStyle(
-      textStyle: const WidgetStatePropertyAll(AppTypography.labelLg),
+      textStyle: const WidgetStatePropertyAll(AppTypography.label),
       minimumSize: WidgetStatePropertyAll(Size(AppSizes.minDrawn, height)),
       // The height is a minimum: the vertical padding lets a button grow
       // with its label instead of the label touching the edges.

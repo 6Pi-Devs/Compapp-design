@@ -56,11 +56,8 @@ void main() {
       await loader.load();
     }
 
-    await load('Bricolage Grotesque', ['BricolageGrotesque-Variable.ttf']);
-    await load('Instrument Sans', [
-      'InstrumentSans-Regular.ttf',
-      'InstrumentSans-SemiBold.ttf',
-    ]);
+    await load('Unbounded', ['Unbounded-Variable.ttf']);
+    await load('Figtree', ['Figtree-Variable.ttf']);
   });
 
   final useCases = collectFixedUseCases(buildCatalog());

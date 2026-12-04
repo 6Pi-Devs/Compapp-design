@@ -93,27 +93,31 @@ void main() {
       test('maps the type scale to the TextTheme slots', () {
         final text = theme.textTheme;
 
-        expect(text.displayMedium?.fontSize, 40);
+        expect(text.displayLarge?.fontSize, 64);
+        expect(text.displayMedium?.fontSize, 30);
         expect(text.headlineSmall?.fontSize, 28);
-        expect(text.titleLarge?.fontSize, 20);
+        expect(text.titleLarge?.fontSize, 18);
         expect(text.bodyLarge?.fontSize, 17);
         expect(text.bodyMedium?.fontSize, 15);
-        expect(text.labelLarge?.fontSize, 13);
-        expect(text.bodySmall?.fontSize, 12);
+        expect(text.bodySmall?.fontSize, 13);
+        expect(text.labelLarge?.fontSize, 15);
+        expect(text.labelMedium?.fontSize, 14);
       });
 
       test('uses the bundled font families', () {
-        const display = 'packages/compapp_design/Bricolage Grotesque';
-        const body = 'packages/compapp_design/Instrument Sans';
+        const display = 'packages/compapp_design/Unbounded';
+        const body = 'packages/compapp_design/Figtree';
         final text = theme.textTheme;
 
+        expect(text.displayLarge?.fontFamily, display);
         expect(text.displayMedium?.fontFamily, display);
         expect(text.headlineSmall?.fontFamily, display);
         expect(text.titleLarge?.fontFamily, display);
         expect(text.bodyLarge?.fontFamily, body);
         expect(text.bodyMedium?.fontFamily, body);
-        expect(text.labelLarge?.fontFamily, body);
         expect(text.bodySmall?.fontFamily, body);
+        expect(text.labelLarge?.fontFamily, body);
+        expect(text.labelMedium?.fontFamily, body);
       });
 
       test('colours text with ink and keeps tabular figures', () {

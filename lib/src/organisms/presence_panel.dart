@@ -107,7 +107,7 @@ class PresencePanel extends StatelessWidget {
                               Text(
                                 message,
                                 key: const Key('presence.message'),
-                                style: AppTypography.labelLg.copyWith(
+                                style: AppTypography.label.copyWith(
                                   color: scheme.onSurface,
                                 ),
                               ),
@@ -175,7 +175,7 @@ class _Section extends StatelessWidget {
             header: true,
             child: Text(
               group.title,
-              style: AppTypography.label.copyWith(
+              style: AppTypography.labelSm.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),

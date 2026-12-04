@@ -87,7 +87,7 @@ abstract final class AppSizes {
   static const double pebbleLg = 56;
 
   /// Side of the largest pebble (`size.pebble-xl`). Its initials use the
-  /// Bricolage style (`font.pebble-xl`).
+  /// largest Figtree style (`font.pebble-xl`).
   static const double pebbleXl = 72;
 
   /// Side of the away and admin badges, drawn on a medium pebble and up
@@ -157,7 +157,7 @@ abstract final class AppSizes {
 
   /// Least height of the presence switch, and of the knock button beside it
   /// (`size.presence-control`). Both grow with their text.
-  static const double presenceControl = 64;
+  static const double presenceControl = 68;
 
   /// Least width of the knock button (`size.knock-width`). It grows with its
   /// text.

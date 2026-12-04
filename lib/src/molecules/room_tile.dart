@@ -168,7 +168,9 @@ class RoomTile extends StatelessWidget {
               Flexible(
                 child: Text(
                   room.name,
-                  style: AppTypography.label.copyWith(color: scheme.onSurface),
+                  style: AppTypography.labelSm.copyWith(
+                    color: scheme.onSurface,
+                  ),
                 ),
               ),
               if (state == RoomTileState.occupied) ...[
