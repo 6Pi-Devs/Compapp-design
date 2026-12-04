@@ -1,4 +1,5 @@
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
+import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:flutter/material.dart';
 
@@ -57,7 +58,7 @@ class AppClay extends StatelessWidget {
         type: MaterialType.transparency,
         shape: RoundedRectangleBorder(borderRadius: borderRadius),
         clipBehavior: Clip.antiAlias,
-        child: child,
+        child: ClayGroupScope(child: child),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/models/member_status.dart';
 import 'package:compapp_design/src/models/presence_entry.dart';
 import 'package:compapp_design/src/models/presence_group.dart';
@@ -266,7 +267,7 @@ class _Card extends StatelessWidget {
         border: Border.all(color: scheme.outlineVariant),
         borderRadius: BorderRadius.circular(AppRadius.tile),
       ),
-      child: child,
+      child: ClayGroupScope(child: child),
     );
   }
 }
