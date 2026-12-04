@@ -35,7 +35,7 @@ void main() {
 }
 ```
 
-Read colors from `Theme.of(context).colorScheme`, or `context.appColors` for presence, busy and pebble colors. Spacing, radius, motion and sizes come from `AppSpacing`, `AppRadius`, `AppMotion` and `AppSizes`.
+Read colors from `Theme.of(context).colorScheme`, or `context.appColors` for the colors without a Material slot: the Air mesh, glass, the signals (ember, mint) and the member lights. Spacing, radius, motion and sizes come from `AppSpacing`, `AppRadius`, `AppMotion` and `AppSizes`.
 
 ## Develop
 

@@ -30,15 +30,15 @@ void main() {
       });
 
       test('maps tokens to ColorScheme slots', () {
-        expect(scheme.surface, palette.ground);
-        expect(scheme.surfaceContainerLowest, palette.surface);
-        expect(scheme.surfaceContainerHigh, palette.surfaceSunken);
+        expect(scheme.surface, palette.air);
+        expect(scheme.surfaceContainerLowest, palette.clay);
+        expect(scheme.surfaceContainerHigh, palette.claySunken);
         expect(scheme.onSurface, palette.ink);
         expect(scheme.onSurfaceVariant, palette.inkMuted);
         expect(scheme.outlineVariant, palette.line);
-        expect(scheme.primary, palette.primary);
-        expect(scheme.onPrimary, palette.onPrimary);
-        expect(scheme.primaryContainer, palette.primarySoft);
+        expect(scheme.primary, palette.iris);
+        expect(scheme.onPrimary, palette.onIris);
+        expect(scheme.primaryContainer, palette.irisSoft);
         expect(scheme.error, palette.danger);
         expect(scheme.errorContainer, palette.dangerSoft);
       });
@@ -79,7 +79,7 @@ void main() {
       });
 
       test('uses ground as the scaffold background', () {
-        expect(theme.scaffoldBackgroundColor, palette.ground);
+        expect(theme.scaffoldBackgroundColor, palette.air);
       });
 
       test('gives icons the ink color', () {

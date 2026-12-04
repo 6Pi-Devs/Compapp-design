@@ -88,7 +88,7 @@ Color _fillOf(ThemeData theme, RoomTileState state) {
   return switch (state) {
     RoomTileState.home => scheme.primaryContainer,
     RoomTileState.away => scheme.surfaceContainerHigh,
-    RoomTileState.occupied => colors.busySoft,
+    RoomTileState.occupied => colors.emberSoft,
     RoomTileState.free => scheme.surfaceContainerLowest,
   };
 }
@@ -136,7 +136,7 @@ void main() {
         if (state == RoomTileState.occupied) {
           expect(
             tester.widget<AppIcon>(locks).color,
-            CompappTheme.light.extension<AppColors>()!.busy,
+            CompappTheme.light.extension<AppColors>()!.emberInk,
           );
           expect(
             tester.getTopLeft(locks).dx,
@@ -299,7 +299,7 @@ void main() {
             hostBoundaryKey,
             Offset(0, size.height / 2),
           ),
-          isSameColorAs(colors.presenceHome),
+          isSameColorAs(colors.mint),
           reason: 'the 1.5 edge',
         );
         final decoration = _decoration(tester);
@@ -307,7 +307,7 @@ void main() {
         expect(decoration.shadows!.single.spreadRadius, AppSpacing.xs);
         expect(
           decoration.shadows!.single.color,
-          colors.presenceHome.withValues(alpha: AppDecor.roomEdge),
+          colors.mint.withValues(alpha: AppDecor.roomEdge),
         );
       });
 
@@ -327,8 +327,8 @@ void main() {
           ),
           isSameColorAs(
             Color.alphaBlend(
-              colors.busy.withValues(alpha: AppDecor.roomEdge),
-              colors.busySoft,
+              colors.emberInk.withValues(alpha: AppDecor.roomEdge),
+              colors.emberSoft,
             ),
           ),
         );
@@ -571,7 +571,7 @@ void main() {
 
       test('the lock reaches 3:1 on the occupied wall ($name)', () {
         expectContrast(
-          {'lock/occupied': (colors.busy, colors.busySoft)},
+          {'lock/occupied': (colors.emberInk, colors.emberSoft)},
           minimum: 3,
           reason: name,
         );
@@ -580,8 +580,8 @@ void main() {
       test('the pebbles keep their ink on every wall ($name)', () {
         expectContrast(
           {
-            'initials/carlos': (colors.onPebble, colors.pebbleAt(1)),
-            'initials/ana': (colors.onPebble, colors.pebbleAt(0)),
+            'initials/carlos': (colors.onLight, colors.lightAt(1)),
+            'initials/ana': (colors.onLight, colors.lightAt(0)),
           },
           minimum: 4.5,
           reason: name,
@@ -1640,7 +1640,7 @@ void main() {
               ('free', scheme.surfaceContainerLowest),
               ('away', scheme.surfaceContainerHigh),
               ('home', scheme.primaryContainer),
-              ('occupied', colors.busySoft),
+              ('occupied', colors.emberSoft),
             ])
               wall: (scheme.onSurface, color),
           },

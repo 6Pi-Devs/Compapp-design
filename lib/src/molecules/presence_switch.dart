@@ -4,7 +4,6 @@ import 'package:compapp_design/src/foundation/equal_pair.dart';
 import 'package:compapp_design/src/foundation/render_equal_pair.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/presence.dart';
-import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_motion.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
@@ -86,7 +85,6 @@ class PresenceSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final colors = context.appColors;
     final target = value == Presence.away ? 1.0 : 0.0;
     final enabled = onChanged != null;
 
@@ -120,9 +118,7 @@ class PresenceSwitch extends StatelessWidget {
                 textDirection: Directionality.of(context),
                 position: position,
                 homeFill: enabled ? scheme.primary : scheme.onSurfaceVariant,
-                awayFill: enabled
-                    ? colors.presenceAway
-                    : scheme.onSurfaceVariant,
+                awayFill: scheme.onSurfaceVariant,
                 radius: _sideRadius,
                 children: [
                   for (final side in Presence.values)
@@ -149,12 +145,9 @@ class PresenceSwitch extends StatelessWidget {
                         face: _Face(
                           side: side,
                           label: labels[side]!,
-                          color: !enabled
-                              ? scheme.surfaceContainerLowest
-                              : switch (side) {
-                                  Presence.home => scheme.onPrimary,
-                                  Presence.away => colors.onPresenceAway,
-                                },
+                          color: enabled && side == Presence.home
+                              ? scheme.onPrimary
+                              : scheme.surfaceContainerLowest,
                         ),
                       ),
                   ],
@@ -268,14 +261,10 @@ class _Shell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final colors = context.appColors;
     final enabled = onChosen != null;
-    final onThumb = !enabled
-        ? scheme.surfaceContainerLowest
-        : switch (side) {
-            Presence.home => scheme.onPrimary,
-            Presence.away => colors.onPresenceAway,
-          };
+    final onThumb = enabled && side == Presence.home
+        ? scheme.onPrimary
+        : scheme.surfaceContainerLowest;
 
     return TextButton(
       key: Key('presence.switch.${side.name}'),

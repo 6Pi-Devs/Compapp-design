@@ -1,0 +1,136 @@
+import 'dart:math' as math;
+
+import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/tokens/app_palette.dart';
+import 'package:flutter/painting.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// The "Text contrast, computed" table of the Glasshouse system page, computed
+/// from the tokens: every text pair reaches 4.5:1 against the worst backdrop
+/// it can sit on. Air is the ground and its four mesh lights; Glass is the
+/// glass tint composited over each of them.
+void main() {
+  const minimum = 4.5;
+
+  group('light', () {
+    const p = AppPalette.light;
+    const c = AppColors.light;
+    final air = _air(p, c);
+    final glass = _glass(p, c);
+
+    final pairs = <String, (Color, List<Color>)>{
+      'ink on Air': (p.ink, air),
+      'ink-muted on Air': (p.inkMuted, air),
+      'ink on Glass': (p.ink, glass),
+      'ink-muted on Glass': (p.inkMuted, glass),
+      'iris-deep on Glass (links)': (c.irisDeep, glass),
+      'ember-ink on Glass': (c.emberInk, glass),
+      'danger on Glass': (p.danger, glass),
+      'ink-muted on clay': (p.inkMuted, [p.clay]),
+      'ink-muted on clay-sunken': (p.inkMuted, [p.claySunken]),
+      'white on iris': (p.onIris, [p.iris]),
+      'on-iris-muted on iris': (c.onIrisMuted, [p.iris]),
+      'white on iris-deep (liquid)': (p.onIris, [c.irisDeep]),
+      'iris-deep on iris-soft': (c.irisDeep, [p.irisSoft]),
+      'ember-ink on ember-soft': (c.emberInk, [c.emberSoft]),
+      'ember-ink on the bubble edge': (c.emberInk, [_bubbleEdge]),
+      'mint-ink on mint-soft': (c.mintInk, [c.mintSoft]),
+      'ink on mint': (c.onLight, [c.mint]),
+      'ink on ember': (c.onLight, [c.ember]),
+      'ink on member lights': (c.onLight, c.lights),
+      'ink on the code card': (p.ink, _codeCard(p, c)),
+    };
+
+    for (final MapEntry(key: name, value: (text, backdrops)) in pairs.entries) {
+      test('$name reaches 4.5:1', () {
+        expect(_worst(text, backdrops), greaterThanOrEqualTo(minimum));
+      });
+    }
+
+    test('ink on member lights is ink, as the page asks', () {
+      expect(c.onLight, p.ink);
+    });
+
+    test('iris on Air reaches 3:1, for the display numeral only', () {
+      final ratio = _worst(p.iris, air);
+
+      expect(ratio, greaterThanOrEqualTo(3));
+      expect(ratio, lessThan(minimum), reason: 'the page says 3.9:1');
+    });
+
+    test('glass is white at 52%', () {
+      expect(c.glass.withValues(alpha: 1), const Color(0xFFFFFFFF));
+      expect(c.glass.a, closeTo(0.52, 1 / 255));
+    });
+  });
+
+  group('night', () {
+    const p = AppPalette.dark;
+    const c = AppColors.dark;
+    final glass = _glass(p, c);
+
+    final pairs = <String, (Color, List<Color>)>{
+      'on-night on night glass': (p.ink, glass),
+      'on-night-muted on night glass': (p.inkMuted, glass),
+      'on-night on Air': (p.ink, _air(p, c)),
+      'on-night-muted on Air': (p.inkMuted, _air(p, c)),
+      'ink on iris-bright (night action)': (p.onIris, [p.iris]),
+    };
+
+    for (final MapEntry(key: name, value: (text, backdrops)) in pairs.entries) {
+      test('$name reaches 4.5:1', () {
+        expect(_worst(text, backdrops), greaterThanOrEqualTo(minimum));
+      });
+    }
+
+    test('the night set is the one of the page', () {
+      expect(p.air, const Color(0xFF0E0920), reason: 'night');
+      expect(p.clay, const Color(0xFF1A1236), reason: 'night-raise');
+      expect(p.ink, const Color(0xFFF4EFFF), reason: 'on-night');
+      expect(p.inkMuted, const Color(0xFFB8ACDC), reason: 'on-night-muted');
+      expect(p.iris, const Color(0xFFA692FF), reason: 'iris-bright');
+      expect(p.onIris, AppPalette.light.ink, reason: 'ink on iris-bright');
+    });
+
+    test('glass is white at 10%', () {
+      expect(c.glass.withValues(alpha: 1), const Color(0xFFFFFFFF));
+      expect(c.glass.a, closeTo(0.10, 1 / 255));
+    });
+  });
+}
+
+/// Edge of a waiting task bubble (the page's "bubble edge"). Not a token yet:
+/// it arrives with the task bubbles.
+const _bubbleEdge = Color(0xFFFFCDB3);
+
+/// The gradient stops of the code card: iris-soft, a pale sky, ember-soft, a
+/// pale butter and mint-soft. The two pale stops are not tokens yet: they
+/// arrive with the holographic code card.
+List<Color> _codeCard(AppPalette p, AppColors c) => [
+  p.irisSoft,
+  const Color(0xFFCFE9FF),
+  c.emberSoft,
+  const Color(0xFFFFF3C4),
+  c.mintSoft,
+];
+
+List<Color> _air(AppPalette p, AppColors c) => [
+  p.air,
+  c.airPeach,
+  c.airLilac,
+  c.airSky,
+  c.airButter,
+];
+
+List<Color> _glass(AppPalette p, AppColors c) => [
+  for (final backdrop in _air(p, c)) Color.alphaBlend(c.glass, backdrop),
+];
+
+double _worst(Color text, List<Color> backdrops) =>
+    backdrops.map((backdrop) => _contrast(text, backdrop)).reduce(math.min);
+
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}

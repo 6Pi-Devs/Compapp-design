@@ -26,13 +26,13 @@ import 'package:flutter/material.dart';
 ///
 /// The look follows [state], and the text of [caption] always says it too
 /// ("home", "occupied, 12 min", "away", "free"), so the look is never the only
-/// cue. [RoomTileState.home] is a primary-soft wall with a presence-home
-/// edge and a soft glow, [RoomTileState.occupied] an in-use amber wall with a
+/// cue. [RoomTileState.home] is a primary-soft wall with a mint
+/// edge and a soft glow, [RoomTileState.occupied] an in-use ember wall with a
 /// lock beside the name, [RoomTileState.away] a sunken wall with a muted
 /// caption, and [RoomTileState.free] an empty surface with a dashed outline.
 /// The glow, the hairline edges and the dashed outline are decoration in the
 /// hairline color: the tile is not interactive, so no edge is a control
-/// boundary, and the caption and the lock carry the state. Busy is amber,
+/// boundary, and the caption and the lock carry the state. Busy is ember,
 /// never a danger color.
 ///
 /// The tile is one node for assistive technology, named by [semanticLabel]
@@ -123,11 +123,11 @@ class RoomTile extends StatelessWidget {
     final (fill, border, captionColor, shadows) = switch (state) {
       RoomTileState.home => (
         scheme.primaryContainer,
-        colors.presenceHome,
+        colors.mint,
         scheme.onSurface,
         [
           BoxShadow(
-            color: colors.presenceHome.withValues(alpha: edge),
+            color: colors.mint.withValues(alpha: edge),
             spreadRadius: AppSpacing.xs,
           ),
         ],
@@ -139,8 +139,8 @@ class RoomTile extends StatelessWidget {
         const <BoxShadow>[],
       ),
       RoomTileState.occupied => (
-        colors.busySoft,
-        colors.busy.withValues(alpha: edge),
+        colors.emberSoft,
+        colors.emberInk.withValues(alpha: edge),
         scheme.onSurface,
         const <BoxShadow>[],
       ),
@@ -176,7 +176,7 @@ class RoomTile extends StatelessWidget {
                 AppIcon(
                   AppIcons.occupied,
                   size: AppSizes.glyphMd,
-                  color: colors.busy,
+                  color: colors.emberInk,
                 ),
               ],
             ],

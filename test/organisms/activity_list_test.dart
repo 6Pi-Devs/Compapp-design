@@ -1327,7 +1327,7 @@ void main() {
         expect(countPixels(pixels, scheme.error), 0);
         final colors = theme.extension<AppColors>()!;
         expect(
-          countPixels(pixels, colors.busySoft),
+          countPixels(pixels, colors.emberSoft),
           greaterThan(100),
           reason: 'the busy tile is painted, and it is not a danger color',
         );

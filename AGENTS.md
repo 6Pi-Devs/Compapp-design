@@ -244,6 +244,8 @@ To add or update a golden (a new atom, or an intentional visual change):
 - Every token class exposes a `values` map keyed by JSON token name (`AppSpacing.values`, `AppPalette.values`, `AppColors.values`, `AppTypography.values`, and so on). `test/tokens/parity_test.dart` loads the JSON and compares it with those maps in both directions: a token on one side only, or with a different value, fails CI. Add every new token to its class and to `values`, and to the JSON, in the same commit. A constant that is not added to `values` is invisible to the test.
 - `test/tokens/font_manifest_test.dart` checks that every family and weight `AppTypography` uses is declared in `pubspec.yaml`, so renaming a family there fails CI.
 - Dark values live under `$extensions.mode.dark`, as on the canvas Contracts board.
+- Dark is the Glasshouse night set: `air` is night, `clay` night-raise, `ink` on-night, `ink-muted` on-night-muted, `iris` iris-bright. Every other night value is provisional until the night review ([#79](https://github.com/6Pi-Devs/Compapp-design/issues/79)) and says so in its `$description`. Member lights have no dark value: they are the same in both themes.
+- `test/tokens/glasshouse_contrast_test.dart` computes the "Text contrast, computed" table of the system page from the tokens: each text against the worst backdrop it can sit on (Air and its four mesh lights, Glass composited over each of them), the soft pairs, ink on the lights, and the night pairs. It fails under 4.5:1. A new text color or backdrop gets a row there.
 - Bricolage styles (display, headline, title, pebble-xl) set `fontVariations: [FontVariation.opticalSize(fontSize)]` and `fontWeight: w600`. `fontWeight` drives the variable font's `wght` axis, so never add `FontVariation.weight`: it would override `copyWith(fontWeight:)` and iOS Bold Text. Without `opsz` the font renders at its 96 default (display cut), so `opsz` equals the font size, clamped to the axis range 12 to 96, like `font-optical-sizing: auto` in browsers. The JSON records the rule under `font.$extensions.opticalSizing` and the parity test checks it.
 - Never `copyWith(fontSize:)` on a Bricolage style: it keeps the old `opsz`. Add a size token to the JSON and `AppTypography` instead.
 - Styles without tracking in the spec set `letterSpacing: 0`, so Material defaults do not leak in.
@@ -255,21 +257,24 @@ To add or update a golden (a new atom, or an intentional visual change):
 
 | Token | Flutter target |
 |-------|----------------|
-| `color.ground` | `ColorScheme.surface`, `scaffoldBackgroundColor` |
-| `color.surface` | `ColorScheme.surfaceContainerLowest` (also `surfaceBright`) |
-| `color.surface-sunken` | `ColorScheme.surfaceContainerHigh` (also `surfaceDim`, `surfaceContainerHighest`) |
+| `color.air` | `ColorScheme.surface`, `scaffoldBackgroundColor`: the ground under the Air mesh |
+| `color.clay` | `ColorScheme.surfaceContainerLowest` (also `surfaceBright`) |
+| `color.clay-sunken` | `ColorScheme.surfaceContainerHigh` (also `surfaceDim`, `surfaceContainerHighest`) |
 | `color.ink` | `ColorScheme.onSurface`, `ThemeData.iconTheme` color |
-| `color.ink-muted` | `ColorScheme.onSurfaceVariant` (also `outline`) |
+| `color.ink-muted` | `ColorScheme.onSurfaceVariant` (also `outline`). Also the away color: the away badge and dot, the away side of `PresenceSwitch`, the stale freshness bar, with `clay` for a glyph on it |
 | `color.line` | `ColorScheme.outlineVariant` |
-| `color.primary` | `ColorScheme.primary` |
-| `color.on-primary` | `ColorScheme.onPrimary` |
-| `color.primary-soft` | `ColorScheme.primaryContainer` |
+| `color.iris` | `ColorScheme.primary`. On Air only for the display numeral at 54 px and above (3.9:1) |
+| `color.on-iris` | `ColorScheme.onPrimary` |
+| `color.iris-soft` | `ColorScheme.primaryContainer` |
 | `color.danger` | `ColorScheme.error` |
-| `color.danger-soft` | `ColorScheme.errorContainer` |
-| `color.presence-home`, `presence-away`, `busy`, `busy-soft` | `AppColors.presenceHome`, `presenceAway`, `busy`, `busySoft` |
-| `pebble.*` | `AppColors.pebbles` (sage, sky, apricot, rose, sand, tide), `AppColors.pebbleAt(joinOrder)` |
-| `color.on-presence-away` | `AppColors.onPresenceAway`: glyph of the away badge on `presence-away` |
-| `color.on-pebble` | `AppColors.onPebble`: initials and ring on a pebble. Dark in both themes, because the pebble colors are pastel in both |
+| `color.danger-soft` | `ColorScheme.errorContainer`. Not on the Glasshouse sheet, kept for the error container |
+| `color.air-peach`, `air-lilac`, `air-sky`, `air-butter` | `AppColors.airPeach`, `airLilac`, `airSky`, `airButter`: mesh lights of the Air ground (lilac is the worst backdrop for text) |
+| `color.glass` | `AppColors.glass`: tint of the Glass material, white at 52% (10% at night), written `#RRGGBBAA` in the JSON |
+| `color.iris-deep`, `on-iris-muted` | `AppColors.irisDeep` (links and iris text on Glass, the liquid fill), `onIrisMuted` (secondary text on iris) |
+| `color.ember`, `ember-ink`, `ember-soft` | `AppColors.ember` (late or waiting, a fill with `on-light` text), `emberInk` (in-use text, ring and lock), `emberSoft` (fill of something in use) |
+| `color.mint`, `mint-ink`, `mint-soft` | `AppColors.mint` (free or done, a fill or glow with `on-light` text; the edge of a home `RoomTile`), `mintInk`, `mintSoft` |
+| `light.*` | `AppColors.lights` (rose, azure, amber, teal), `AppColors.lightAt(joinOrder)`: member lights, wrapping after four |
+| `color.on-light` | `AppColors.onLight`: initials and ring on a member light, text on mint or ember. Ink in both themes, because those fills stay bright at night |
 | `font.display`, `headline`, `title` | `TextTheme.displayMedium`, `headlineSmall`, `titleLarge` |
 | `font.body-lg`, `body`, `label`, `caption` | `TextTheme.bodyLarge`, `bodyMedium`, `labelLarge`, `bodySmall` |
 | `font.code` | `AppTypography.code` (Bricolage 600, 34, line 40, 4 px tracking, `opsz` 34): the code of `CodeCard`. No `TextTheme` slot |
@@ -312,11 +317,11 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `size.presence-control` | `AppSizes.presenceControl` (64, grows with its text): least height of `PresenceSwitch` and `KnockButton` |
 | `size.knock-width`, `knock-ring` | `AppSizes.knockWidth` (96, grows with its text), `knockRing` (24): least width of `KnockButton` and the ring it shows while it waits |
 | `size.dialog-max-width` | `AppSizes.dialogMaxWidth` (560): widest an `AppConfirmDialog` grows on a tablet or in landscape |
-| `size.border-emphasis`, `focus-ring` | `AppSizes.borderEmphasis` (2, selected, focus and error borders), `focusRing` (4, primary-soft ring around a focused field) |
+| `size.border-emphasis`, `focus-ring` | `AppSizes.borderEmphasis` (2, selected, focus and error borders), `focusRing` (4, iris-soft ring around a focused field) |
 | `size.code-cell-width`, `code-cell-height` | `AppSizes.codeCellWidth` (56), `codeCellHeight` (60) |
 | `state-layer.*` | `AppStateLayers`: ink opacity over a fill when pressed (primary 12%, surface 8%, danger 16%) and the spinner track (35%). The surface ink of `pressed-secondary` is reused for the hover and focus of a snackbar action over its own soft primary |
 | `opacity.disabled-inverse-label` | `AppOpacity.disabledInverseLabel` (65%): a label on the inverse surface, such as a snackbar action, when its control is disabled. It keeps 4.5:1 in both themes |
-| `decor.room-edge` | `AppDecor.roomEdge` (35%): glow ring of a home `RoomTile` and edge of an occupied one, a share of the presence-home or busy color. Decoration only, it carries no meaning |
+| `decor.room-edge` | `AppDecor.roomEdge` (35%): glow ring of a home `RoomTile` and edge of an occupied one, a share of the mint or ember-ink color. Decoration only, it carries no meaning |
 
 ### Component themes
 
@@ -328,13 +333,13 @@ A component theme sets colors, shapes, sizes and text styles only. It must not r
 
 | Slot | Value | Why |
 |------|-------|-----|
-| `secondary`, `onSecondary`, `secondaryContainer`, `onSecondaryContainer` | primary, on-primary, primary-soft, ink | The design has one accent |
-| `tertiary`, `onTertiary`, `tertiaryContainer`, `onTertiaryContainer` | busy, on-primary, busy-soft, ink | Tertiary is the in-use accent |
+| `secondary`, `onSecondary`, `secondaryContainer`, `onSecondaryContainer` | iris, on-iris, iris-soft, ink | The design has one accent |
+| `tertiary`, `onTertiary`, `tertiaryContainer`, `onTertiaryContainer` | ember-ink, on-iris, ember-soft, ink | Tertiary is the in-use accent |
 | `onPrimaryContainer`, `onErrorContainer` | ink | Text on soft fills uses ink |
-| `onError` | on-primary | Danger is light in dark mode, so it needs dark text, like primary |
-| `surfaceContainerLow`, `surfaceContainer` | surface | Cards, sheets, nav bar and menus use surface |
-| `inverseSurface`, `onInverseSurface` | ink, ground | Snackbars invert the page |
-| `inversePrimary` | primary-soft | Passes 4.5:1 on the inverse surface in both themes |
+| `onError` | on-iris | Danger is light at night, so it needs dark text, like iris |
+| `surfaceContainerLow`, `surfaceContainer` | clay | Cards, sheets, nav bar and menus use clay |
+| `inverseSurface`, `onInverseSurface` | ink, air | Snackbars invert the page |
+| `inversePrimary` | iris-soft | Passes 4.5:1 on the inverse surface in both themes |
 | `surfaceTint` | transparent | No Material tint over surfaces |
 
 The sheet shadow uses the light ink color at 18% in both themes, so it darkens the page in dark mode too.
