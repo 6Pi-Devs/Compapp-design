@@ -49,10 +49,10 @@ The root `flutter analyze` and `flutter test` skip `widgetbook/`, so run both pa
 lib/
   compapp_design.dart     barrel: the only import an app needs
   src/
-    tokens/               AppColors, AppSpacing, AppRadius, AppShadows, AppMotion, AppSizes, AppStateLayers, AppOpacity, AppProgress, AppDecor, AppTypography (AppPalette is internal)
+    tokens/               AppColors, AppSpacing, AppRadius, AppShadows, AppMotion (with AppSpring, ReducedMotion), AppSizes, AppStateLayers, AppOpacity, AppProgress, AppDecor, AppTypography (AppPalette is internal)
     theme/                CompappTheme.light / dark
     models/               view models and shared enums (MemberView, RoomView, AppIcons)
-    foundation/           internal building blocks shared by components, not components (EqualPair, HeaderBody, DashedBorder, DashedOutlinePainter, AccessibilityPreferences)
+    foundation/           internal building blocks shared by components, not components (EqualPair, HeaderBody, DashedBorder, DashedOutlinePainter, AccessibilityPreferences, SpringMotion)
     accessibility/        AppAccessibilityScope: public, the app feeds the accessibility settings Flutter does not report
     atoms/                single-purpose controls (AppButton, AppPebble, AppChip)
     molecules/            atoms composed into a unit (MemberRow, RoomTile)
@@ -136,7 +136,7 @@ The analyzer enforces the Dart 3.13 shorthand. Write `const new(this.x)` for the
 | Strings | Labels, hints, errors and semantic labels arrive as `String` props. No literals in widgets. |
 | Semantics | Interactive widgets take a required `semanticLabel`, unless they render a visible text label passed in as a prop (that label names them). Icon-only widgets always require it. Decorative widgets are excluded from semantics. |
 | Keys | Stable `Key('<scope>.<thing>.<id>')` pattern, copied from the manifest, for example `Key('floorplan.room.<roomId>')`. The id comes from a prop, never from list position. |
-| Motion | Respect reduce motion, read through `AccessibilityPreferences` (see [Accessibility settings](#accessibility-settings)). Durations and curves come from `AppMotion`. |
+| Motion | Respect reduce motion, read through `AccessibilityPreferences` (see [Accessibility settings](#accessibility-settings)). Durations, curves and springs come from `AppMotion`, and so does each one's reduced equivalent (`<name>Reduced`, `AppSpring.reduced`): a component never invents one. A spring runs only through `SpringMotion.animateTo` (`lib/src/foundation/spring_motion.dart`), the one place that branches on reduce motion for springs; `test/foundation/spring_motion_test.dart` fails if a component names `SpringSimulation` or calls `animateWith`. |
 | Calm | Danger colors only in destructive flows. Never show who is behind on a task. |
 | Text scale | Text grows with the system text scale and is never clamped, so layouts wrap and grow. The one exception is `AppNavBar`: its labels and badge counts stop growing at 1.3, as the labels of Material's `NavigationBar` do (`_kMaxLabelTextScaleFactor` in `flutter/lib/src/material/navigation_bar.dart`, which says a bottom bar loses its usability at larger sizes), because four columns of a phone cannot hold a word at 2.0. The semantics keep the full label. A new exception needs the same written reason here. |
 | Contrast and targets | Text contrast at least 4.5:1. The boundary of an interactive component (field border, switch off track outline, chip and outlined button border, empty code cell) is `colorScheme.outline` (ink-muted) so it keeps 3:1 against the page (WCAG 1.4.11); `outlineVariant` (line) is for decorative hairlines only. Hit area at least `AppSizes.minTarget` (48), drawn size at least `AppSizes.minDrawn` (44). |
@@ -291,9 +291,15 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `elevation.glass`, `glass-border` | `AppShadows.glass` (`0 14 34`, iris-deep at 16%), `glassInset` (inner top highlight, white at 95%, and inner bottom edge, ink at 6%), `glassBorder` (1 px, white at 92%) |
 | `elevation.light` | `AppShadows.light(color)`: glow `0 10 30` of a member light at 55% under a 2 px white ring at 90% |
 | `elevation.nav-active` | `AppShadows.navActive` (`0 8 20`, iris at 45%), `navActiveInset` (inner top highlight, white at 35%): the active nav pill and an iris action |
-| `motion.presence`, `motion.in-use` | `AppMotion.presence`, `inUse` and their curves |
-| `motion.spin` | `AppMotion.spin`, `spinCurve` (one turn of a loading spinner) |
-| `motion.snackbar` | `AppMotion.snackbar`, `snackbarCurve` (enter and exit of `AppSnackbar`) |
+| `motion.*` | `AppMotion.<name>` (a `Duration`), `<name>Curve` and `<name>Reduced` (a `ReducedMotion`: a fade of its duration, or `none`, where a transition jumps to its end and a loop stays at rest), one per row of the motion spec. `AppMotion.values`, `curves` and `reduced` hold them by JSON name. Most reduce to `AppMotion.reducedFade` (150 ms) |
+| `motion.presence`, `presence-orb`, `in-use` | `AppMotion.presence` (the light pool of the presence switch), `presenceOrb`, `inUse` (the breathing "in use" loop) |
+| `motion.spin`, `snackbar` | `AppMotion.spin` (one turn of a loading spinner), `snackbar` (enter and exit of `AppSnackbar`) |
+| `motion.nav-content-out`, `nav-content-in`, `room-outline` | Tab change content (90 ms out, 210 ms in, decelerate), the floor outline of a selected room (250 ms ease) |
+| `motion.liquid-*` | `liquidRise` (700 ms ease-out cubic), `liquidWave` to `liquidWaveMax` (the idle wave loop, 6 to 7 s), `liquidDrain` (500 ms ease-in cubic), `liquidCool` (300 ms, iris to clay) |
+| `motion.wiggle`, `bubble-pop` | `wiggle` (600 ms by `wiggleAngle` 2.5 degrees, every `wiggleEvery` 6 s, `wiggleTimes` 3), `bubblePop` (420 ms `Cubic(0.3, 0, 0.8, 0.15)`) |
+| `motion.float`, `air-drift`, `sheen` | Idle life: `float` to `floatMax` (by `floatDistance` 3 px), `airDrift` to `airDriftMax`, `sheen` |
+| `motion.loading-dash`, `loading-scan`, `shimmer` | Loading: marching dashes, the scan band (alternating), the skeleton shimmer |
+| `spring.*` | `AppMotion.<name>Spring`, an `AppSpring`: a `SpringDescription` of mass 1 from a stiffness and damping ratio, with its `reduced` motion. `AppMotion.springs` holds them by JSON name. Named by role: `press` (380 / 0.6, scales to `pressScale` 0.94; reduced, opacity dips to `pressReducedOpacity` 0.7 for 100 ms), `pop` (380 / 0.6, from `popFromScale` 0.86), `appear` (380 / 0.7), `glide` (380 / 0.8, reduced to none), `toggle` (300 / 0.7), `reflow` (200 / 0.8, reduced to none) |
 | `target.min` | `AppSizes.minTarget` (48 hit area), `AppSizes.minDrawn` (44 drawn) |
 | `size.control-md`, `control-lg` | `AppSizes.controlMd` (44), `controlLg` (52): heights of buttons, chips and fields |
 | `size.glyph-md`, `glyph-lg` | `AppSizes.glyphMd` (16), `glyphLg` (18): icon or spinner beside a label |
