@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 /// (Compapp-design#79).
 class AppColors extends ThemeExtension<AppColors> {
   const new({
+    required this.air,
     required this.airPeach,
     required this.airLilac,
     required this.airSky,
@@ -25,6 +26,7 @@ class AppColors extends ThemeExtension<AppColors> {
   });
 
   static const light = AppColors(
+    air: Color(0xFFF5F0FF),
     airPeach: Color(0xFFFFCFB0),
     airLilac: Color(0xFFCFC0FF),
     airSky: Color(0xFFB5DCFF),
@@ -43,6 +45,7 @@ class AppColors extends ThemeExtension<AppColors> {
   );
 
   static const dark = AppColors(
+    air: Color(0xFF0E0920),
     airPeach: Color(0xFF3A1C2A),
     airLilac: Color(0xFF2A1D5E),
     airSky: Color(0xFF13284A),
@@ -68,8 +71,13 @@ class AppColors extends ThemeExtension<AppColors> {
     Color(0xFF2CCFBB),
   ];
 
-  /// Mesh lights of the Air ground, drawn over `colorScheme.surface` (air).
-  /// Lilac is the worst backdrop for text.
+  /// The ground of every screen, under the Air mesh: the
+  /// `scaffoldBackgroundColor` of `CompappTheme`. At night it is night. Only
+  /// ink and ink-muted text sit on it directly.
+  final Color air;
+
+  /// Mesh lights of the Air ground, drawn over [air]. Lilac is the worst
+  /// backdrop for text.
   final Color airPeach;
   final Color airLilac;
   final Color airSky;
@@ -115,6 +123,7 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Every colour but the lights by its JSON name, compared against the JSON
   /// by the parity test.
   Map<String, Color> get values => {
+    'air': air,
     'air-peach': airPeach,
     'air-lilac': airLilac,
     'air-sky': airSky,
@@ -145,6 +154,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
   @override
   AppColors copyWith({
+    Color? air,
     Color? airPeach,
     Color? airLilac,
     Color? airSky,
@@ -162,6 +172,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? onLight,
   }) {
     return AppColors(
+      air: air ?? this.air,
       airPeach: airPeach ?? this.airPeach,
       airLilac: airLilac ?? this.airLilac,
       airSky: airSky ?? this.airSky,
@@ -185,6 +196,7 @@ class AppColors extends ThemeExtension<AppColors> {
     if (other is! AppColors) return this;
     Color mix(Color a, Color b) => Color.lerp(a, b, t)!;
     return AppColors(
+      air: mix(air, other.air),
       airPeach: mix(airPeach, other.airPeach),
       airLilac: mix(airLilac, other.airLilac),
       airSky: mix(airSky, other.airSky),

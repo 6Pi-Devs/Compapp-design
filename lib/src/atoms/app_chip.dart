@@ -84,7 +84,9 @@ class AppChip extends StatelessWidget {
             labelPadding: selected
                 ? const EdgeInsetsDirectional.only(start: AppSpacing.sm)
                 : EdgeInsets.zero,
-            color: enabled ? null : WidgetStatePropertyAll(scheme.surface),
+            color: enabled
+                ? null
+                : WidgetStatePropertyAll(scheme.surfaceContainerHigh),
             side: enabled
                 ? null
                 : BorderSide(color: scheme.surfaceContainerHigh),

@@ -4,8 +4,8 @@ import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:flutter/material.dart';
 
-/// Component themes of the form controls, built from a [ColorScheme] and the
-/// Compapp [TextTheme].
+/// Component themes of the controls, built from a [ColorScheme] and the
+/// Compapp [TextTheme]. Everything tappable is a pill or a circle.
 ///
 /// A raw Material `FilledButton`, `FilterChip`, `Switch` or `TextField` looks
 /// right under `CompappTheme`, and the atoms inherit focus, ripple, keyboard
@@ -42,7 +42,7 @@ abstract final class ControlThemes {
     );
   }
 
-  /// Large outlined button: surface fill and an outline border, 52 tall.
+  /// Large outlined button: clay fill and an outline border, 52 tall.
   static OutlinedButtonThemeData outlinedButton(
     ColorScheme scheme,
     TextTheme text,
@@ -90,8 +90,9 @@ abstract final class ControlThemes {
     );
   }
 
-  /// Chip: surface fill, outline border, `radius.pill`, 44 tall. Selected is
-  /// primary-soft with a primary border. `AppChip` lifts the height to 44.
+  /// Chip: clay fill, outline border, `radius.pill`, 44 tall. Selected is
+  /// primary-soft with a primary border, disabled is sunken. `AppChip` lifts
+  /// the height to 44.
   static ChipThemeData chip(ColorScheme scheme, TextTheme text) {
     final label = text.labelMedium!;
     return ChipThemeData(
@@ -99,7 +100,9 @@ abstract final class ControlThemes {
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
       ),
       color: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.disabled)) return scheme.surface;
+        if (states.contains(WidgetState.disabled)) {
+          return scheme.surfaceContainerHigh;
+        }
         if (states.contains(WidgetState.selected)) {
           return scheme.primaryContainer;
         }
@@ -136,9 +139,9 @@ abstract final class ControlThemes {
     );
   }
 
-  /// Switch: the Material 3 52x32 track, primary when on, sunken with an
-  /// outline border when off. The empty thumb icon keeps the off thumb at the
-  /// size of the on thumb.
+  /// Switch: the Material 3 52x32 track (a pill), primary when on, sunken with
+  /// an outline border when off. The empty thumb icon keeps the off thumb at
+  /// the size of the on thumb.
   static SwitchThemeData switchTheme(ColorScheme scheme) {
     bool isOn(Set<WidgetState> states) => states.contains(WidgetState.selected);
     bool isDisabled(Set<WidgetState> states) =>
@@ -153,7 +156,9 @@ abstract final class ControlThemes {
       }),
       trackColor: WidgetStateProperty.resolveWith((states) {
         if (isDisabled(states)) {
-          return isOn(states) ? scheme.primaryContainer : scheme.surface;
+          return isOn(states)
+              ? scheme.primaryContainer
+              : scheme.surfaceContainerHigh;
         }
         return isOn(states) ? scheme.primary : scheme.surfaceContainerHigh;
       }),
@@ -168,8 +173,8 @@ abstract final class ControlThemes {
     );
   }
 
-  /// Text field: surface fill (the ground when disabled), outline border, 52
-  /// tall, `radius.row`. Focus and error use a 2 px border.
+  /// Text field: clay fill (sunken when disabled), outline border, 52 tall,
+  /// `radius.row` (26). Focus and error use a 2 px border.
   static InputDecorationThemeData inputDecoration(
     ColorScheme scheme,
     TextTheme text,
@@ -186,7 +191,7 @@ abstract final class ControlThemes {
       filled: true,
       fillColor: WidgetStateColor.resolveWith(
         (states) => states.contains(WidgetState.disabled)
-            ? scheme.surface
+            ? scheme.surfaceContainerHigh
             : scheme.surfaceContainerLowest,
       ),
       border: border(scheme.outline, AppSizes.hairline),
@@ -204,6 +209,64 @@ abstract final class ControlThemes {
       errorStyle: text.bodySmall!.copyWith(color: scheme.error),
       helperMaxLines: 2,
       errorMaxLines: 2,
+    );
+  }
+
+  /// Segmented button: a pill of clay segments with an outline border, 44
+  /// tall. The selected segment is primary-soft, not the secondary (mint)
+  /// container Material picks, because mint means free or done.
+  static SegmentedButtonThemeData segmentedButton(ColorScheme scheme) {
+    return SegmentedButtonThemeData(
+      style: ButtonStyle(
+        textStyle: const WidgetStatePropertyAll(AppTypography.label),
+        minimumSize: const WidgetStatePropertyAll(
+          Size(AppSizes.minDrawn, AppSizes.controlMd),
+        ),
+        shape: const WidgetStatePropertyAll(StadiumBorder()),
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return scheme.surfaceContainerHigh;
+          }
+          return states.contains(WidgetState.selected)
+              ? scheme.primaryContainer
+              : scheme.surfaceContainerLowest;
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? scheme.onSurfaceVariant
+              : scheme.onSurface,
+        ),
+        side: WidgetStateProperty.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.disabled)
+                ? scheme.surfaceContainerHigh
+                : scheme.outline,
+          ),
+        ),
+        iconSize: const WidgetStatePropertyAll(AppSizes.glyphLg),
+      ),
+    );
+  }
+
+  /// Floating action button: primary fill with on-primary content, a circle
+  /// (a pill when extended), since everything tappable is a pill or a circle.
+  static FloatingActionButtonThemeData floatingActionButton(
+    ColorScheme scheme,
+  ) {
+    return FloatingActionButtonThemeData(
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
+      shape: const StadiumBorder(),
+      extendedTextStyle: AppTypography.label,
+    );
+  }
+
+  /// Progress indicators: primary on a primary-soft track, not on the
+  /// secondary (mint) container Material picks.
+  static ProgressIndicatorThemeData progressIndicator(ColorScheme scheme) {
+    return ProgressIndicatorThemeData(
+      color: scheme.primary,
+      linearTrackColor: scheme.primaryContainer,
     );
   }
 

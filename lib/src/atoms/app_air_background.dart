@@ -2,7 +2,7 @@ import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:flutter/material.dart';
 
-/// Air, the ground of every screen: the air colour (`colorScheme.surface`)
+/// Air, the ground of every screen: the air colour (`AppColors.air`)
 /// with four soft pools of light, peach top left, lilac right, sky lower left
 /// and butter bottom right. It fills its parent and paints [child], if any,
 /// on top.
@@ -20,7 +20,7 @@ class AppAirBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ground = Theme.of(context).colorScheme.surface;
+    final ground = context.appColors.air;
     final plain =
         AccessibilityPreferences.highContrastOf(context) ||
         AccessibilityPreferences.reduceTransparencyOf(context);

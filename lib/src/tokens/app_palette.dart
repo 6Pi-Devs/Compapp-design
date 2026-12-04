@@ -5,12 +5,12 @@ import 'package:flutter/painting.dart';
 /// Internal: `CompappTheme` turns it into a `ColorScheme`. Widgets read these
 /// colours through `Theme.of(context).colorScheme`.
 ///
-/// [dark] is the Glasshouse night set: air is night, clay is night-raise, ink
-/// is on-night, ink-muted is on-night-muted and iris is iris-bright. The other
-/// night values are provisional until the night review (Compapp-design#79).
+/// [dark] is the Glasshouse night set: clay is night-raise, ink is on-night,
+/// ink-muted is on-night-muted and iris is iris-bright. The other night values
+/// are provisional until the night review (Compapp-design#79). Air, the
+/// ground, has no `ColorScheme` slot: it is `AppColors.air`.
 class AppPalette {
   const new({
-    required this.air,
     required this.clay,
     required this.claySunken,
     required this.ink,
@@ -24,7 +24,6 @@ class AppPalette {
   });
 
   static const light = AppPalette(
-    air: Color(0xFFF5F0FF),
     clay: Color(0xFFFFFFFF),
     claySunken: Color(0xFFEFE9FB),
     ink: Color(0xFF1B1235),
@@ -38,7 +37,6 @@ class AppPalette {
   );
 
   static const dark = AppPalette(
-    air: Color(0xFF0E0920),
     clay: Color(0xFF1A1236),
     claySunken: Color(0xFF140C2C),
     ink: Color(0xFFF4EFFF),
@@ -50,9 +48,6 @@ class AppPalette {
     danger: Color(0xFFFF8FAA),
     dangerSoft: Color(0xFF4D1428),
   );
-
-  /// The ground under the Air mesh.
-  final Color air;
 
   /// Opaque surface for what people read.
   final Color clay;
@@ -71,7 +66,6 @@ class AppPalette {
   /// Every colour by its JSON name, compared against the JSON by the parity
   /// test.
   Map<String, Color> get values => {
-    'air': air,
     'clay': clay,
     'clay-sunken': claySunken,
     'ink': ink,

@@ -190,14 +190,12 @@ void main() {
         expect(_side(tester).width, AppSizes.borderEmphasis);
       });
 
-      testWidgets('disabled is flat on the ground with muted text ($name)', (
-        tester,
-      ) async {
+      testWidgets('disabled is sunken with muted text ($name)', (tester) async {
         await tester.pumpWidget(
           _host(const AppChip(label: 'Terrace', onTap: null), theme: theme),
         );
 
-        expect(_fill(tester), scheme.surface);
+        expect(_fill(tester), scheme.surfaceContainerHigh);
         expect(_side(tester).color, scheme.surfaceContainerHigh);
         final text = tester.widget<RichText>(
           find.descendant(
@@ -256,7 +254,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(_fill(tester), scheme.surface);
+        expect(_fill(tester), scheme.surfaceContainerHigh);
         expect(_side(tester).color, scheme.surfaceContainerHigh);
         expect(_side(tester).width, AppSizes.hairline);
         expect(

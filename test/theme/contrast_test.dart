@@ -38,6 +38,8 @@ void main() {
         ),
         'inversePrimary/inverseSurface': (s.inversePrimary, s.inverseSurface),
         'primary/surface': (s.primary, s.surface),
+        'onSurface/air': (s.onSurface, extras.air),
+        'onSurfaceVariant/air': (s.onSurfaceVariant, extras.air),
         'primary/surfaceContainerLowest': (s.primary, s.surfaceContainerLowest),
         'emberInk/surface': (extras.emberInk, s.surface),
         'emberInk/surfaceContainerLowest': (
