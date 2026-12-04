@@ -2,7 +2,7 @@
 
 Design system for the [Compapp](https://github.com/6Pi-Devs/Compapp-app) Flutter app: design tokens, a Material 3 theme and atomic widgets, cataloged in Widgetbook.
 
-The visual direction ("Living Floorplan") lives in the [Claude Design canvas](https://claude.ai/artifact/XRN3NJsKyxv3FgVhGgFPpo). Work is tracked in [Compapp-app#24](https://github.com/6Pi-Devs/Compapp-app/issues/24).
+The visual direction is **Design 2.0 · Glasshouse**, official since 2026-12-04: the home is a glass model lit from inside by the people in it. It lives in the [Claude Design canvas](https://claude.ai/artifact/XRN3NJsKyxv3FgVhGgFPpo), on the pages [Official · Design 2.0 Glasshouse](https://claude.ai/artifact/XRN3NJsKyxv3FgVhGgFPpo#page-g2) (the screens) and [Official · 2.0 system & feasibility](https://claude.ai/artifact/XRN3NJsKyxv3FgVhGgFPpo#page-g2sys) (tokens, materials, motion and the rollout). The decision and the implementation backlog are tracked in [Compapp-app#225](https://github.com/6Pi-Devs/Compapp-app/issues/225). The rollout is in progress, so some components still show the previous look (v1, "Living Floorplan"): [AGENTS.md](AGENTS.md#design-direction) lists which, and the material and motion rules every change follows.
 
 **Catalog:** <https://6pi-devs.github.io/Compapp-design/>. It deploys on every push to `main` that touches the catalog (`lib/`, `widgetbook/`, `fonts/` or the pubspec files).
 
