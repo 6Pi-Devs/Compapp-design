@@ -683,4 +683,122 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('tile', () {
+    const caption = 'Overnight guest · Sat 12 – Sun 13 Dec';
+
+    EventRibbon tile({
+      CalendarEventKind kind = CalendarEventKind.overnight,
+      String title = 'Irene stays over',
+    }) => EventRibbon(
+      event: CalendarEventView(id: 'irene', kind: kind, title: title),
+      semanticLabel: 'Irene stays over, overnight guest, Sat 12 to Sun 13 Dec',
+      caption: caption,
+    );
+
+    Finder circle() => find.ancestor(
+      of: _icon,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+      ),
+    );
+
+    for (final (name, theme) in themes) {
+      testWidgets('the glyph sits on its kind in a 48 circle ($name)', (
+        tester,
+      ) async {
+        for (final kind in CalendarEventKind.values) {
+          await tester.pumpWidget(host(tile(kind: kind), theme: theme));
+          final decoration =
+              tester.widget<DecoratedBox>(circle()).decoration as BoxDecoration;
+
+          expect(decoration.color, _fillOf(theme, kind), reason: '$kind');
+          expect(tester.widget<AppIcon>(_icon).icon, _glyphs[kind]);
+          expect(tester.widget<AppIcon>(_icon).size, AppSizes.glyphNav);
+          expect(tester.getSize(circle()), const Size.square(AppSizes.rowTile));
+          expect(
+            decoration.border,
+            kind == CalendarEventKind.absence
+                ? Border.all(color: theme.colorScheme.outlineVariant)
+                : null,
+            reason: 'only the sunken absence has a hairline',
+          );
+        }
+      });
+    }
+
+    testWidgets('shows the title over the caption, on a Clay row', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(tile()));
+      final title = tester.getRect(find.text('Irene stays over'));
+      final under = tester.getRect(find.text(caption));
+      final row = tester.getRect(_key('irene'));
+
+      expect(under.top, greaterThanOrEqualTo(title.bottom));
+      expect(title.left, under.left);
+      expect(
+        title.left - tester.getRect(circle()).right,
+        AppSpacing.sm + AppSpacing.xs,
+      );
+      expect(row.height, AppSizes.rowTall);
+      final clay = tester.widget<DecoratedBox>(
+        find
+            .descendant(of: _key('irene'), matching: find.byType(DecoratedBox))
+            .first,
+      );
+      expect((clay.decoration as BoxDecoration).boxShadow, AppShadows.clay);
+    });
+
+    testWidgets('in a Clay group it paints no surface and is 64 tall', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(AppClay(child: tile())));
+
+      expect(tester.getSize(_key('irene')).height, AppSizes.row);
+      expect(tester.getRect(circle()).left, tester.getRect(_key('irene')).left);
+    });
+
+    testWidgets('is one node named by the label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(tile()));
+
+      expect(semanticsLabels(tester), [
+        'Irene stays over, overnight guest, Sat 12 to Sun 13 Dec',
+      ]);
+      handle.dispose();
+    });
+
+    testWidgets('is never compact', (tester) async {
+      expect(
+        () => EventRibbon(
+          event: const CalendarEventView(
+            id: 'a',
+            kind: CalendarEventKind.other,
+            title: 'A',
+          ),
+          semanticLabel: 'A',
+          caption: 'B',
+          compact: true,
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets('wraps and grows at 2.0 without clipping', (tester) async {
+      await tester.pumpWidget(
+        host(
+          tile(title: 'Irene, la hermana de Marta, se queda a dormir'),
+          textScale: 2,
+        ),
+      );
+      final row = tester.getRect(_key('irene'));
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(find.text(caption)).bottom, lessThan(row.bottom));
+      expect(tester.getSize(circle()), const Size.square(AppSizes.rowTile));
+    });
+  });
 }

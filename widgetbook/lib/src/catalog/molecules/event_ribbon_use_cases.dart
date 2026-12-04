@@ -13,6 +13,9 @@ const _ribbonWidth = 240.0;
 /// Width of a day of a week strip, where only the compact ribbon fits.
 const _dayWidth = 44.0;
 
+/// Width of the event tile of a list, a phone column.
+const _tileWidth = 320.0;
+
 /// How the ribbon sits in the days shown: all of the event, or a flat edge
 /// where it goes on.
 enum _Span {
@@ -20,7 +23,8 @@ enum _Span {
   continuesBefore('continues-before', before: true, after: false),
   continuesAfter('continues-after', before: false, after: true),
   continuesBoth('continues-both', before: true, after: true),
-  compact('compact', before: false, after: false);
+  compact('compact', before: false, after: false),
+  tile('tile', before: false, after: false);
 
   new(this.label, {required this.before, required this.after});
 
@@ -30,8 +34,9 @@ enum _Span {
 }
 
 /// One use case per kind and span: the four kinds of the Molecules board, each
-/// whole, with a flat start edge, a flat end edge and both, and the compact
-/// glyph-only form in the width of a day.
+/// whole, with a flat start edge, a flat end edge and both, the compact
+/// glyph-only form in the width of a day, and the Clay event tile of the list
+/// under the Calendar artboard, with its date caption.
 WidgetbookComponent buildEventRibbon() {
   return WidgetbookComponent(
     name: 'EventRibbon',
@@ -43,13 +48,18 @@ WidgetbookComponent buildEventRibbon() {
             name: '${kind.name}-${span.label}',
             builder: (context) => useCaseFrame(
               child: SizedBox(
-                width: span == _Span.compact ? _dayWidth : _ribbonWidth,
+                width: switch (span) {
+                  _Span.compact => _dayWidth,
+                  _Span.tile => _tileWidth,
+                  _ => _ribbonWidth,
+                },
                 child: EventRibbon(
                   event: _event(context, kind),
                   semanticLabel: _spoken(context, kind, span),
                   continuesBefore: span.before,
                   continuesAfter: span.after,
                   compact: span == _Span.compact,
+                  caption: span == _Span.tile ? _caption(context, kind) : null,
                 ),
               ),
             ),
@@ -76,6 +86,25 @@ CalendarEventView _event(BuildContext context, CalendarEventKind kind) {
     },
   );
 }
+
+String _caption(BuildContext context, CalendarEventKind kind) => switch (kind) {
+  CalendarEventKind.visit => context.sample(
+    en: 'Visit · Sat 12 Dec, 18:00',
+    es: 'Visita · sáb 12 dic, 18:00',
+  ),
+  CalendarEventKind.overnight => context.sample(
+    en: 'Overnight guest · Sat 12 – Sun 13 Dec',
+    es: 'Invitado a dormir · sáb 12 – dom 13 dic',
+  ),
+  CalendarEventKind.absence => context.sample(
+    en: 'Away · Wed 9 – Sun 13 Dec',
+    es: 'Fuera · mié 9 – dom 13 dic',
+  ),
+  CalendarEventKind.other => context.sample(
+    en: 'Other · Wed 16 Dec, 10:00',
+    es: 'Otro · mié 16 dic, 10:00',
+  ),
+};
 
 String _spoken(BuildContext context, CalendarEventKind kind, _Span span) {
   final base = switch (kind) {
@@ -112,7 +141,8 @@ String _spoken(BuildContext context, CalendarEventKind kind, _Span span) {
 }
 
 /// Every prop of [EventRibbon] as a knob: the event (its kind and the title to
-/// show), the spoken label and the two flat edges.
+/// show), the spoken label, the two flat edges, the compact form and the
+/// caption that makes it the event tile of a list.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
@@ -143,10 +173,17 @@ WidgetbookUseCase _playground() {
         label: 'compact',
         description: 'The glyph alone, in the width of a day',
       );
+      final caption = context.textKnobOrNull(
+        'caption',
+        null,
+        description: 'The date line of the event tile; set, compact is off',
+      );
 
       return useCaseFrame(
         child: SizedBox(
-          width: compact ? _dayWidth : _ribbonWidth,
+          width: caption != null
+              ? _tileWidth
+              : (compact ? _dayWidth : _ribbonWidth),
           child: EventRibbon(
             event: CalendarEventView(
               id: 'playground',
@@ -156,7 +193,8 @@ WidgetbookUseCase _playground() {
             semanticLabel: typedLabel.isEmpty ? sampleLabel : typedLabel,
             continuesBefore: continuesBefore,
             continuesAfter: continuesAfter,
-            compact: compact,
+            compact: caption == null && compact,
+            caption: caption,
           ),
         ),
       );

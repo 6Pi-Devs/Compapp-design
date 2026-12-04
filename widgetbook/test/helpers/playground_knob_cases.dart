@@ -558,6 +558,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
   ],
   'EventRibbon': [
     KnobCase(
+      'caption',
+      'Zed',
+      (t) => expect(_widget<EventRibbon>(t).caption, 'Zed'),
+    ),
+    KnobCase(
       'kind',
       'absence',
       (t) =>

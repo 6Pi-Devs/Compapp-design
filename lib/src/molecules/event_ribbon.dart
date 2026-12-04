@@ -1,5 +1,6 @@
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/foundation/calendar_event_style.dart';
+import 'package:compapp_design/src/foundation/clay_row_surface.dart';
 import 'package:compapp_design/src/models/calendar_event_view.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
@@ -36,6 +37,15 @@ import 'package:flutter/material.dart';
 /// text scale (the glyph does not scale), so a lane of a strip must be as tall
 /// as its tallest ribbon, or use [compact]. A lane with a fixed height that is
 /// too small would cut the title, and nothing in the ribbon can tell.
+///
+/// With a [caption] ("Overnight guest · Sat 12 – Sun 13 Dec") it is the event
+/// tile of a list instead, as under the Calendar artboard: the glyph on its
+/// kind's fill in a 48 circle (`AppSizes.rowTile`), the title and the caption
+/// under it, on a Clay row (`radius.row`) when it stands alone and flat inside
+/// a Clay group (`AppClay`). The tile is at least 72 tall alone (64 in a
+/// group), wraps its title and caption and grows with large text; the edges
+/// and [compact] do not apply to it. It is one node named by [semanticLabel],
+/// as the ribbon is.
 class EventRibbon extends StatelessWidget {
   const new({
     required this.event,
@@ -43,8 +53,13 @@ class EventRibbon extends StatelessWidget {
     this.continuesBefore = false,
     this.continuesAfter = false,
     this.compact = false,
+    this.caption,
     super.key,
-  }) : assert(semanticLabel != '', 'The ribbon needs a spoken label');
+  }) : assert(semanticLabel != '', 'The ribbon needs a spoken label'),
+       assert(
+         caption == null || !compact,
+         'The tile of a list is never compact',
+       );
 
   final CalendarEventView event;
 
@@ -60,6 +75,10 @@ class EventRibbon extends StatelessWidget {
   /// Only the glyph, without the title: for a cell too narrow for a title.
   final bool compact;
 
+  /// The line under the title, which turns the ribbon into the event tile of
+  /// a list. Null draws the ribbon.
+  final String? caption;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -67,6 +86,67 @@ class EventRibbon extends StatelessWidget {
       context,
       event.kind,
     );
+    final caption = this.caption;
+    if (caption != null) {
+      return Semantics(
+        key: Key('event.${event.id}'),
+        container: true,
+        label: semanticLabel,
+        excludeSemantics: true,
+        child: ClayRowSurface(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.row),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Row(
+                children: [
+                  SizedBox.square(
+                    dimension: AppSizes.rowTile,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: fill,
+                        shape: BoxShape.circle,
+                        border: border
+                            ? Border.all(color: scheme.outlineVariant)
+                            : null,
+                      ),
+                      child: Center(
+                        child: AppIcon(
+                          icon,
+                          size: AppSizes.glyphNav,
+                          color: glyph,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm + AppSpacing.xs),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          event.title,
+                          style: AppTypography.label.copyWith(
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                        Text(
+                          caption,
+                          style: AppTypography.caption.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     const round = Radius.circular(AppRadius.pill);
     final radius = BorderRadiusDirectional.horizontal(
