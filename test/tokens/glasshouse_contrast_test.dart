@@ -12,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const minimum = 4.5;
 
+  group('Clay boundary', _clayBoundary);
+
   group('light', () {
     const p = AppPalette.light;
     const c = AppColors.light;
@@ -75,6 +77,9 @@ void main() {
       'on-night on Air': (p.ink, _air(p, c)),
       'on-night-muted on Air': (p.inkMuted, _air(p, c)),
       'ink on iris-bright (night action)': (p.onIris, [p.iris]),
+      'on-night on night-raise (clay)': (p.ink, [p.clay]),
+      'on-night-muted on night-raise (clay)': (p.inkMuted, [p.clay]),
+      'on-night-muted on clay-sunken': (p.inkMuted, [p.claySunken]),
     };
 
     for (final MapEntry(key: name, value: (text, backdrops)) in pairs.entries) {
@@ -97,6 +102,23 @@ void main() {
       expect(c.glass.a, closeTo(0.10, 1 / 255));
     });
   });
+}
+
+/// The hairline of Clay with high contrast (ink-muted, `colorScheme.outline`)
+/// keeps 3:1 (WCAG 1.4.11) against the page around it, Air and its lights,
+/// and against both fills of Clay, so a sunken well on Clay keeps its edge.
+void _clayBoundary() {
+  for (final (name, p, c) in [
+    ('light', AppPalette.light, AppColors.light),
+    ('night', AppPalette.dark, AppColors.dark),
+  ]) {
+    test('the high contrast Clay hairline keeps 3:1, $name', () {
+      expect(
+        _worst(p.inkMuted, [..._air(p, c), p.clay, p.claySunken]),
+        greaterThanOrEqualTo(3),
+      );
+    });
+  }
 }
 
 /// Edge of a waiting task bubble (the page's "bubble edge"). Not a token yet:
