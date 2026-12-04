@@ -188,7 +188,7 @@ class _RoomDrawBoardState extends State<RoomDrawBoard> {
             decoration: BoxDecoration(
               color: scheme.surfaceContainerLowest,
               border: Border.all(color: scheme.outlineVariant),
-              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderRadius: BorderRadius.circular(AppRadius.tile),
             ),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.sm),
@@ -356,7 +356,7 @@ class _RingPainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Offset.zero & size,
-        const Radius.circular(AppSizes.badgeLabelRadius),
+        const Radius.circular(AppRadius.pill),
       ).inflate(AppSizes.borderEmphasis / 2),
       Paint()
         ..color = ink

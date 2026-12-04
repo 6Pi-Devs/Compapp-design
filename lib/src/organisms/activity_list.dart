@@ -444,7 +444,7 @@ Widget _header(BuildContext context, _GroupData data, _FocusHandoff handoff) {
 BoxDecoration _cardDecoration(ColorScheme scheme) => BoxDecoration(
   color: scheme.surfaceContainerLowest,
   border: Border.all(color: scheme.outlineVariant),
-  borderRadius: BorderRadius.circular(AppRadius.md),
+  borderRadius: BorderRadius.circular(AppRadius.tile),
 );
 
 /// The hairline between two rows: the flat elevation, 1 px of `color.line`.
@@ -574,7 +574,7 @@ class _RingPainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         (Offset.zero & size).inflate(width / 2),
-        const Radius.circular(AppRadius.xs),
+        const Radius.circular(AppSizes.borderEmphasis),
       ),
       Paint()
         ..color = color

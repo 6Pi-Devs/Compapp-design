@@ -68,7 +68,7 @@ class EventRibbon extends StatelessWidget {
       event.kind,
     );
 
-    const round = Radius.circular(AppRadius.sm);
+    const round = Radius.circular(AppRadius.pill);
     final radius = BorderRadiusDirectional.horizontal(
       start: continuesBefore ? Radius.zero : round,
       end: continuesAfter ? Radius.zero : round,

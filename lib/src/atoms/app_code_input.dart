@@ -443,7 +443,7 @@ class _Cell extends StatelessWidget {
         : active
         ? scheme.primary
         : scheme.outline;
-    final radius = BorderRadius.circular(AppRadius.sm);
+    final radius = BorderRadius.circular(AppRadius.row);
 
     return Stack(
       clipBehavior: Clip.none,
@@ -460,7 +460,7 @@ class _Cell extends StatelessWidget {
                     ? scheme.errorContainer
                     : scheme.primaryContainer,
                 borderRadius: BorderRadius.circular(
-                  AppRadius.sm + AppSizes.focusRing,
+                  AppRadius.row + AppSizes.focusRing,
                 ),
               ),
             ),

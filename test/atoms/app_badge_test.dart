@@ -196,9 +196,7 @@ void main() {
   });
 
   group('label', () {
-    testWidgets('is a rounded rectangle with 8 px padding and a 4 px edge', (
-      tester,
-    ) async {
+    testWidgets('is a pill with 8 px padding and a 4 px edge', (tester) async {
       await tester.pumpWidget(_host(const AppBadge.label('Yours')));
 
       final text = tester.getSize(_text);
@@ -216,7 +214,7 @@ void main() {
                   )
                   .decoration
               as BoxDecoration;
-      expect(decoration.borderRadius, BorderRadius.circular(8));
+      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.pill));
     });
   });
 

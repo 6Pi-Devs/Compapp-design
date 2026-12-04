@@ -116,9 +116,6 @@ abstract final class AppSizes {
   /// Horizontal padding of a count badge (`size.badge-count-padding`).
   static const double badgeCountPadding = 5;
 
-  /// Corner radius of a label badge (`size.badge-label-radius`).
-  static const double badgeLabelRadius = 8;
-
   /// Side of a progress ring (`size.ring`). It grows to hold a large label.
   static const double ring = 56;
 
@@ -158,6 +155,19 @@ abstract final class AppSizes {
   /// Least height of the presence switch, and of the knock button beside it
   /// (`size.presence-control`). Both grow with their text.
   static const double presenceControl = 68;
+
+  /// Height of the Glasshouse presence switch on Glass
+  /// (`size.presence-switch`). [presenceControl] holds the current one until
+  /// the switch moves onto Glass (#61).
+  static const double presenceSwitch = 60;
+
+  /// Height of a tab of the floating nav bar and of its active pill
+  /// (`size.nav-tab`).
+  static const double navTab = 56;
+
+  /// Side of a floating round button, such as back or add
+  /// (`size.float-button`).
+  static const double floatButton = 48;
 
   /// Least width of the knock button (`size.knock-width`). It grows with its
   /// text.
@@ -207,7 +217,6 @@ abstract final class AppSizes {
     'size.dot-unread': dotUnread,
     'size.badge-count': badgeCount,
     'size.badge-count-padding': badgeCountPadding,
-    'size.badge-label-radius': badgeLabelRadius,
     'size.ring': ring,
     'size.ring-stroke': ringStroke,
     'size.freshness-bar': freshnessBar,
@@ -220,6 +229,9 @@ abstract final class AppSizes {
     'size.ribbon': ribbon,
     'size.activity-tile': activityTile,
     'size.presence-control': presenceControl,
+    'size.presence-switch': presenceSwitch,
+    'size.nav-tab': navTab,
+    'size.float-button': floatButton,
     'size.knock-width': knockWidth,
     'size.knock-ring': knockRing,
     'size.dialog-max-width': dialogMaxWidth,

@@ -66,7 +66,7 @@ class CodeCard extends StatelessWidget {
   final VoidCallback onCopy;
   final VoidCallback onShare;
 
-  static const double _cardRadius = AppRadius.sm;
+  static const double _cardRadius = AppRadius.tile;
   static const double _cardPadding = AppSpacing.sm + AppSpacing.xs;
   static const double _gap = AppSpacing.sm + AppSpacing.xs;
 

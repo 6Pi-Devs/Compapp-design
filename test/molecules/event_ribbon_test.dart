@@ -288,8 +288,8 @@ void main() {
       expect(
         decoration.borderRadius,
         const BorderRadiusDirectional.horizontal(
-          start: Radius.circular(AppRadius.sm),
-          end: Radius.circular(AppRadius.sm),
+          start: Radius.circular(AppRadius.pill),
+          end: Radius.circular(AppRadius.pill),
         ),
       );
     });

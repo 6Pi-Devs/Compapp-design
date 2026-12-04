@@ -68,21 +68,63 @@
     "xxl": { "$type": "dimension", "$value": "48px" }
   },
   "radius": {
-    "xs": { "$type": "dimension", "$value": "6px" },
-    "sm": { "$type": "dimension", "$value": "10px" },
-    "md": { "$type": "dimension", "$value": "16px" },
-    "lg": { "$type": "dimension", "$value": "24px" },
+    "pill": { "$type": "dimension", "$value": "9999px", "$description": "full: larger than any shape, so the corners meet in a stadium (half the shorter side). Everything tappable: buttons, chips, switches, the nav pill, ribbons, badges" },
+    "row": { "$type": "dimension", "$value": "26px", "$description": "a reading row or a field, the smallest container step" },
+    "tile": { "$type": "dimension", "$value": "32px", "$description": "a tile or a card, the middle container step" },
+    "sheet": { "$type": "dimension", "$value": "36px", "$description": "a sheet or a dialog, the largest container step" },
+    "orb": { "$type": "number", "$value": 0.5, "$description": "fraction of the side: a circle, for a member orb or a glyph tile" },
     "pebble": { "$type": "number", "$value": 0.3, "$description": "fraction of the pebble size" }
   },
   "elevation": {
     "flat": {
       "$type": "border",
-      "$value": { "color": "{color.line}", "width": "1px", "style": "solid" }
+      "$value": { "color": "{color.line}", "width": "1px", "style": "solid" },
+      "$description": "hairline of Clay and of flat surfaces"
     },
     "sheet": {
       "$type": "shadow",
       "$value": { "color": "#1B1235", "offsetX": "0px", "offsetY": "-8px", "blur": "32px", "spread": "0px" },
       "$extensions": { "opacity": 0.18, "colorToken": "color.ink" }
+    },
+    "clay": {
+      "$type": "shadow",
+      "$value": { "color": "#3A1DB4", "offsetX": "0px", "offsetY": "10px", "blur": "28px", "spread": "0px" },
+      "$extensions": { "opacity": 0.10, "colorToken": "color.iris-deep" },
+      "$description": "soft violet shadow of Clay, the same in both themes until the night review (#79)"
+    },
+    "glass": {
+      "$type": "shadow",
+      "$value": [
+        { "color": "#3A1DB4", "offsetX": "0px", "offsetY": "14px", "blur": "34px", "spread": "0px" },
+        { "color": "#FFFFFF", "offsetX": "0px", "offsetY": "1px", "blur": "0px", "spread": "0px", "inset": true },
+        { "color": "#1B1235", "offsetX": "0px", "offsetY": "-1px", "blur": "0px", "spread": "0px", "inset": true }
+      ],
+      "$extensions": { "opacity": [0.16, 0.95, 0.06], "colorToken": ["color.iris-deep", null, "color.ink"] },
+      "$description": "shadow of Glass, then its inner top highlight and inner bottom edge; the same in both themes until the night review (#79)"
+    },
+    "glass-border": {
+      "$type": "border",
+      "$value": { "color": "#FFFFFF", "width": "1px", "style": "solid" },
+      "$extensions": { "opacity": 0.92 },
+      "$description": "bright edge of Glass"
+    },
+    "light": {
+      "$type": "shadow",
+      "$value": [
+        { "color": "{light.*}", "offsetX": "0px", "offsetY": "10px", "blur": "30px", "spread": "0px" },
+        { "color": "#FFFFFF", "offsetX": "0px", "offsetY": "0px", "blur": "0px", "spread": "2px" }
+      ],
+      "$extensions": { "opacity": [0.55, 0.9], "colorToken": ["light.*", null] },
+      "$description": "glow of a member light or a running thing, in the colour of that light, under a white ring; glow replaces the neutral drop shadow. Layers bottom to top"
+    },
+    "nav-active": {
+      "$type": "shadow",
+      "$value": [
+        { "color": "#5B36F0", "offsetX": "0px", "offsetY": "8px", "blur": "20px", "spread": "0px" },
+        { "color": "#FFFFFF", "offsetX": "0px", "offsetY": "1px", "blur": "0px", "spread": "0px", "inset": true }
+      ],
+      "$extensions": { "opacity": [0.45, 0.35], "colorToken": ["color.iris", null] },
+      "$description": "glow of the active nav pill and of an iris action, then its inner top highlight"
     }
   },
   "motion": {
@@ -153,7 +195,6 @@
     "dot-unread": { "$type": "dimension", "$value": "10px", "$description": "unread dot, a little larger than dot" },
     "badge-count": { "$type": "dimension", "$value": "18px", "$description": "smallest side of a count badge, it grows with its text" },
     "badge-count-padding": { "$type": "dimension", "$value": "5px", "$description": "horizontal padding of a count badge" },
-    "badge-label-radius": { "$type": "dimension", "$value": "8px", "$description": "corner radius of a label badge" },
     "ring": { "$type": "dimension", "$value": "56px", "$description": "side of a progress ring, it grows to hold a large label" },
     "ring-stroke": { "$type": "dimension", "$value": "4px", "$description": "stroke of a progress ring, track and arc" },
     "freshness-bar": { "$type": "dimension", "$value": "4px", "$description": "height of the freshness bar" },
@@ -166,6 +207,9 @@
     "ribbon": { "$type": "dimension", "$value": "28px", "$description": "least height of an event ribbon, it grows with its text" },
     "activity-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the glyph tile of an activity row" },
     "presence-control": { "$type": "dimension", "$value": "68px", "$description": "least height of the presence switch and of the knock button beside it, they grow with their text" },
+    "presence-switch": { "$type": "dimension", "$value": "60px", "$description": "height of the Glasshouse presence switch on Glass (#61); presence-control holds the current one until then" },
+    "nav-tab": { "$type": "dimension", "$value": "56px", "$description": "height of a tab of the floating nav bar and of its active pill" },
+    "float-button": { "$type": "dimension", "$value": "48px", "$description": "side of a floating round button, such as back or add" },
     "knock-width": { "$type": "dimension", "$value": "96px", "$description": "least width of the knock button, it grows with its text" },
     "knock-ring": { "$type": "dimension", "$value": "24px", "$description": "side of the ring of the knock button while it waits" },
     "dialog-max-width": { "$type": "dimension", "$value": "560px", "$description": "widest a dialog grows on a tablet or in landscape, as on Material 3" }

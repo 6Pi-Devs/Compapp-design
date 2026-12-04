@@ -144,38 +144,156 @@ void main() {
 
   test('radius matches AppRadius', () {
     final radius = section('radius');
+    const fractions = {'orb', 'pebble'};
 
     expect(AppRadius.values.keys.toSet(), names(radius));
-    for (final name in names(radius).difference({'pebble'})) {
+    for (final name in names(radius).difference(fractions)) {
       expect(
         AppRadius.values[name],
         _px(valueOf(radius, name)),
         reason: 'radius.$name',
       );
     }
-    expect(AppRadius.values['pebble'], valueOf(radius, 'pebble'));
+    for (final name in fractions) {
+      expect(AppRadius.values[name], valueOf(radius, name), reason: name);
+    }
     expect(AppRadius.pebble(40), BorderRadius.circular(12));
+    expect(AppRadius.orb(40), BorderRadius.circular(20));
   });
 
-  test('elevation matches AppShadows and AppSizes.hairline', () {
+  group('elevation', () {
     final elevation = section('elevation');
-    final flat = valueOf(elevation, 'flat')! as Json;
-    final value = valueOf(elevation, 'sheet')! as Json;
-    final opacity = extensionsOf(elevation, 'sheet')['opacity']! as num;
+    final colors = section('color');
 
-    expect(names(elevation), {'flat', 'sheet'});
-    expect(AppShadows.values.keys.toSet(), {'sheet'});
-    expect(AppSizes.values['elevation.flat.width'], _px(flat['width']));
-    expect(flat['color'], '{color.line}');
+    /// The layers of a shadow token, a single shadow read as a list of one,
+    /// each with its opacity and colour token from `$extensions`.
+    List<(Json, num, Object?)> layersOf(String name) {
+      final value = valueOf(elevation, name);
+      final extensions = extensionsOf(elevation, name);
+      if (value is! List) {
+        return [
+          (
+            value! as Json,
+            extensions['opacity']! as num,
+            extensions['colorToken'],
+          ),
+        ];
+      }
+      final opacities = extensions['opacity']! as List;
+      final tokens = extensions['colorToken']! as List;
+      expect(opacities, hasLength(value.length), reason: name);
+      expect(tokens, hasLength(value.length), reason: name);
+      return [
+        for (final (i, layer) in value.indexed)
+          (layer as Json, opacities[i] as num, tokens[i]),
+      ];
+    }
 
-    final shadow = AppShadows.sheet.single;
-    expect(AppShadows.sheet, hasLength(1));
-    expect(shadow.offset, Offset(_px(value['offsetX']), _px(value['offsetY'])));
-    expect(shadow.blurRadius, _px(value['blur']));
-    expect(shadow.spreadRadius, _px(value['spread']));
-    expect(shadow.color.withValues(alpha: 1), _hex(value['color']! as String));
-    expect(shadow.color.a, closeTo(opacity, 1 / 255));
-    expect(value['color'], valueOf(section('color'), 'ink'));
+    void expectLayer(BoxShadow shadow, Json layer, num opacity, String reason) {
+      expect(
+        shadow.offset,
+        Offset(_px(layer['offsetX']), _px(layer['offsetY'])),
+        reason: reason,
+      );
+      expect(shadow.blurRadius, _px(layer['blur']), reason: reason);
+      expect(shadow.spreadRadius, _px(layer['spread']), reason: reason);
+      expect(shadow.color.a, closeTo(opacity, 1 / 255), reason: reason);
+      if (layer['color'] != '{light.*}') {
+        expect(
+          shadow.color.withValues(alpha: 1),
+          _hex(layer['color']! as String),
+          reason: reason,
+        );
+      }
+    }
+
+    test('the group holds the borders and the shadows', () {
+      expect(names(elevation), {
+        'flat',
+        'sheet',
+        'clay',
+        'glass',
+        'glass-border',
+        'light',
+        'nav-active',
+      });
+    });
+
+    test('flat matches AppSizes.hairline', () {
+      final flat = valueOf(elevation, 'flat')! as Json;
+
+      expect(AppSizes.values['elevation.flat.width'], _px(flat['width']));
+      expect(flat['color'], '{color.line}');
+    });
+
+    test('glass-border matches AppShadows.glassBorder', () {
+      final border = valueOf(elevation, 'glass-border')! as Json;
+      final opacity =
+          extensionsOf(elevation, 'glass-border')['opacity']! as num;
+      const side = AppShadows.glassBorder;
+
+      expect(side.width, _px(border['width']));
+      expect(side.style, BorderStyle.solid);
+      expect(border['style'], 'solid');
+      expect(side.color.withValues(alpha: 1), _hex(border['color']! as String));
+      expect(side.color.a, closeTo(opacity, 1 / 255));
+    });
+
+    test('shadows with a fixed colour match AppShadows', () {
+      final json = <String, List<(Json, num, Object?)>>{};
+      for (final name in names(
+        elevation,
+      ).difference({'flat', 'glass-border', 'light'})) {
+        final layers = layersOf(name);
+        json[name] = [
+          for (final layer in layers)
+            if (layer.$1['inset'] != true) layer,
+        ];
+        final inset = [
+          for (final layer in layers)
+            if (layer.$1['inset'] == true) layer,
+        ];
+        if (inset.isNotEmpty) json['$name.inset'] = inset;
+      }
+
+      expect(AppShadows.values.keys.toSet(), json.keys.toSet());
+      for (final MapEntry(:key, value: layers) in json.entries) {
+        final shadows = AppShadows.values[key]!;
+        expect(shadows, hasLength(layers.length), reason: key);
+        for (final (i, (layer, opacity, token)) in layers.indexed) {
+          expectLayer(shadows[i], layer, opacity, '$key[$i]');
+          if (token != null) {
+            expect(
+              layer['color'],
+              valueOf(colors, (token as String).substring('color.'.length)),
+              reason: '$key[$i] colour token',
+            );
+          }
+        }
+      }
+    });
+
+    test('light matches AppShadows.light for every member light', () {
+      final layers = layersOf('light');
+      final lights = section('light');
+
+      expect(layers.first.$1['color'], '{light.*}');
+      expect(layers.first.$3, 'light.*');
+      expect([
+        for (final layer in layers) layer.$1['inset'],
+      ], everyElement(isNull));
+      for (final name in names(lights)) {
+        final color = _hex(valueOf(lights, name)! as String);
+        final shadows = AppShadows.light(color);
+
+        expect(shadows, hasLength(layers.length));
+        for (final (i, (layer, opacity, _)) in layers.indexed) {
+          expectLayer(shadows[i], layer, opacity, 'light.$name[$i]');
+        }
+        expect(shadows.first.color.withValues(alpha: 1), color);
+      }
+      expect(AppShadows.lightGlowOpacity, layers.first.$2);
+    });
   });
 
   group('motion', () {

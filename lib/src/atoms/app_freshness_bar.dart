@@ -1,4 +1,5 @@
 import 'package:compapp_design/src/tokens/app_progress.dart';
+import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:flutter/material.dart';
 
@@ -75,7 +76,7 @@ class AppFreshnessBar extends StatelessWidget {
     final bar = SizedBox(
       height: AppSizes.freshnessBar,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppSizes.freshnessBar / 2),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         child: ColoredBox(
           color: scheme.surfaceContainerHigh,
           child: FractionallySizedBox(

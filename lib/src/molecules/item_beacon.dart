@@ -130,9 +130,7 @@ class ItemBeacon extends StatelessWidget {
           : DecoratedBox(
               decoration: BoxDecoration(
                 color: scheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(
-                  large ? AppRadius.md : AppRadius.sm,
-                ),
+                borderRadius: AppRadius.orb(tile),
               ),
               child: Center(
                 child: AppIcon(item.icon, size: glyph, color: glyphColor),
@@ -222,7 +220,7 @@ class ItemBeacon extends StatelessWidget {
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.all(
-              Radius.circular(large ? AppRadius.md : AppRadius.sm),
+              Radius.circular(large ? AppRadius.tile : AppRadius.row),
             ),
           ),
         ),

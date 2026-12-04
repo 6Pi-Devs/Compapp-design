@@ -153,8 +153,23 @@ void main() {
             ),
           );
         }
+        // The dashes of the round outline rarely cover a whole pixel, so a
+        // pixel matches when its color, taken back out of its coverage (the
+        // image is premultiplied), is the line color.
         expect(
-          seen.any((c) => isSameColorAs(scheme.outlineVariant).matches(c, {})),
+          seen.any(
+            (c) =>
+                c.a >= 0.5 &&
+                isSameColorAs(scheme.outlineVariant).matches(
+                  Color.from(
+                    alpha: 1,
+                    red: c.r / c.a,
+                    green: c.g / c.a,
+                    blue: c.b / c.a,
+                  ),
+                  {},
+                ),
+          ),
           isTrue,
           reason: 'the outline is drawn in the line color',
         );

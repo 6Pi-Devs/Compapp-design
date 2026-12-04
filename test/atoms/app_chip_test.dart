@@ -131,12 +131,12 @@ void main() {
       }
     });
 
-    testWidgets('is not a pill: the radius is radius.sm', (tester) async {
+    testWidgets('is a pill', (tester) async {
       await tester.pumpWidget(_host(AppChip(label: 'Bath', onTap: () {})));
 
       expect(
         (_shape(tester) as RoundedRectangleBorder).borderRadius,
-        BorderRadius.circular(AppRadius.sm),
+        BorderRadius.circular(AppRadius.pill),
       );
     });
 

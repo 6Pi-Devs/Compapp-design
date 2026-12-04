@@ -152,7 +152,7 @@ class RoomTile extends StatelessWidget {
       ),
     };
     final side = BorderSide(color: border, width: AppSizes.borderRoom);
-    const radius = BorderRadius.all(Radius.circular(AppRadius.md));
+    const radius = BorderRadius.all(Radius.circular(AppRadius.tile));
     final ShapeBorder shape = state == RoomTileState.free
         ? DashedBorder(borderRadius: radius, side: side)
         : RoundedRectangleBorder(borderRadius: radius, side: side);
@@ -463,7 +463,7 @@ class _TileStatePainter extends CustomPainter {
   final bool pressed;
   final Color ink;
 
-  static const _radius = Radius.circular(AppRadius.md);
+  static const _radius = Radius.circular(AppRadius.tile);
 
   @override
   void paint(Canvas canvas, Size size) {

@@ -682,9 +682,9 @@ void main() {
             tester,
             hostBoundaryKey,
             region: Rect.fromLTWH(
-              card.left + AppRadius.md,
+              card.left + AppRadius.tile,
               card.top + AppSizes.hairline + 1,
-              card.width - 2 * AppRadius.md,
+              card.width - 2 * AppRadius.tile,
               2,
             ),
           );
@@ -697,9 +697,9 @@ void main() {
             tester,
             hostBoundaryKey,
             region: Rect.fromLTWH(
-              card.left + AppRadius.md,
+              card.left + AppRadius.tile,
               card.top,
-              card.width - 2 * AppRadius.md,
+              card.width - 2 * AppRadius.tile,
               AppSizes.hairline,
             ),
           );

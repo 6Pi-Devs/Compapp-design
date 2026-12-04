@@ -55,7 +55,7 @@ Widget _sheet(Widget child) {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerLowest,
         borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.lg),
+          top: Radius.circular(AppRadius.sheet),
         ),
         boxShadow: AppShadows.sheet,
       ),

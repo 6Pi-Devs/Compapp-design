@@ -431,12 +431,12 @@ void main() {
           Rect.fromLTRB(
             rect.left - margin,
             rect.top - margin,
-            rect.right,
+            rect.right + (stacked ? margin : 0),
             rect.bottom,
           ),
         );
         final height = grid.length;
-        final width = grid.first.length;
+        final width = grid.first.length - (stacked ? margin : 0);
         final firstRow = onlyMiddle ? (height / 2).round() - 5 : margin;
         final lastRow = onlyMiddle ? (height / 2).round() + 5 : height;
 
@@ -452,9 +452,20 @@ void main() {
             seam.addAll([i - 2, i - 1, i, i + 1]);
           }
         }
+        // Stacked, a drawing near the side of the face sits beside a rounded
+        // corner of the thumb, which crosses its rows at a slant: a row whose
+        // background is not the same on both sides of the drawing is part of
+        // the seam too. The corner adds up to one row per pixel of its radius.
+        if (stacked) {
+          for (final (i, row) in grid.indexed) {
+            if (_distance(row.first, row.last) > 0.02) {
+              seam.addAll([i - 1, i, i + 1]);
+            }
+          }
+        }
         expect(
           seam.length,
-          lessThanOrEqualTo(8),
+          lessThanOrEqualTo(stacked ? 8 + AppRadius.row : 8),
           reason: '$what: the track and the thumb meet in two lines at most',
         );
 

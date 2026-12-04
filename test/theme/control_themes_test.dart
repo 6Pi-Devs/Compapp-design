@@ -50,7 +50,7 @@ void main() {
           expect(
             style.shape!.resolve({}),
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
           );
           expect(style.elevation!.resolve({}), 0);
@@ -121,7 +121,7 @@ void main() {
           expect(
             style.shape!.resolve({}),
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.sm),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
           );
         });
@@ -180,11 +180,11 @@ void main() {
           expect(chip.showCheckmark, isNull);
         });
 
-        test('is not a pill', () {
+        test('is a pill', () {
           expect(
             chip.shape,
             const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
             ),
           );
           expect(chip.elevation, 0);
@@ -250,13 +250,13 @@ void main() {
       group('InputDecorationThemeData', () {
         final input = theme.inputDecorationTheme;
 
-        test('fills with the surface and rounds with radius.sm', () {
+        test('fills with the surface and rounds with radius.row', () {
           expect(input.filled, isTrue);
           final fill = input.fillColor! as WidgetStateColor;
           expect(fill.resolve({}), scheme.surfaceContainerLowest);
           expect(fill.resolve(_disabled), scheme.surface);
           final border = input.border! as OutlineInputBorder;
-          expect(border.borderRadius, BorderRadius.circular(AppRadius.sm));
+          expect(border.borderRadius, BorderRadius.circular(AppRadius.row));
         });
 
         test('borders: outline, primary on focus, error on error', () {
