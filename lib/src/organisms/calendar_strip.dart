@@ -272,7 +272,7 @@ class _DayColumn extends StatelessWidget {
             ),
             Text(
               day.dayNumber,
-              style: AppTypography.labelLg.copyWith(
+              style: AppTypography.label.copyWith(
                 color: isToday ? scheme.onPrimary : scheme.onSurface,
               ),
             ),

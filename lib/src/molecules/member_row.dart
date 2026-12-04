@@ -105,7 +105,7 @@ class MemberRow extends StatelessWidget {
                 ExcludeSemantics(
                   child: Text(
                     name,
-                    style: AppTypography.labelLg.copyWith(
+                    style: AppTypography.label.copyWith(
                       color: scheme.onSurface,
                     ),
                   ),

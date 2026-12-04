@@ -5,8 +5,8 @@ import 'package:flutter/services.dart';
 abstract final class CompappDesign {
   static const _package = 'packages/compapp_design';
   static const _licenses = {
-    'Bricolage Grotesque': '$_package/fonts/OFL-BricolageGrotesque.txt',
-    'Instrument Sans': '$_package/fonts/OFL-InstrumentSans.txt',
+    'Unbounded': '$_package/fonts/OFL-Unbounded.txt',
+    'Figtree': '$_package/fonts/OFL-Figtree.txt',
   };
 
   static bool _registered = false;

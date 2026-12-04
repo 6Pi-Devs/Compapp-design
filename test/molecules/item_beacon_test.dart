@@ -832,6 +832,10 @@ void main() {
     ) async {
       const longName = 'Lavavajillas de la cocina grande';
       const longStatus = 'libre desde hace dos horas';
+      // The test font draws every glyph as a full square, so at 2.0 the
+      // wrapped texts are taller than the default 600 px test screen.
+      await tester.binding.setSurfaceSize(const Size(800, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       for (final status in ItemStatus.values) {
         for (final scale in [1.0, 1.5, 2.0]) {
           await tester.pumpWidget(

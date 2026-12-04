@@ -332,8 +332,8 @@ void main() {
 
         TextStyle style(String text) =>
             tester.widget<Text>(find.text(text)).style!;
-        expect(style('Ana (you)').fontSize, AppTypography.labelLg.fontSize);
-        expect(style('Ana (you)').fontWeight, FontWeight.w600);
+        expect(style('Ana (you)').fontSize, AppTypography.label.fontSize);
+        expect(style('Ana (you)').fontWeight, FontWeight.w700);
         expect(style('In Bedroom 1').fontSize, AppTypography.caption.fontSize);
         expect(style('since 3 h').fontSize, AppTypography.caption.fontSize);
       },
@@ -703,7 +703,10 @@ void main() {
     testWidgets(
       'the dot is centered on its text, on its first line if stacked',
       (tester) async {
-        const long = 'hasta el viernes por la noche';
+        const long = 'hasta el lunes por la noche';
+        // The line of the caption at 1.0, half of its line at 2.0.
+        final line =
+            AppTypography.caption.fontSize! * AppTypography.caption.height!;
         Future<void> pump(String name, String trailing, double scale) =>
             tester.pumpWidget(
               host(
@@ -724,7 +727,7 @@ void main() {
         );
         await pump('Ana', long, 2);
         var text = tester.getRect(find.text(long));
-        expect(text.height, greaterThan(16 * 2 * 1.5), reason: 'two lines');
+        expect(text.height, greaterThan(line * 2 * 1.5), reason: 'two lines');
         expect(tester.getCenter(_dot).dy, closeTo(text.center.dy, 0.5));
 
         // Stacked, it sits on the middle of the first line, like the unread dot
@@ -739,7 +742,7 @@ void main() {
           );
           expect(
             tester.getCenter(_dot).dy,
-            closeTo(text.top + 16, 0.5),
+            closeTo(text.top + line, 0.5),
             reason: '"$trailing" at 2.0x',
           );
         }
@@ -918,7 +921,7 @@ void main() {
       testWidgets('when the longest word of the texts stops fitting beside', (
         tester,
       ) async {
-        final word = wordWidth('Castellanos', AppTypography.labelLg);
+        final word = wordWidth('Castellanos', AppTypography.label);
         // The texts have two thirds of the row, less the pebble and its gap.
         double rowFor(double room) =>
             (room + AppSizes.pebbleMd + AppSpacing.md) * 3 / 2;
@@ -1020,7 +1023,7 @@ void main() {
             AppSizes.pebbleMd +
             AppSpacing.md +
             max(
-              wordWidth('Guillermo Castellanos', AppTypography.labelLg),
+              wordWidth('Guillermo Castellanos', AppTypography.label),
               wordWidth('En casa', AppTypography.caption),
             ) +
             AppSpacing.sm +

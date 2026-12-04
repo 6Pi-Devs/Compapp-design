@@ -16,14 +16,9 @@ import 'helpers/use_case_harness.dart';
 /// checks that the bar is drawn, and that the age text does not break a word.
 void main() {
   setUpAll(() async {
-    final loader = FontLoader('packages/compapp_design/Instrument Sans');
-    for (final file in [
-      'InstrumentSans-Regular.ttf',
-      'InstrumentSans-SemiBold.ttf',
-    ]) {
-      final bytes = File('../fonts/$file').readAsBytesSync();
-      loader.addFont(Future.value(ByteData.sublistView(bytes)));
-    }
+    final bytes = File('../fonts/Figtree-Variable.ttf').readAsBytesSync();
+    final loader = FontLoader('packages/compapp_design/Figtree')
+      ..addFont(Future.value(ByteData.sublistView(bytes)));
     await loader.load();
   });
 

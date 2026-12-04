@@ -3,9 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const display = 'packages/compapp_design/Bricolage Grotesque';
-  const body = 'packages/compapp_design/Instrument Sans';
-  const mapped = {'displayMedium', 'headlineSmall', 'titleLarge'};
+  const display = 'packages/compapp_design/Unbounded';
+  const body = 'packages/compapp_design/Figtree';
+  const mapped = {
+    'displayLarge',
+    'displayMedium',
+    'headlineSmall',
+    'titleLarge',
+  };
 
   for (final (name, theme) in [
     ('light', CompappTheme.light),
@@ -46,7 +51,7 @@ void main() {
         'labelSmall': text.labelSmall,
       };
 
-      testWidgets('only the three mapped slots use Bricolage Grotesque', (
+      testWidgets('only the four mapped title slots use Unbounded', (
         tester,
       ) async {
         await pump(tester);
@@ -60,32 +65,10 @@ void main() {
         }
       });
 
-      testWidgets('Bricolage slots carry opsz equal to their size', (
-        tester,
-      ) async {
-        await pump(tester);
-
-        for (final slot in mapped) {
-          final style = slots()[slot]!;
-          final variations = {
-            for (final v in style.fontVariations ?? const <FontVariation>[])
-              v.axis: v.value,
-          };
-          expect(variations, {
-            'opsz': style.fontSize!.clamp(
-              AppTypography.opticalSizeMin,
-              AppTypography.opticalSizeMax,
-            ),
-          }, reason: slot);
-          expect(style.fontWeight, FontWeight.w600, reason: slot);
-        }
-      });
-
-      testWidgets('every other slot has no variations', (tester) async {
+      testWidgets('no slot sets a font variation', (tester) async {
         await pump(tester);
 
         for (final MapEntry(key: slot, value: style) in slots().entries) {
-          if (mapped.contains(slot)) continue;
           expect(style?.fontVariations ?? const [], isEmpty, reason: slot);
         }
       });
@@ -93,13 +76,15 @@ void main() {
       testWidgets('mapped styles resolve the spec tracking', (tester) async {
         await pump(tester);
 
-        expect(text.displayMedium?.letterSpacing, 0);
+        expect(text.displayLarge?.letterSpacing, -3);
+        expect(text.displayMedium?.letterSpacing, -1);
         expect(text.headlineSmall?.letterSpacing, 0);
         expect(text.titleLarge?.letterSpacing, 0);
         expect(text.bodyLarge?.letterSpacing, 0);
         expect(text.bodyMedium?.letterSpacing, 0);
-        expect(text.labelLarge?.letterSpacing, 0.2);
         expect(text.bodySmall?.letterSpacing, 0);
+        expect(text.labelLarge?.letterSpacing, 0);
+        expect(text.labelMedium?.letterSpacing, 0);
       });
     });
   }

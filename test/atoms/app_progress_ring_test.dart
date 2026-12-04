@@ -1,12 +1,11 @@
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:compapp_design/compapp_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/bundled_fonts.dart';
 import '../helpers/contrast.dart';
 import '../helpers/painted_color.dart';
 
@@ -214,7 +213,7 @@ void main() {
           .renderObject<RenderParagraph>(find.text('11'))
           .text
           .style!;
-      expect(style.fontWeight, FontWeight.w600);
+      expect(style.fontWeight, FontWeight.w700);
       expect(style.fontSize, 15);
       expect(style.height, 1);
     });
@@ -538,19 +537,9 @@ void main() {
   });
 
   group('large text', () {
-    setUpAll(() async {
-      // The real glyphs: without the bundled font a test draws every glyph
-      // as a solid em square, which proves nothing about the fit.
-      final loader = FontLoader('packages/compapp_design/Instrument Sans');
-      for (final file in [
-        'InstrumentSans-Regular.ttf',
-        'InstrumentSans-SemiBold.ttf',
-      ]) {
-        final bytes = File('fonts/$file').readAsBytesSync();
-        loader.addFont(Future.value(ByteData.sublistView(bytes)));
-      }
-      await loader.load();
-    });
+    // The real glyphs: without the bundled fonts a test draws every glyph
+    // as a solid em square, which proves nothing about the fit.
+    setUpAll(loadBundledFonts);
 
     testWidgets('the label is never scaled down and stays inside the ring', (
       tester,

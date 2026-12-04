@@ -8,7 +8,7 @@ import 'package:widgetbook/widgetbook.dart';
 
 /// The height of the shell in a use case: the shell fills the height it is
 /// given, so a use case gives it a phone screen.
-const _shellHeight = 640.0;
+const _shellHeight = 720.0;
 
 /// The tabs of the app, in the order of the nav bar. The id names the use
 /// case and the manifest variant.

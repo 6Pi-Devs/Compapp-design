@@ -356,7 +356,7 @@ class _DayButton extends StatelessWidget {
         child: Text(
           day.dayNumber,
           textAlign: TextAlign.center,
-          style: AppTypography.labelLg.copyWith(
+          style: AppTypography.label.copyWith(
             color: ink,
             fontWeight: day.inMonth || isToday || isSelected
                 ? null

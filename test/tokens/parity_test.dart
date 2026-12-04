@@ -91,13 +91,6 @@ void main() {
 
   test('typography matches AppTypography', () {
     final font = section('font');
-    final optical = (font[r'$extensions'] as Json)['opticalSizing'] as Json;
-    final opticalMin = (optical['min']! as num).toDouble();
-    final opticalMax = (optical['max']! as num).toDouble();
-    expect(AppTypography.opticalSizeMin, opticalMin);
-    expect(AppTypography.opticalSizeMax, opticalMax);
-    expect(optical['axis'], 'opsz');
-    expect(optical['value'], 'fontSize');
     final tabular = (font[r'$extensions'] as Json)['tabularFigures'] as bool;
 
     expect(AppTypography.values.keys.toSet(), names(font));
@@ -124,17 +117,7 @@ void main() {
         value.containsKey('letterSpacing') ? _px(value['letterSpacing']) : 0,
         reason: reason,
       );
-      final variations = {
-        for (final v in style.fontVariations ?? const <FontVariation>[])
-          v.axis: v.value,
-      };
-      if (value['fontFamily'] == optical['family']) {
-        expect(variations, {
-          'opsz': size.clamp(opticalMin, opticalMax),
-        }, reason: '$reason must carry only opsz, equal to its size');
-      } else {
-        expect(variations, isEmpty, reason: reason);
-      }
+      expect(style.fontVariations ?? const [], isEmpty, reason: reason);
       expect(
         style.fontFeatures?.contains(const FontFeature.tabularFigures()) ??
             false,

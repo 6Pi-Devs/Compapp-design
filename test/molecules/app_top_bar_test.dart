@@ -737,7 +737,7 @@ void main() {
       );
     }
 
-    testWidgets('the pushed action label is font.label: 13 and 600', (
+    testWidgets('the pushed action label is font.label-sm: 14 and 700', (
       tester,
     ) async {
       await tester.pumpWidget(barHost(_pushed()));
@@ -746,9 +746,9 @@ void main() {
           .renderObject<RenderParagraph>(find.text('Mark all as read'))
           .text
           .style!;
-      expect(style.fontSize, AppTypography.label.fontSize);
-      expect(style.fontSize, 13);
-      expect(style.fontWeight, FontWeight.w600);
+      expect(style.fontSize, AppTypography.labelSm.fontSize);
+      expect(style.fontSize, 14);
+      expect(style.fontWeight, FontWeight.w700);
     });
   });
 
