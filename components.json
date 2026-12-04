@@ -374,6 +374,75 @@
       ]
     },
     {
+      "id": "app-clay",
+      "level": "atom",
+      "class": "AppClay",
+      "playground": "Atoms/AppClay/playground",
+      "path": "atoms/app_clay.dart",
+      "props": [
+        { "name": "child", "type": "Widget", "required": true },
+        { "name": "shape", "type": "AppClayShape", "required": false, "default": "tile (radius 32); row is 26, sheet 36" },
+        { "name": "sunken", "type": "bool", "required": false, "default": "false: raised clay with hairline and shadow; true is the clay-sunken well with neither" }
+      ],
+      "variants": ["row", "tile", "sheet"],
+      "states": ["raised", "sunken", "raised-high-contrast", "sunken-high-contrast"],
+      "semantics": "Adds no semantics; the child keeps its own. Ink and ink-muted text keep 4.5:1 on clay and clay-sunken, light and dark",
+      "key": "none",
+      "stories": [
+        "Atoms/AppClay/row-raised",
+        "Atoms/AppClay/row-sunken",
+        "Atoms/AppClay/row-raised-high-contrast",
+        "Atoms/AppClay/row-sunken-high-contrast",
+        "Atoms/AppClay/tile-raised",
+        "Atoms/AppClay/tile-sunken",
+        "Atoms/AppClay/tile-raised-high-contrast",
+        "Atoms/AppClay/tile-sunken-high-contrast",
+        "Atoms/AppClay/sheet-raised",
+        "Atoms/AppClay/sheet-sunken",
+        "Atoms/AppClay/sheet-raised-high-contrast",
+        "Atoms/AppClay/sheet-sunken-high-contrast"
+      ],
+      "notes": [
+        "The Clay material of Compapp-design#54, a public atom because screens compose Clay groups themselves (the Account details group). Components that are painted with Clay (fields, code cells, rows, dialogs, the Glass fallback) use the same internal decoration in foundation/, so Clay is written once.",
+        "Raised: clay (white, night-raise at night), a 1 px line hairline and AppShadows.clay (0 10 28, iris-deep at 10%). Sunken: clay-sunken with no hairline and no shadow, as the wells of the Glasshouse artboards.",
+        "High contrast, read through AccessibilityPreferences: the hairline of both is ink-muted (colorScheme.outline), so the boundary keeps 3:1 against the page and against clay.",
+        "No blur: the cost is one shadow. It is a transparent Material clipped to its corners, so the ink of a button inside shows on the clay.",
+        "Night values are provisional until the night review (Compapp-design#79)."
+      ]
+    },
+    {
+      "id": "app-light",
+      "level": "atom",
+      "class": "AppLight",
+      "playground": "Atoms/AppLight/playground",
+      "path": "atoms/app_light.dart",
+      "props": [
+        { "name": "color", "type": "Color", "required": true },
+        { "name": "shape", "type": "AppLightShape", "required": false, "default": "orb (a circle); tile is a box with the tile radius" },
+        { "name": "child", "type": "Widget?", "required": false, "default": "null fills the parent's constraints" }
+      ],
+      "variants": ["rose", "azure", "amber", "teal"],
+      "states": ["orb", "tile"],
+      "semantics": "Decorative, adds no semantics; the child keeps its own",
+      "key": "none",
+      "stories": [
+        "Atoms/AppLight/rose-orb",
+        "Atoms/AppLight/rose-tile",
+        "Atoms/AppLight/azure-orb",
+        "Atoms/AppLight/azure-tile",
+        "Atoms/AppLight/amber-orb",
+        "Atoms/AppLight/amber-tile",
+        "Atoms/AppLight/teal-orb",
+        "Atoms/AppLight/teal-tile"
+      ],
+      "notes": [
+        "The Light material of Compapp-design#54: a radial gradient from white at 32% / 26% to the colour of the light from 52% (AppShadows.lightFill), a 2 px white ring at 90% and a glow of 0 10 30 in that colour at 55% (AppShadows.light). Orbs and the iris tile use the same internal decoration in foundation/.",
+        "The variants are the four member lights; the stories show the light alone, since text on a gradient is not readable by the contrast harness. Ink on each member light is checked in the token contrast test.",
+        "The same in both themes; the stronger room glow at night waits for the night review (Compapp-design#79). No blur: the cost is two shadows and a gradient.",
+        "On a box that is not square the gradient radius follows the shortest side, where CSS measures to the farthest corner."
+      ]
+    },
+    {
       "id": "member-row",
       "level": "molecule",
       "class": "MemberRow",

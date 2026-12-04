@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/painting.dart';
 
 /// Depth comes from coloured glow, not from a neutral drop shadow. Every list
@@ -77,9 +79,39 @@ abstract final class AppShadows {
     const BoxShadow(color: Color.fromRGBO(255, 255, 255, 0.9), spreadRadius: 2),
   ];
 
+  /// The highlight at the heart of [lightFill]: white.
+  static const Color lightHighlight = Color(0xFFFFFFFF);
+
+  /// Where the highlight of [lightFill] sits, as a share of the width and of
+  /// the height from the top left corner (`32% 26%`).
+  static const Offset lightHighlightAt = Offset(0.32, 0.26);
+
+  /// Where the colour of the light takes over from the highlight, as a share
+  /// of the radius of [lightFill].
+  static const double lightCore = 0.52;
+
+  /// `elevation.light-fill`: the radial highlight of the Light material,
+  /// white at [lightHighlightAt] and [color] from [lightCore] to the farthest
+  /// corner, as CSS `radial-gradient(circle at 32% 26%, ...)` draws it on a
+  /// square. On a box that is not square the radius follows its shortest side.
+  static RadialGradient lightFill(Color color) {
+    final dx = 1 - lightHighlightAt.dx;
+    final dy = 1 - lightHighlightAt.dy;
+    return RadialGradient(
+      center: Alignment(
+        lightHighlightAt.dx * 2 - 1,
+        lightHighlightAt.dy * 2 - 1,
+      ),
+      radius: math.sqrt(dx * dx + dy * dy),
+      colors: [lightHighlight, color, color],
+      stops: const [0, lightCore, 1],
+    );
+  }
+
   /// Every shadow token with a fixed colour by its JSON name, the inset
-  /// layers under `<name>.inset`, checked by the parity test. `light` takes
-  /// its colour and is checked through [light].
+  /// layers under `<name>.inset`, checked by the parity test. `light` and
+  /// `light-fill` take their colour and are checked through [light] and
+  /// [lightFill].
   static const Map<String, List<BoxShadow>> values = {
     'sheet': sheet,
     'clay': clay,

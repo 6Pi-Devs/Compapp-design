@@ -52,7 +52,7 @@ lib/
     tokens/               AppColors, AppSpacing, AppRadius, AppShadows, AppMotion (with AppSpring, ReducedMotion), AppSizes, AppStateLayers, AppOpacity, AppProgress, AppDecor, AppTypography (AppPalette is internal)
     theme/                CompappTheme.light / dark
     models/               view models and shared enums (MemberView, RoomView, AppIcons)
-    foundation/           internal building blocks shared by components, not components (EqualPair, HeaderBody, DashedBorder, DashedOutlinePainter, AccessibilityPreferences, SpringMotion)
+    foundation/           internal building blocks shared by components, not components (EqualPair, HeaderBody, DashedBorder, DashedOutlinePainter, AccessibilityPreferences, SpringMotion, ClayDecoration, LightDecoration)
     accessibility/        AppAccessibilityScope: public, the app feeds the accessibility settings Flutter does not report
     atoms/                single-purpose controls (AppButton, AppPebble, AppChip)
     molecules/            atoms composed into a unit (MemberRow, RoomTile)
@@ -91,6 +91,8 @@ Imports under `lib/` are `package:compapp_design/...`. Tests may import `test/he
 `lib/src/foundation/` holds the building blocks that more than one component needs and that are not components themselves: a render object (`RenderEqualPair`, with its widget `EqualPair`; `RenderHeaderBody`, with `HeaderBody`, a header over a body that scrolls together when the header is too tall), a border (`DashedBorder`), a painter (`DashedOutlinePainter`). It exists so a layout or a drawing is written once instead of copied into each component that needs it. Atoms, molecules, organisms and templates may import it, and it imports only tokens, models, its own files and what every level may import (Flutter, the Dart SDK), never a component.
 
 It is internal: the barrel does not export it, so an app cannot reach it, and it is not in `components.json` (it has no widget to catalog, no story and no golden of its own). `test/manifest_test.dart` skips it on purpose and fails if `components.json` lists a file in it or any `export` under `lib/` points into it. What it draws is covered by the tests of the components that use it and by its own tests in `test/foundation/`. A piece moves here when a second component needs the same code, not before, and the pieces of one family move together: `DashedOutlinePainter` has one user (`AppEmptyState`), but it draws through the same `paintDashedOutline` as `DashedBorder`, which three components use.
+
+The materials are the one kind of piece that starts here: Clay (`ClayDecoration`) and Light (`LightDecoration`) are painted by many components at every level (a field and a code cell are atoms, a row a molecule, a dialog and the Glass fallback above), and an atom may not import another atom, so each is written once here. Screens compose them too (the Account details group), so each also has a public atom that wraps it, `AppClay` and `AppLight`, with its story, goldens and manifest entry. A component paints a material through its decoration, never by copying its values.
 
 ### Accessibility settings
 
@@ -287,9 +289,10 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `radius.orb`, `radius.pebble` | `AppRadius.orb(size)` (a circle: glyph tiles, member orbs), `AppRadius.pebble(size)`. A focus ring around a text, which has no shape, is rounded by its own width (`size.border-emphasis`) |
 | `elevation.sheet` | `AppShadows.sheet` |
 | `elevation.flat` | `AppSizes.hairline` (1px `colorScheme.outlineVariant` border): the hairline of Clay |
-| `elevation.clay` | `AppShadows.clay` (`0 10 28`, iris-deep at 10%) |
+| `elevation.clay` | `AppShadows.clay` (`0 10 28`, iris-deep at 10%). `AppClay` and `ClayDecoration` paint Clay with it, the `flat` hairline and clay; sunken Clay is clay-sunken with neither, and with high contrast both take an ink-muted (`outline`) hairline |
 | `elevation.glass`, `glass-border` | `AppShadows.glass` (`0 14 34`, iris-deep at 16%), `glassInset` (inner top highlight, white at 95%, and inner bottom edge, ink at 6%), `glassBorder` (1 px, white at 92%) |
 | `elevation.light` | `AppShadows.light(color)`: glow `0 10 30` of a member light at 55% under a 2 px white ring at 90% |
+| `elevation.light-fill` | `AppShadows.lightFill(color)`: radial gradient of the Light material, white (`lightHighlight`) at `lightHighlightAt` (32% / 26%) to the colour of the light from `lightCore` (52%) to the farthest corner. `AppLight` and `LightDecoration` paint it with `elevation.light` |
 | `elevation.nav-active` | `AppShadows.navActive` (`0 8 20`, iris at 45%), `navActiveInset` (inner top highlight, white at 35%): the active nav pill and an iris action |
 | `motion.*` | `AppMotion.<name>` (a `Duration`), `<name>Curve` and `<name>Reduced` (a `ReducedMotion`: a fade of its duration, or `none`, where a transition jumps to its end and a loop stays at rest), one per row of the motion spec. `AppMotion.values`, `curves` and `reduced` hold them by JSON name. Most reduce to `AppMotion.reducedFade` (150 ms) |
 | `motion.presence`, `presence-orb`, `in-use` | `AppMotion.presence` (the light pool of the presence switch), `presenceOrb`, `inUse` (the breathing "in use" loop) |
