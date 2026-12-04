@@ -139,9 +139,13 @@ abstract final class AppSizes {
   /// Least height of a list row (`size.row`). It grows with its text.
   static const double row = 64;
 
-  /// Least height of a list row with a bar under its texts, such as a task
-  /// row (`size.row-tall`). It grows with its text.
+  /// Least height of a row of room tiles, on the floorplan and in the room
+  /// draw (`size.row-tall`). It grows with its text.
   static const double rowTall = 72;
+
+  /// Side of the round glyph tile of a Clay row: the task tile with its
+  /// freshness ring, the kind tile of an event (`size.row-tile`).
+  static const double rowTile = 48;
 
   /// Side of the glyph tile or the breathing ring of an item beacon
   /// (`size.beacon`).
@@ -269,6 +273,7 @@ abstract final class AppSizes {
     'size.freshness-bar': freshnessBar,
     'size.row': row,
     'size.row-tall': rowTall,
+    'size.row-tile': rowTile,
     'size.beacon': beacon,
     'size.beacon-lg': beaconLg,
     'size.beacon-lg-glyph': beaconLgGlyph,

@@ -531,6 +531,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
   ],
   'TaskRow': [
     KnobCase(
+      'icon',
+      'oven',
+      (t) => expect(_widget<TaskRow>(t).task.icon, AppIcons.oven),
+    ),
+    KnobCase(
       'title',
       'Zed',
       (t) => expect(_widget<TaskRow>(t).task.title, 'Zed'),
