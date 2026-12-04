@@ -215,6 +215,7 @@ void main() {
         'glass',
         'glass-border',
         'light',
+        'light-fill',
         'nav-active',
       });
     });
@@ -243,7 +244,7 @@ void main() {
       final json = <String, List<(Json, num, Object?)>>{};
       for (final name in names(
         elevation,
-      ).difference({'flat', 'glass-border', 'light'})) {
+      ).difference({'flat', 'glass-border', 'light', 'light-fill'})) {
         final layers = layersOf(name);
         json[name] = [
           for (final layer in layers)
@@ -293,6 +294,43 @@ void main() {
         expect(shadows.first.color.withValues(alpha: 1), color);
       }
       expect(AppShadows.lightGlowOpacity, layers.first.$2);
+    });
+
+    test('light-fill matches AppShadows.lightFill for every member light', () {
+      final stops = valueOf(elevation, 'light-fill')! as List;
+      final extensions = extensionsOf(elevation, 'light-fill');
+      final center = extensions['center']! as Json;
+      final lights = section('light');
+
+      expect(extensions['shape'], 'circle');
+      expect(extensions['size'], 'farthest-corner');
+      expect(
+        AppShadows.lightHighlightAt,
+        Offset(
+          (center['x']! as num).toDouble(),
+          (center['y']! as num).toDouble(),
+        ),
+      );
+      for (final name in names(lights)) {
+        final color = _hex(valueOf(lights, name)! as String);
+        final fill = AppShadows.lightFill(color);
+
+        expect(fill.colors, hasLength(stops.length), reason: name);
+        expect(fill.stops, [
+          for (final stop in stops) ((stop as Json)['position']! as num),
+        ], reason: name);
+        for (final (i, stop) in stops.indexed) {
+          final hex = (stop as Json)['color']! as String;
+          expect(
+            fill.colors[i],
+            hex == '{light.*}' ? color : _hex(hex),
+            reason: 'light-fill.$name[$i]',
+          );
+        }
+        expect(fill.center, const Alignment(-0.36, -0.48), reason: name);
+        expect(fill.radius, closeTo(1.005, 0.001), reason: 'farthest corner');
+      }
+      expect(AppShadows.lightCore, (stops[1] as Json)['position']);
     });
   });
 

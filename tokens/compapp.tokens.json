@@ -117,6 +117,16 @@
       "$extensions": { "opacity": [0.55, 0.9], "colorToken": ["light.*", null] },
       "$description": "glow of a member light or a running thing, in the colour of that light, under a white ring; glow replaces the neutral drop shadow. Layers bottom to top"
     },
+    "light-fill": {
+      "$type": "gradient",
+      "$value": [
+        { "color": "#FFFFFF", "position": 0 },
+        { "color": "{light.*}", "position": 0.52 },
+        { "color": "{light.*}", "position": 1 }
+      ],
+      "$extensions": { "shape": "circle", "size": "farthest-corner", "center": { "x": 0.32, "y": 0.26 } },
+      "$description": "radial highlight of the Light material: white at a point up and left of the centre, the colour of the light from 52% to the farthest corner. The same in both themes"
+    },
     "nav-active": {
       "$type": "shadow",
       "$value": [

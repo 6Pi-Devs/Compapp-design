@@ -20,6 +20,23 @@ T _widget<T extends Widget>(WidgetTester tester) =>
 
 const _green = Color(0xFF00FF00);
 
+ColorScheme _scheme(WidgetTester tester, Type type) =>
+    Theme.of(tester.element(find.byType(type))).colorScheme;
+
+/// The colour of the hairline of the clay, null when it has none.
+Color? _clayEdge(WidgetTester tester) {
+  final box = tester.widget<DecoratedBox>(
+    find
+        .descendant(
+          of: find.byType(AppClay),
+          matching: find.byType(DecoratedBox),
+        )
+        .first,
+  );
+  final border = (box.decoration as BoxDecoration).border as Border?;
+  return border?.top.color;
+}
+
 /// Every knob of every playground, keyed by component class. The playground
 /// test fails when a playground registers a knob that has no row here, when a
 /// row has no knob, and when a knob is not connected to its component: each
@@ -751,6 +768,40 @@ final playgroundKnobCases = <String, List<KnobCase>>{
         ),
         findsNothing,
       ),
+    ),
+  ],
+  'AppClay': [
+    KnobCase(
+      'shape',
+      'sheet',
+      (t) => expect(_widget<AppClay>(t).shape, AppClayShape.sheet),
+    ),
+    KnobCase(
+      'sunken',
+      'true',
+      (t) => expect(_widget<AppClay>(t).sunken, isTrue),
+    ),
+    KnobCase(
+      'high contrast look',
+      'true',
+      (t) => expect(_clayEdge(t), _scheme(t, AppClay).outline),
+    ),
+  ],
+  'AppLight': [
+    KnobCase(
+      'light',
+      'teal',
+      (t) => expect(_widget<AppLight>(t).color, AppColors.light.lights[3]),
+    ),
+    KnobCase(
+      'shape',
+      'tile',
+      (t) => expect(_widget<AppLight>(t).shape, AppLightShape.tile),
+    ),
+    KnobCase(
+      'child',
+      'true',
+      (t) => expect(_widget<AppLight>(t).child, isNotNull),
     ),
   ],
   'AppTopBar': [
