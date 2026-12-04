@@ -485,6 +485,64 @@
       ]
     },
     {
+      "id": "app-glass",
+      "level": "atom",
+      "class": "AppGlass",
+      "playground": "Atoms/AppGlass/playground",
+      "path": "atoms/app_glass.dart",
+      "props": [
+        { "name": "child", "type": "Widget", "required": true },
+        { "name": "shape", "type": "AppGlassShape", "required": false, "default": "tile (radius 32, a callout); pill is the nav bar and the presence switch, sheet is 36" }
+      ],
+      "variants": ["pill", "tile", "sheet"],
+      "states": ["glass", "reduce-transparency", "high-contrast"],
+      "semantics": "Adds no semantics; the child keeps its own. Ink and ink-muted text keep 4.5:1 on Glass over every Air light, light and dark, and on the Clay fallback",
+      "key": "none",
+      "stories": [
+        "Atoms/AppGlass/pill-glass",
+        "Atoms/AppGlass/pill-reduce-transparency",
+        "Atoms/AppGlass/pill-high-contrast",
+        "Atoms/AppGlass/tile-glass",
+        "Atoms/AppGlass/tile-reduce-transparency",
+        "Atoms/AppGlass/tile-high-contrast",
+        "Atoms/AppGlass/sheet-glass",
+        "Atoms/AppGlass/sheet-reduce-transparency",
+        "Atoms/AppGlass/sheet-high-contrast"
+      ],
+      "notes": [
+        "The Glass material of Compapp-design#55, tier 1: ClipRRect and BackdropFilter with ImageFilter.compose of a blur of sigma 22 (material.glass-blur) and the CSS saturate(1.7) colour matrix (material.glass-saturation), a tint of AppColors.glass (white at 52%, 10% at night), the inner highlights of AppShadows.glassInset and the 1 px edge of AppShadows.glassBorder. The lens shader of tier 2 is Compapp-design#80.",
+        "The shadow (AppShadows.glass, 0 14 34, iris-deep at 16%) is painted outside the shape only, as a CSS box-shadow: under the 52% tint it would show through and be blurred into the glass.",
+        "The edge is solid white at 92%, as on the system page and in elevation.glass-border; the issue's gradient border is the inner highlights, light at the top and ink at the bottom.",
+        "Components that float (nav bar, callouts, presence switch, sheets) paint the same internal GlassSurface of foundation/, the only widget that builds a BackdropFilter, so Glass is written once. They move onto it in Compapp-design#61 and #66.",
+        "Reduce transparency or high contrast, read through AccessibilityPreferences: Glass becomes Clay (ClayDecoration: opaque clay, a hairline, the clay shadow, no blur). Flutter does not report iOS Reduce Transparency: the app passes it to AppAccessibilityScope.",
+        "Budget: at most three per screen, under one AppGlassGroup, none inside a scrolling list. The stories show one surface over the four Air lights, so the blur shows at each edge between two lights."
+      ]
+    },
+    {
+      "id": "app-glass-group",
+      "level": "atom",
+      "class": "AppGlassGroup",
+      "playground": "Atoms/AppGlassGroup/playground",
+      "path": "atoms/app_glass_group.dart",
+      "props": [
+        { "name": "child", "type": "Widget", "required": true }
+      ],
+      "variants": ["screen"],
+      "states": ["glass", "reduce-transparency"],
+      "semantics": "Draws nothing and adds no semantics; the child keeps its own",
+      "key": "none",
+      "stories": [
+        "Atoms/AppGlassGroup/screen-glass",
+        "Atoms/AppGlassGroup/screen-reduce-transparency"
+      ],
+      "notes": [
+        "Placed once per screen above its glass surfaces. It is a BackdropGroup: every glass surface below it filters the same BackdropKey, so Impeller reads the backdrop once and, since the filters are equal, blurs it once for all of them. Skia ignores the key and filters each surface on its own.",
+        "Debug builds fail with a FlutterError when a fourth glass surface mounts in one group. The rule 'none inside a scrolling list' is documented, not checked, since a group may sit inside a scroll view itself.",
+        "The surfaces of one group must not overlap: Impeller blurs the shared backdrop once, so where two overlap only one filter shows.",
+        "The stories show the three surfaces a screen may have (nav bar, callout, presence switch) over the four Air lights, and the same screen with reduce transparency, where all three are Clay."
+      ]
+    },
+    {
       "id": "member-row",
       "level": "molecule",
       "class": "MemberRow",

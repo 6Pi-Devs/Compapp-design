@@ -1,0 +1,136 @@
+import 'package:compapp_design/compapp_design.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/host.dart';
+
+/// A pill of glass in a fixed box, so the error widget of a failing surface
+/// fits the column.
+Widget _glass(int index) => SizedBox(
+  height: 40,
+  child: AppGlass(
+    key: ValueKey('glass.$index'),
+    shape: AppGlassShape.pill,
+    child: Text('Glass $index'),
+  ),
+);
+
+Future<void> _pump(WidgetTester tester, List<Widget> children) =>
+    tester.pumpWidget(host(Column(children: children)));
+
+List<BackdropKey?> _backdropKeys(WidgetTester tester) => [
+  for (final element in find.byType(BackdropFilter).evaluate())
+    (element.renderObject! as RenderBackdropFilter).backdropKey,
+];
+
+void main() {
+  testWidgets('its surfaces share one backdrop', (tester) async {
+    await _pump(tester, [
+      AppGlassGroup(
+        child: Column(children: [for (var i = 0; i < 3; i++) _glass(i)]),
+      ),
+    ]);
+
+    final keys = _backdropKeys(tester);
+    expect(keys, hasLength(3));
+    expect(keys.first, isNotNull);
+    expect(keys.toSet(), hasLength(1));
+  });
+
+  testWidgets('keeps its backdrop when it rebuilds', (tester) async {
+    Widget screen() => AppGlassGroup(child: _glass(0));
+    await _pump(tester, [screen()]);
+    final before = _backdropKeys(tester).single;
+
+    await _pump(tester, [screen()]);
+
+    expect(_backdropKeys(tester).single, same(before));
+  });
+
+  testWidgets('two groups read two backdrops', (tester) async {
+    await _pump(tester, [
+      AppGlassGroup(child: _glass(0)),
+      AppGlassGroup(child: _glass(1)),
+    ]);
+
+    final keys = _backdropKeys(tester);
+    expect(keys.toSet(), hasLength(2));
+  });
+
+  testWidgets('fails in debug builds on a fourth surface', (tester) async {
+    await _pump(tester, [
+      AppGlassGroup(
+        child: Column(children: [for (var i = 0; i < 4; i++) _glass(i)]),
+      ),
+    ]);
+
+    final error = tester.takeException();
+    expect(error, isA<FlutterError>());
+    expect(
+      (error as FlutterError).message,
+      contains('More than 3 glass surfaces are mounted in one AppGlassGroup'),
+    );
+  });
+
+  testWidgets('counts the Clay fallback too', (tester) async {
+    await tester.pumpWidget(
+      AppAccessibilityScope(
+        reduceTransparency: true,
+        child: host(
+          AppGlassGroup(
+            child: Column(children: [for (var i = 0; i < 4; i++) _glass(i)]),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isA<FlutterError>());
+  });
+
+  testWidgets('frees the place of a surface that leaves', (tester) async {
+    await _pump(tester, [
+      AppGlassGroup(
+        child: Column(children: [for (var i = 0; i < 3; i++) _glass(i)]),
+      ),
+    ]);
+    await _pump(tester, [
+      AppGlassGroup(
+        child: Column(children: [for (var i = 0; i < 2; i++) _glass(i)]),
+      ),
+    ]);
+    await _pump(tester, [
+      AppGlassGroup(child: Column(children: [_glass(0), _glass(1), _glass(5)])),
+    ]);
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('three surfaces in each of two groups are fine', (tester) async {
+    await _pump(tester, [
+      for (var group = 0; group < 2; group++)
+        AppGlassGroup(
+          child: Column(
+            children: [for (var i = 0; i < 3; i++) _glass(group * 3 + i)],
+          ),
+        ),
+    ]);
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('draws nothing and adds no semantics', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(tester, [const AppGlassGroup(child: Text('Kitchen'))]);
+
+    expect(semanticsLabels(tester), ['Kitchen']);
+    expect(
+      find.descendant(
+        of: find.byType(AppGlassGroup),
+        matching: find.byType(CustomPaint),
+      ),
+      findsNothing,
+    );
+    handle.dispose();
+  });
+}

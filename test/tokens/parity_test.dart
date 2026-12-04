@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:compapp_design/src/tokens/app_colors.dart';
 import 'package:compapp_design/src/tokens/app_decor.dart';
+import 'package:compapp_design/src/tokens/app_materials.dart';
 import 'package:compapp_design/src/tokens/app_motion.dart';
 import 'package:compapp_design/src/tokens/app_opacity.dart';
 import 'package:compapp_design/src/tokens/app_palette.dart';
@@ -51,6 +52,7 @@ void main() {
       'progress',
       'decor',
       'opacity',
+      'material',
     ]);
   });
 
@@ -507,6 +509,20 @@ void main() {
         reason: 'decor.$name',
       );
     }
+  });
+
+  test('material matches AppMaterials', () {
+    final material = section('material');
+
+    expect(AppMaterials.values.keys.toSet(), names(material));
+    expect(
+      AppMaterials.values['glass-blur'],
+      _px(valueOf(material, 'glass-blur')),
+    );
+    expect(
+      AppMaterials.values['glass-saturation'],
+      valueOf(material, 'glass-saturation'),
+    );
   });
 
   test('opacity matches AppOpacity', () {
