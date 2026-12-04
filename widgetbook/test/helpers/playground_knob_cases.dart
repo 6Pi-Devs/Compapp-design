@@ -838,6 +838,31 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(find.byType(BackdropFilter), findsNothing),
     ),
   ],
+  'AppLiquidFill': [
+    KnobCase(
+      'level',
+      '0.25',
+      (t) => expect(_widget<AppLiquidFill>(t).level, 0.25),
+    ),
+    KnobCase(
+      'color',
+      'others',
+      (t) => expect(
+        _widget<AppLiquidFill>(t).color,
+        _scheme(t, AppLiquidFill).primaryContainer,
+      ),
+    ),
+    KnobCase(
+      'running',
+      'false',
+      (t) => expect(_widget<AppLiquidFill>(t).running, isFalse),
+    ),
+    KnobCase(
+      'staggerIndex',
+      '1',
+      (t) => expect(_widget<AppLiquidFill>(t).staggerIndex, 1),
+    ),
+  ],
   'AppTopBar': [
     KnobCase(
       'form',
