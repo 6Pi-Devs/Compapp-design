@@ -180,6 +180,7 @@ void main() {
       ('MemberRow', {'semanticLabel': ''}),
       ('EventRibbon', {'semanticLabel': '', 'kind': 'other'}),
       ('TaskRow', {'logAgainSemanticLabel': '', 'ageDays': '-5'}),
+      ('RoomChip', {'semanticLabel': ''}),
       (
         'RoomTile',
         {

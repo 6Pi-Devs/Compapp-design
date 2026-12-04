@@ -730,6 +730,38 @@
       ]
     },
     {
+      "id": "room-chip",
+      "level": "molecule",
+      "class": "RoomChip",
+      "playground": "Molecules/RoomChip/playground",
+      "path": "molecules/room_chip.dart",
+      "props": [
+        { "name": "room", "type": "RoomView", "required": true, "default": "id and the name to show" },
+        { "name": "freeLabel", "type": "String", "required": true, "default": "the word shown beside a mint dot when nobody is in the room (\"free\")" },
+        { "name": "semanticLabel", "type": "String", "required": true, "default": "the whole state, spoken (\"Kitchen, free. Tap to use it.\", \"Bathroom, in use by Marta, 12 min\")" },
+        { "name": "onTap", "type": "VoidCallback?", "required": true, "default": "null disables the chip" },
+        { "name": "occupant", "type": "MemberView?", "required": false, "default": "null: free; a member is drawn as a 28 orb after the name" },
+        { "name": "icon", "type": "AppIcons?", "required": false, "default": "null: no glyph before the name" },
+        { "name": "selected", "type": "bool", "required": false, "default": "false; the room selected in the house, an iris chip with the iris glow" }
+      ],
+      "variants": ["occupied", "free"],
+      "states": ["default", "selected"],
+      "semantics": "One focusable button named by semanticLabel, which says the whole state and replaces the visible name, the free word and the orb; selected is exposed as selected. Activated by tap, Enter and Space. Free is a word beside the mint dot, never colour alone",
+      "key": "room.chip.<roomId>",
+      "notes": [
+        "Glasshouse (Compapp-design#60), the room chips under the house of the Dashboard artboard: a pill at least 48 tall (target.min), Clay at rest and iris with white content and AppShadows.navActive when selected, with the press of every control (PressFeedback). It is the accessible twin of a room of the house, composed by the Glasshouse organism of Compapp-design#74, which keeps selection in sync.",
+        "The issue names RoomTile for the chip. RoomTile stays the plan tile of FloorplanMap and RoomDrawBoard (beacons, the draw form), which the Glasshouse organisms replace (Compapp-design#71 to #75, #62), so the chip is its own molecule with chip props rather than a fifth form of the tile.",
+        "Board gap: the artboard chips share the row in equal thirds and show the name alone; the chip takes its content width (the organism of #74 gives the widths) and shows the occupant orb or the free word, as the issue asks.",
+        "The chip grows with large text: its name wraps in the width it is given, the orb and the dot keep their place."
+      ],
+      "stories": [
+        "Molecules/RoomChip/occupied-default",
+        "Molecules/RoomChip/occupied-selected",
+        "Molecules/RoomChip/free-default",
+        "Molecules/RoomChip/free-selected"
+      ]
+    },
+    {
       "id": "task-row",
       "level": "molecule",
       "class": "TaskRow",

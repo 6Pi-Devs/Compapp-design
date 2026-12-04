@@ -80,6 +80,7 @@ export 'src/molecules/item_beacon.dart';
 export 'src/molecules/knock_button.dart';
 export 'src/molecules/member_row.dart';
 export 'src/molecules/presence_switch.dart';
+export 'src/molecules/room_chip.dart';
 export 'src/molecules/room_tile.dart';
 export 'src/molecules/sheet_header.dart';
 export 'src/molecules/task_row.dart';
