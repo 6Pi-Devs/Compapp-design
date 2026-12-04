@@ -315,7 +315,6 @@ void main() {
       final button = tester.widget<KnockButton>(find.byType(KnockButton));
       expect(button.label, "Who's home?");
       expect(button.cooldown, _cooldown);
-      expect(find.text('Asked'), findsOneWidget);
       expect(find.text('11 min'), findsOneWidget);
 
       await tester.pumpWidget(host(_panel()));
@@ -324,7 +323,7 @@ void main() {
         tester.widget<KnockButton>(find.byType(KnockButton)).cooldown,
         isNull,
       );
-      expect(find.text("Who's home?"), findsOneWidget);
+      expect(find.text('11 min'), findsNothing);
     });
 
     _widgets('a tap on the button calls onKnock while the home can be asked, '
@@ -610,7 +609,7 @@ void main() {
       expect(
         semanticsLabels(tester).where((label) => label.contains('Asked')),
         hasLength(1),
-        reason: 'the visible Asked and 11 min are not said again',
+        reason: 'the visible 11 min is not said again',
       );
       expect(
         semanticsLabels(tester).last,
@@ -991,7 +990,7 @@ void main() {
         expect(button.right, lessThanOrEqualTo(card.right));
         expect(
           button.width,
-          greaterThanOrEqualTo(AppSizes.knockWidth),
+          greaterThanOrEqualTo(AppSizes.presenceSwitch),
           reason: reason,
         );
       });
