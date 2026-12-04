@@ -529,6 +529,43 @@ final playgroundKnobCases = <String, List<KnobCase>>{
     ),
     KnobCase('draw', 'true', (t) => expect(_widget<RoomTile>(t).draw, isTrue)),
   ],
+  'RoomChip': [
+    KnobCase(
+      'name',
+      'Zed',
+      (t) => expect(_widget<RoomChip>(t).room.name, 'Zed'),
+    ),
+    KnobCase(
+      'icon',
+      'washer',
+      (t) => expect(_widget<RoomChip>(t).icon, AppIcons.washer),
+    ),
+    KnobCase(
+      'occupant',
+      'true',
+      (t) => expect(_widget<RoomChip>(t).occupant?.id, 'marta'),
+    ),
+    KnobCase(
+      'freeLabel',
+      'Zed',
+      (t) => expect(_widget<RoomChip>(t).freeLabel, 'Zed'),
+    ),
+    KnobCase(
+      'selected',
+      'true',
+      (t) => expect(_widget<RoomChip>(t).selected, isTrue),
+    ),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<RoomChip>(t).onTap, isNull),
+    ),
+    KnobCase(
+      'semanticLabel',
+      'Zed',
+      (t) => expect(_widget<RoomChip>(t).semanticLabel, 'Zed'),
+    ),
+  ],
   'TaskRow': [
     KnobCase(
       'icon',
@@ -557,6 +594,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
     ),
   ],
   'EventRibbon': [
+    KnobCase(
+      'caption',
+      'Zed',
+      (t) => expect(_widget<EventRibbon>(t).caption, 'Zed'),
+    ),
     KnobCase(
       'kind',
       'absence',

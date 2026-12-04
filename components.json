@@ -783,6 +783,38 @@
       ]
     },
     {
+      "id": "room-chip",
+      "level": "molecule",
+      "class": "RoomChip",
+      "playground": "Molecules/RoomChip/playground",
+      "path": "molecules/room_chip.dart",
+      "props": [
+        { "name": "room", "type": "RoomView", "required": true, "default": "id and the name to show" },
+        { "name": "freeLabel", "type": "String", "required": true, "default": "the word shown beside a mint dot when nobody is in the room (\"free\")" },
+        { "name": "semanticLabel", "type": "String", "required": true, "default": "the whole state, spoken (\"Kitchen, free. Tap to use it.\", \"Bathroom, in use by Marta, 12 min\")" },
+        { "name": "onTap", "type": "VoidCallback?", "required": true, "default": "null disables the chip" },
+        { "name": "occupant", "type": "MemberView?", "required": false, "default": "null: free; a member is drawn as a 28 orb after the name" },
+        { "name": "icon", "type": "AppIcons?", "required": false, "default": "null: no glyph before the name" },
+        { "name": "selected", "type": "bool", "required": false, "default": "false; the room selected in the house, an iris chip with the iris glow" }
+      ],
+      "variants": ["occupied", "free"],
+      "states": ["default", "selected"],
+      "semantics": "One focusable button named by semanticLabel, which says the whole state and replaces the visible name, the free word and the orb; selected is exposed as selected. Activated by tap, Enter and Space. Free is a word beside the mint dot, never colour alone",
+      "key": "room.chip.<roomId>",
+      "notes": [
+        "Glasshouse (Compapp-design#60), the room chips under the house of the Dashboard artboard: a pill at least 48 tall (target.min), Clay at rest and iris with white content and AppShadows.navActive when selected, with the press of every control (PressFeedback). It is the accessible twin of a room of the house, composed by the Glasshouse organism of Compapp-design#74, which keeps selection in sync.",
+        "The issue names RoomTile for the chip. RoomTile stays the plan tile of FloorplanMap and RoomDrawBoard (beacons, the draw form), which the Glasshouse organisms replace (Compapp-design#71 to #75, #62), so the chip is its own molecule with chip props rather than a fifth form of the tile.",
+        "Board gap: the artboard chips share the row in equal thirds and show the name alone; the chip takes its content width (the organism of #74 gives the widths) and shows the occupant orb or the free word, as the issue asks.",
+        "The chip grows with large text: its name wraps in the width it is given, the orb and the dot keep their place."
+      ],
+      "stories": [
+        "Molecules/RoomChip/occupied-default",
+        "Molecules/RoomChip/occupied-selected",
+        "Molecules/RoomChip/free-default",
+        "Molecules/RoomChip/free-selected"
+      ]
+    },
+    {
       "id": "task-row",
       "level": "molecule",
       "class": "TaskRow",
@@ -821,33 +853,43 @@
         { "name": "semanticLabel", "type": "String", "required": true, "default": "spoken description with the dates the ribbon only draws by width" },
         { "name": "continuesBefore", "type": "bool", "required": false, "default": "false; flat start edge, mirrored in right-to-left" },
         { "name": "continuesAfter", "type": "bool", "required": false, "default": "false; flat end edge, mirrored in right-to-left" },
-        { "name": "compact", "type": "bool", "required": false, "default": "false; the glyph alone, for a cell too narrow for a title (about 44 wide). The title is one line with an ellipsis otherwise" }
+        { "name": "compact", "type": "bool", "required": false, "default": "false; the glyph alone, for a cell too narrow for a title (about 44 wide). The title is one line with an ellipsis otherwise" },
+        { "name": "caption", "type": "String?", "required": false, "default": "null draws the ribbon; a date line (\"Overnight guest · Sat 12 – Sun 13 Dec\") draws the event tile of a list. Never with compact" }
       ],
       "variants": ["visit", "overnight", "absence", "other"],
-      "states": ["single", "continues-before", "continues-after", "continues-both", "compact"],
+      "states": ["single", "continues-before", "continues-after", "continues-both", "compact", "tile"],
       "semantics": "One container node named by semanticLabel (\"Absence, Luis, until Fri 6 Nov\"), not interactive; the glyph and the visible title add nothing of their own, and the compact form says the same with no title. The kind is told by its glyph and title, never by color alone, and a flat edge is only a shape, so the label says that the event goes on",
       "key": "event.<eventId>",
+      "notes": [
+        "Glasshouse (Compapp-design#60): with a caption the ribbon is the event tile of the list under the Calendar artboard: the glyph (22, size.glyph-nav) on its kind's fill in a 48 circle (size.row-tile), the title (font.label) over the caption (font.caption, ink-muted), on a Clay row (radius.row) alone in a list and flat inside a Clay group (AppClay). At least 72 tall alone, 64 in a group; the title and the caption wrap.",
+        "Board gap: the artboard paints an absence in the soft member light of the person away, an overnight stay in peach and other in clay-sunken, and adds the member's orb at the end. The tile keeps the fills of the ribbon kinds (CalendarEventView has no member), so the list matches the strip and the legend; the member light of an absence comes with the ribbons of Compapp-design#68.",
+        "The ribbon form over the days (CalendarStrip, CalendarMonth) keeps its look: it is re-drawn by Compapp-design#62 and #68."
+      ],
       "stories": [
         "Molecules/EventRibbon/visit-single",
         "Molecules/EventRibbon/visit-continues-before",
         "Molecules/EventRibbon/visit-continues-after",
         "Molecules/EventRibbon/visit-continues-both",
         "Molecules/EventRibbon/visit-compact",
+        "Molecules/EventRibbon/visit-tile",
         "Molecules/EventRibbon/overnight-single",
         "Molecules/EventRibbon/overnight-continues-before",
         "Molecules/EventRibbon/overnight-continues-after",
         "Molecules/EventRibbon/overnight-continues-both",
         "Molecules/EventRibbon/overnight-compact",
+        "Molecules/EventRibbon/overnight-tile",
         "Molecules/EventRibbon/absence-single",
         "Molecules/EventRibbon/absence-continues-before",
         "Molecules/EventRibbon/absence-continues-after",
         "Molecules/EventRibbon/absence-continues-both",
         "Molecules/EventRibbon/absence-compact",
+        "Molecules/EventRibbon/absence-tile",
         "Molecules/EventRibbon/other-single",
         "Molecules/EventRibbon/other-continues-before",
         "Molecules/EventRibbon/other-continues-after",
         "Molecules/EventRibbon/other-continues-both",
-        "Molecules/EventRibbon/other-compact"
+        "Molecules/EventRibbon/other-compact",
+        "Molecules/EventRibbon/other-tile"
       ]
     },
     {
