@@ -1,6 +1,6 @@
+import 'package:compapp_design/src/foundation/glyph_path.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:path_parsing/path_parsing.dart';
 
 /// A stroke glyph of the [AppIcons] set.
 ///
@@ -56,14 +56,6 @@ class _GlyphPainter extends CustomPainter {
   final AppIcons icon;
   final Color color;
 
-  static final Map<AppIcons, Path> _paths = {};
-
-  static Path _pathOf(AppIcons icon) => _paths.putIfAbsent(icon, () {
-    final builder = _PathBuilder();
-    writeSvgPathDataToPath(icon.pathData, builder);
-    return builder.path;
-  });
-
   @override
   void paint(Canvas canvas, Size size) {
     final side = size.shortestSide;
@@ -77,33 +69,10 @@ class _GlyphPainter extends CustomPainter {
     canvas
       ..translate((size.width - side) / 2, (size.height - side) / 2)
       ..scale(scale)
-      ..drawPath(_pathOf(icon), paint);
+      ..drawPath(GlyphPath.of(icon), paint);
   }
 
   @override
   bool shouldRepaint(_GlyphPainter oldDelegate) =>
       oldDelegate.icon != icon || oldDelegate.color != color;
-}
-
-class _PathBuilder implements PathProxy {
-  final Path path = Path();
-
-  @override
-  void moveTo(double x, double y) => path.moveTo(x, y);
-
-  @override
-  void lineTo(double x, double y) => path.lineTo(x, y);
-
-  @override
-  void cubicTo(
-    double x1,
-    double y1,
-    double x2,
-    double y2,
-    double x3,
-    double y3,
-  ) => path.cubicTo(x1, y1, x2, y2, x3, y3);
-
-  @override
-  void close() => path.close();
 }

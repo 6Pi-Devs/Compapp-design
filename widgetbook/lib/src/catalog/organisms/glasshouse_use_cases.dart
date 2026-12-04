@@ -9,65 +9,178 @@ import 'package:widgetbook/widgetbook.dart';
 /// the thirty rooms the API allows.
 const _maxPerKind = 6;
 
+/// The most people and running items the playground puts in the house.
+const _maxPeople = 8;
+const _maxRunning = 4;
+
 const GlasshouseRoomKind _bedroom = GlasshouseRoomKind.bedroom;
 const GlasshouseRoomKind _bathroom = GlasshouseRoomKind.bathroom;
 const GlasshouseRoomKind _kitchen = GlasshouseRoomKind.kitchen;
 const GlasshouseRoomKind _livingRoom = GlasshouseRoomKind.livingRoom;
 const GlasshouseRoomKind _other = GlasshouseRoomKind.other;
 
-/// The homes of the static layer: one room, four, the home of the Dashboard
+/// The flatmates of the stories, in join order. The fifth light wraps to the
+/// first, so five people show every member light.
+const List<(String, String)> _people = [
+  ('ana', 'Ana'),
+  ('carlos', 'Carlos'),
+  ('marta', 'Marta'),
+  ('luis', 'Luis'),
+  ('sofia', 'Sofía'),
+  ('teo', 'Teo'),
+  ('vera', 'Vera'),
+  ('zoe', 'Zoe'),
+];
+
+/// The things that run in the stories, in the order they start.
+const List<(String, AppIcons)> _things = [
+  ('washer', AppIcons.washer),
+  ('oven', AppIcons.oven),
+  ('dryer', AppIcons.dryer),
+  ('dishwasher', AppIcons.dishwasher),
+];
+
+/// Who is in a room (by index into [_people]) and what runs in it.
+typedef _Life = ({List<int> people, List<_Running> running});
+
+/// A running thing of [_things], started by the person `by`, `progress` of
+/// its way through, or `overdue`.
+typedef _Running = ({int thing, int by, double? progress, bool overdue});
+
+_Running _run(int thing, int by, {double? progress, bool overdue = false}) =>
+    (thing: thing, by: by, progress: progress, overdue: overdue);
+
+/// The homes of the stories: one room, four, the home of the Dashboard
 /// artboard (three bedrooms, a bathroom, a kitchen and a living room), eight,
 /// twelve (the most the house draws before it is crowded) and one room of
-/// every kind, so each furniture preset is drawn.
+/// every kind, so each furniture preset is drawn. Each is shown with nobody
+/// home and lived in:
+///
+/// - one room: one person;
+/// - four rooms: three people in the living room and a running item;
+/// - reference: the artboard, Ana and Carlos in their bedrooms, Marta in the
+///   bathroom, the washer and the oven running in the kitchen;
+/// - eight rooms: every member light (five people, the fifth wrapping to the
+///   first light) and an overdue item;
+/// - twelve rooms: a full house;
+/// - every kind: a running item, an overdue one and one with no usual
+///   duration, in a room people are in.
 WidgetbookComponent buildGlasshouse() {
   return WidgetbookComponent(
     name: 'Glasshouse',
     useCases: [
       _playground(),
-      _home('one-room', [_bedroom]),
-      _home('four-rooms', [_bedroom, _bedroom, _kitchen, _livingRoom]),
-      _home('reference', [
-        _bedroom,
-        _bedroom,
-        _bedroom,
-        _bathroom,
-        _kitchen,
-        _livingRoom,
-      ]),
-      _home('eight-rooms', [
-        _bedroom,
-        _bedroom,
-        _bedroom,
-        _bedroom,
-        _kitchen,
-        _livingRoom,
-        _bathroom,
-        _other,
-      ]),
-      _home('twelve-rooms', [
-        ...List.filled(6, _bedroom),
-        _kitchen,
-        _livingRoom,
-        _bathroom,
-        _bathroom,
-        _other,
-        _other,
-      ]),
-      _home('every-kind', [_bedroom, _bathroom, _kitchen, _livingRoom, _other]),
+      ..._home(
+        'one-room',
+        [_bedroom],
+        {
+          0: (people: [0], running: []),
+        },
+      ),
+      ..._home(
+        'four-rooms',
+        [_bedroom, _bedroom, _kitchen, _livingRoom],
+        {
+          2: (people: [], running: [_run(1, 1, progress: 0.4)]),
+          3: (people: [0, 1, 2], running: []),
+        },
+      ),
+      ..._home(
+        'reference',
+        [_bedroom, _bedroom, _bedroom, _bathroom, _kitchen, _livingRoom],
+        {
+          0: (people: [0], running: []),
+          1: (people: [1], running: []),
+          3: (people: [2], running: []),
+          4: (
+            people: [],
+            running: [_run(0, 1, progress: 0.6), _run(1, 0, progress: 0.35)],
+          ),
+        },
+      ),
+      ..._home(
+        'eight-rooms',
+        [
+          _bedroom,
+          _bedroom,
+          _bedroom,
+          _bedroom,
+          _kitchen,
+          _livingRoom,
+          _bathroom,
+          _other,
+        ],
+        {
+          0: (people: [0], running: []),
+          1: (people: [1], running: []),
+          2: (people: [2], running: []),
+          3: (people: [3], running: []),
+          4: (people: [], running: [_run(0, 2, overdue: true)]),
+          5: (people: [4], running: []),
+        },
+      ),
+      ..._home(
+        'twelve-rooms',
+        [
+          ...List.filled(6, _bedroom),
+          _kitchen,
+          _livingRoom,
+          _bathroom,
+          _bathroom,
+          _other,
+          _other,
+        ],
+        {
+          0: (people: [0], running: []),
+          2: (people: [1], running: []),
+          5: (people: [2], running: []),
+          6: (people: [3], running: [_run(1, 3, progress: 0.8)]),
+          7: (people: [4, 5], running: []),
+          8: (people: [], running: [_run(0, 5, progress: 0.2)]),
+        },
+      ),
+      ..._home(
+        'every-kind',
+        [_bedroom, _bathroom, _kitchen, _livingRoom, _other],
+        {
+          0: (people: [0], running: []),
+          2: (
+            people: [1],
+            running: [_run(1, 1, progress: 0.5), _run(3, 0, overdue: true)],
+          ),
+          4: (people: [], running: [_run(2, 1)]),
+        },
+      ),
     ],
   );
 }
 
-/// A fixed use case of the static layer for a home of [kinds].
-WidgetbookUseCase _home(String variant, List<GlasshouseRoomKind> kinds) {
-  return WidgetbookUseCase(
-    name: '$variant-static',
-    builder: (context) => _house(context, kinds),
-  );
+/// The two fixed use cases of a home of [kinds]: nobody home, and lived in
+/// as [life] says, room by index. Both are frozen: nothing floats or
+/// breathes, so the goldens hold still.
+List<WidgetbookUseCase> _home(
+  String variant,
+  List<GlasshouseRoomKind> kinds,
+  Map<int, _Life> life,
+) {
+  return [
+    WidgetbookUseCase(
+      name: '$variant-nobody-home',
+      builder: (context) => FrozenMotion(child: _house(context, kinds, {})),
+    ),
+    WidgetbookUseCase(
+      name: '$variant-lived-in',
+      builder: (context) => FrozenMotion(child: _house(context, kinds, life)),
+    ),
+  ];
 }
 
 /// The house in a column of [barStoryWidth], which it fills.
-Widget _house(BuildContext context, List<GlasshouseRoomKind> kinds) {
+Widget _house(
+  BuildContext context,
+  List<GlasshouseRoomKind> kinds,
+  Map<int, _Life> life,
+) {
   final counts = <GlasshouseRoomKind, int>{};
   return barFrame(
     child: Glasshouse(
@@ -79,6 +192,7 @@ Widget _house(BuildContext context, List<GlasshouseRoomKind> kinds) {
               'room-$index',
               kind,
               counts[kind] = (counts[kind] ?? 0) + 1,
+              life[index],
             ),
         ],
       ),
@@ -86,12 +200,13 @@ Widget _house(BuildContext context, List<GlasshouseRoomKind> kinds) {
   );
 }
 
-/// The [number]th room of [kind], named as the app would.
+/// The [number]th room of [kind], named as the app would, with [life] in it.
 GlasshouseRoom _room(
   BuildContext context,
   String id,
   GlasshouseRoomKind kind,
   int number,
+  _Life? life,
 ) {
   final name = switch (kind) {
     GlasshouseRoomKind.bedroom => context.sample(
@@ -115,51 +230,181 @@ GlasshouseRoom _room(
       es: 'Estudio $number',
     ),
   };
+  final occupants = [
+    for (final person in life?.people ?? const <int>[])
+      _member(context, person),
+  ];
+  final beacons = [
+    for (final running in life?.running ?? const <_Running>[])
+      _beacon(context, running),
+  ];
+  final here = occupants.map((member) => member.name).join(', ');
   return GlasshouseRoom(
     room: RoomView(id: id, name: name),
     kind: kind,
-    semanticLabel: name,
+    semanticLabel: occupants.isEmpty
+        ? name
+        : context.sample(en: '$name, $here here', es: '$name, $here aquí'),
+    glow: occupants.isNotEmpty,
+    occupants: occupants,
+    beacons: beacons,
+  );
+}
+
+/// The [index]th flatmate, at home.
+MemberView _member(BuildContext context, int index) {
+  final (id, name) = _people[index % _people.length];
+  return MemberView(
+    id: id,
+    name: name,
+    initials: name.substring(0, 1),
+    joinOrder: index,
+    semanticLabel: context.sample(en: '$name, at home', es: '$name, en casa'),
+  );
+}
+
+/// The beacon of [running].
+GlasshouseBeacon _beacon(BuildContext context, _Running running) {
+  final (id, icon) = _things[running.thing % _things.length];
+  final name = switch (id) {
+    'washer' => context.sample(en: 'Washer', es: 'Lavadora'),
+    'oven' => context.sample(en: 'Oven', es: 'Horno'),
+    'dryer' => context.sample(en: 'Dryer', es: 'Secadora'),
+    _ => context.sample(en: 'Dishwasher', es: 'Lavavajillas'),
+  };
+  final user = _member(context, running.by);
+  return GlasshouseBeacon(
+    item: ItemView(id: id, name: name, icon: icon),
+    user: user,
+    semanticLabel: running.overdue
+        ? context.sample(
+            en: '$name, ${user.name}, 10 minutes over',
+            es: '$name, ${user.name}, 10 minutos de más',
+          )
+        : context.sample(
+            en: '$name, ${user.name}, running',
+            es: '$name, ${user.name}, en marcha',
+          ),
+    progress: running.progress,
+    overdue: running.overdue,
   );
 }
 
 /// Every prop of [Glasshouse]: its view, as how many rooms of each kind the
-/// home has, in creation order bedrooms first. It starts as the home of the
-/// artboard.
+/// home has, in creation order bedrooms first, then who is in and what runs.
+/// It starts as the home of the artboard with three people and two running
+/// items, and moves for real: change a knob to see people arrive and leave.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
     builder: (context) {
-      int count(String label, String description, int initial) => context
-          .knobs
-          .int
-          .slider(
-            label: label,
-            description: description,
-            initialValue: initial,
-            max: _maxPerKind,
-            divisions: _maxPerKind,
-          )
-          .clamp(0, _maxPerKind);
-      final bedrooms = count('bedrooms', 'Bedrooms, in the back strip', 3);
-      final bathrooms = count('bathrooms', 'Bathrooms, in the front strip', 1);
-      final kitchens = count('kitchens', 'Kitchens, in the front strip', 1);
-      final livingRooms = count(
-        'livingRooms',
-        'Living rooms, in the front strip',
-        1,
+      int count(String label, String description, int initial, int max) =>
+          context.knobs.int
+              .slider(
+                label: label,
+                description: description,
+                initialValue: initial,
+                max: max,
+                divisions: max,
+              )
+              .clamp(0, max);
+      final kinds = [
+        ...List.filled(
+          count('bedrooms', 'Bedrooms, in the back strip', 3, _maxPerKind),
+          _bedroom,
+        ),
+        ...List.filled(
+          count('bathrooms', 'Bathrooms, in the front strip', 1, _maxPerKind),
+          _bathroom,
+        ),
+        ...List.filled(
+          count('kitchens', 'Kitchens, in the front strip', 1, _maxPerKind),
+          _kitchen,
+        ),
+        ...List.filled(
+          count(
+            'livingRooms',
+            'Living rooms, in the front strip',
+            1,
+            _maxPerKind,
+          ),
+          _livingRoom,
+        ),
+        ...List.filled(
+          count(
+            'otherRooms',
+            'Rooms of no known kind, in the front strip',
+            0,
+            _maxPerKind,
+          ),
+          _other,
+        ),
+      ];
+      final people = count(
+        'people',
+        'People at home, one per room in creation order',
+        3,
+        _maxPeople,
       );
-      final others = count(
-        'otherRooms',
-        'Rooms of no known kind, in the front strip',
-        0,
+      final together = context.knobs.boolean(
+        label: 'together',
+        description: 'Everyone at home is in the first room',
       );
-      return _house(context, [
-        ...List.filled(bedrooms, _bedroom),
-        ...List.filled(bathrooms, _bathroom),
-        ...List.filled(kitchens, _kitchen),
-        ...List.filled(livingRooms, _livingRoom),
-        ...List.filled(others, _other),
-      ]);
+      final running = count(
+        'running',
+        'Running items, in the last room',
+        2,
+        _maxRunning,
+      );
+      final overdue = context.knobs.boolean(
+        label: 'overdue',
+        description: 'The first running item is overdue',
+      );
+      return _house(
+        context,
+        kinds,
+        _lifeOf(
+          kinds.length,
+          people: people,
+          together: together,
+          running: running,
+          overdue: overdue,
+        ),
+      );
     },
   );
+}
+
+/// The life of the playground in a home of [rooms] rooms: [people] one per
+/// room in creation order (or all in the first, [together]), and [running]
+/// items in the last room, the first one [overdue].
+Map<int, _Life> _lifeOf(
+  int rooms, {
+  required int people,
+  required bool together,
+  required int running,
+  required bool overdue,
+}) {
+  if (rooms == 0) return {};
+  final inRoom = <int, List<int>>{};
+  for (var person = 0; person < people; person++) {
+    (inRoom[together ? 0 : person % rooms] ??= []).add(person);
+  }
+  final last = rooms - 1;
+  return {
+    for (var room = 0; room < rooms; room++)
+      room: (
+        people: inRoom[room] ?? const [],
+        running: [
+          if (room == last)
+            for (var thing = 0; thing < running; thing++)
+              _run(
+                thing,
+                thing,
+                progress: (thing + 1) / (_maxRunning + 1),
+                overdue: overdue && thing == 0,
+              ),
+        ],
+      ),
+  };
 }

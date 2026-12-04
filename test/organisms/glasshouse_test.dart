@@ -1,4 +1,6 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/glasshouse_life_motion.dart';
+import 'package:compapp_design/src/foundation/glasshouse_life_painter.dart';
 import 'package:compapp_design/src/foundation/glasshouse_static_painter.dart';
 import 'package:compapp_design/src/foundation/glasshouse_static_picture.dart';
 import 'package:flutter/material.dart';
@@ -46,23 +48,66 @@ GlasshouseView _view({
   );
 }
 
-GlasshouseStaticPicture _picture(WidgetTester tester) {
-  final paint = tester.widget<CustomPaint>(
-    find.descendant(
-      of: find.byType(Glasshouse),
-      matching: find.byType(CustomPaint),
-    ),
-  );
-  return (paint.painter! as GlasshouseStaticPainter).picture;
+Finder _paint<T extends CustomPainter>() => find.descendant(
+  of: find.byType(Glasshouse),
+  matching: find.byWidgetPredicate(
+    (widget) => widget is CustomPaint && widget.painter is T,
+  ),
+);
+
+GlasshouseStaticPicture _picture(WidgetTester tester) =>
+    (tester.widget<CustomPaint>(_paint<GlasshouseStaticPainter>()).painter!
+            as GlasshouseStaticPainter)
+        .picture;
+
+GlasshouseLifePainter _life(WidgetTester tester) =>
+    tester.widget<CustomPaint>(_paint<GlasshouseLifePainter>()).painter!
+        as GlasshouseLifePainter;
+
+/// The sprites of the animated layer at the time of its clock.
+List<GlasshouseLifeSprite> _sprites(WidgetTester tester) {
+  final life = _life(tester);
+  return life.motion.spritesAt(life.clock.value);
 }
 
-RenderRepaintBoundary _boundary(WidgetTester tester) =>
-    tester.renderObject<RenderRepaintBoundary>(
-      find.descendant(
-        of: find.byType(Glasshouse),
-        matching: find.byType(RepaintBoundary),
+/// The boundary right around the static layer, or the animated one with
+/// [life].
+RenderRepaintBoundary _boundary(WidgetTester tester, {bool life = false}) =>
+    tester
+            .renderObject(
+              life
+                  ? _paint<GlasshouseLifePainter>()
+                  : _paint<GlasshouseStaticPainter>(),
+            )
+            .parent!
+        as RenderRepaintBoundary;
+
+/// [child] with reduce motion on, as Android's "Remove animations" sets it.
+Widget _reduced(Widget child) => Builder(
+  builder: (context) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: true),
+    child: child,
+  ),
+);
+
+/// Whether anything is ticking or waiting for a frame.
+bool _ticking(WidgetTester tester) =>
+    tester.binding.transientCallbackCount > 0 ||
+    tester.binding.hasScheduledFrame;
+
+/// The home of the artboard with Ana in room [anaIn], or nobody when null.
+GlasshouseView _anaIn(int? anaIn) => GlasshouseView(
+  rooms: [
+    for (final (index, kind) in _kinds.indexed)
+      GlasshouseRoom(
+        room: RoomView(id: 'r$index', name: 'r$index'),
+        kind: kind,
+        semanticLabel: 'r$index',
+        glow: index == anaIn,
+        occupants: [if (index == anaIn) _ana()],
       ),
-    );
+  ],
+);
 
 void main() {
   group('Glasshouse', () {
@@ -165,13 +210,8 @@ void main() {
       );
 
       expect(tester.getSize(find.byType(Glasshouse)).height, 0);
-      expect(
-        find.descendant(
-          of: find.byType(Glasshouse),
-          matching: find.byType(CustomPaint),
-        ),
-        findsNothing,
-      );
+      expect(_paint<GlasshouseStaticPainter>(), findsNothing);
+      expect(_paint<GlasshouseLifePainter>(), findsNothing);
     });
 
     testWidgets('is excluded from semantics', (tester) async {
@@ -199,6 +239,161 @@ void main() {
         () => picture.imageFor(const Size(10, 10), 1),
         throwsAssertionError,
       );
+    });
+    group('animated layer', () {
+      testWidgets('repaints its own layer, never the static one', (
+        tester,
+      ) async {
+        await tester.pumpWidget(host(Glasshouse(view: _anaIn(0))));
+        final picture = _picture(tester);
+        int paints(RenderRepaintBoundary boundary) =>
+            boundary.debugSymmetricPaintCount +
+            boundary.debugAsymmetricPaintCount;
+        final staticPaints = paints(_boundary(tester));
+        final lifeAlone = _boundary(
+          tester,
+          life: true,
+        ).debugAsymmetricPaintCount;
+
+        for (var frame = 0; frame < 10; frame++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+
+        expect(
+          _boundary(tester, life: true).debugAsymmetricPaintCount,
+          lifeAlone + 10,
+        );
+        expect(paints(_boundary(tester)), staticPaints);
+        expect(picture.recordings, 1);
+      });
+
+      testWidgets('ticks while someone is home, and not when nobody is', (
+        tester,
+      ) async {
+        await tester.pumpWidget(host(Glasshouse(view: _anaIn(null))));
+        await tester.pump();
+        expect(_ticking(tester), isFalse);
+
+        await tester.pumpWidget(host(Glasshouse(view: _anaIn(0))));
+        await tester.pump(const Duration(seconds: 2));
+        expect(_ticking(tester), isTrue);
+
+        await tester.pumpWidget(host(Glasshouse(view: _anaIn(null))));
+        await tester.pump(AppMotion.presence);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(_ticking(tester), isFalse);
+      });
+
+      testWidgets('runs no ticker under reduce motion', (tester) async {
+        await tester.pumpWidget(host(_reduced(Glasshouse(view: _anaIn(0)))));
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(_ticking(tester), isFalse);
+        expect(_life(tester).reduced, isTrue);
+      });
+
+      testWidgets('runs no ticker under TickerMode off', (tester) async {
+        await tester.pumpWidget(
+          host(TickerMode(enabled: false, child: Glasshouse(view: _anaIn(0)))),
+        );
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(_ticking(tester), isFalse);
+
+        await tester.pumpWidget(
+          host(TickerMode(enabled: true, child: Glasshouse(view: _anaIn(0)))),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(_ticking(tester), isTrue);
+      });
+
+      testWidgets('a member changing rooms leaves one and arrives in the '
+          'other', (tester) async {
+        await tester.pumpWidget(host(Glasshouse(view: _anaIn(0))));
+        await tester.pump(const Duration(seconds: 1));
+
+        await tester.pumpWidget(host(Glasshouse(view: _anaIn(1))));
+        await tester.pump(AppMotion.presenceOrb ~/ 2);
+
+        List<String> rooms(Iterable<GlasshouseLifeSprite> sprites) => [
+          for (final sprite in sprites)
+            if (sprite.dweller.key == 'member:ana') sprite.dweller.roomId,
+        ];
+        final midway = _sprites(tester);
+        final leaving = midway.where((s) => s.sinceDeparture != null);
+        final arriving = midway.where((s) => s.sinceArrival != null);
+        expect(rooms(leaving), ['r0']);
+        expect(rooms(arriving), ['r1']);
+        for (final sprite in [...leaving, ...arriving]) {
+          final presence = sprite.presence(
+            AppMotion.presenceOrb,
+            AppMotion.presenceOrbCurve,
+          );
+          expect(presence, inExclusiveRange(0, 1));
+        }
+
+        await tester.pump(AppMotion.presence);
+        final settled = _sprites(tester);
+        expect(rooms(settled), ['r1']);
+        expect(settled.every((s) => s.sinceArrival == null), isTrue);
+      });
+
+      testWidgets('under reduce motion a move is a short fade, then the '
+          'ticker stops', (tester) async {
+        await tester.pumpWidget(host(_reduced(Glasshouse(view: _anaIn(0)))));
+        await tester.pump();
+
+        await tester.pumpWidget(host(_reduced(Glasshouse(view: _anaIn(1)))));
+        await tester.pump(AppMotion.presenceOrbReduced.duration ~/ 2);
+        expect(_ticking(tester), isTrue);
+        // Ana and the glow of her room leave r0 and arrive in r1.
+        expect(_sprites(tester), hasLength(4));
+
+        await tester.pump(AppMotion.presenceOrbReduced.duration);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(_ticking(tester), isFalse);
+        expect([
+          for (final sprite in _sprites(tester)) sprite.dweller.roomId,
+        ], everyElement('r1'));
+      });
+
+      testWidgets('bakes its pictures once and draws them each frame', (
+        tester,
+      ) async {
+        await tester.pumpWidget(host(Glasshouse(view: _anaIn(0))));
+        for (var frame = 0; frame < 5; frame++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+
+        expect(_life(tester).atlas.bakes, 1);
+      });
+
+      testWidgets('disposes its atlas with the widget', (tester) async {
+        await tester.pumpWidget(host(Glasshouse(view: _anaIn(0))));
+        final life = _life(tester);
+
+        await tester.pumpWidget(host(const SizedBox()));
+
+        expect(
+          () => life.atlas.of(
+            life.motion.dwellers,
+            plan: life.plan,
+            pixels: 1,
+            palette: life.palette,
+          ),
+          throwsAssertionError,
+        );
+      });
+
+      testWidgets('stops its ticker when it goes away', (tester) async {
+        await tester.pumpWidget(host(Glasshouse(view: _anaIn(0))));
+        await tester.pump(const Duration(milliseconds: 100));
+
+        await tester.pumpWidget(host(const SizedBox()));
+        await tester.pump();
+
+        expect(tester.binding.transientCallbackCount, 0);
+      });
     });
   });
 }
