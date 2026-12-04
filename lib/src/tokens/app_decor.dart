@@ -71,6 +71,24 @@ abstract final class AppDecor {
   /// air-sky (`decor.house-sky`).
   static const double houseSky = 0.45;
 
+  /// Pane of a window of a room of the Glasshouse that glows, as a share of
+  /// the white of glass (`decor.house-window-lit`).
+  static const double houseWindowLit = 0.7;
+
+  /// Centre of the light pool of a member on the floor of the Glasshouse, as
+  /// a share of their light (`decor.house-pool`). A radial gradient that
+  /// fades out to its edge, never a blur.
+  static const double housePool = 0.8;
+
+  /// Lowest opacity of a light pool of the Glasshouse while it breathes
+  /// (`decor.house-pool-breathe`). Under reduce motion it rests at full
+  /// opacity.
+  static const double housePoolBreathe = 0.55;
+
+  /// Glow around an orb or a late beacon of the Glasshouse, as a share of its
+  /// light (`decor.house-orb-glow`). A radial gradient, never a blur.
+  static const double houseOrbGlow = 0.4;
+
   /// Every token by its JSON name, checked by the parity test.
   static const Map<String, double> values = {
     'room-edge': roomEdge,
@@ -91,5 +109,9 @@ abstract final class AppDecor {
     'house-side': houseSide,
     'house-window': houseWindow,
     'house-sky': houseSky,
+    'house-window-lit': houseWindowLit,
+    'house-pool': housePool,
+    'house-pool-breathe': housePoolBreathe,
+    'house-orb-glow': houseOrbGlow,
   };
 }

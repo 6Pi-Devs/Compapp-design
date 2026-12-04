@@ -1520,6 +1520,36 @@ final playgroundKnobCases = <String, List<KnobCase>>{
           hasLength(count),
         ),
       ),
+    KnobCase(
+      'people',
+      '5',
+      (t) => expect(
+        _widget<Glasshouse>(t).view.rooms.expand((r) => r.occupants),
+        hasLength(5),
+      ),
+    ),
+    KnobCase(
+      'together',
+      'true',
+      (t) => expect(
+        _widget<Glasshouse>(t).view.rooms.first.occupants,
+        hasLength(3),
+      ),
+    ),
+    KnobCase(
+      'running',
+      '4',
+      (t) =>
+          expect(_widget<Glasshouse>(t).view.rooms.last.beacons, hasLength(4)),
+    ),
+    KnobCase(
+      'overdue',
+      'true',
+      (t) => expect(
+        _widget<Glasshouse>(t).view.rooms.last.beacons.first.overdue,
+        isTrue,
+      ),
+    ),
   ],
   'ItemSheet': [
     KnobCase(

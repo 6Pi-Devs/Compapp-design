@@ -124,6 +124,7 @@ class GlasshouseScene {
         final margin = floor.width * (1 - windowShare) / 2;
         windows.add(
           GlasshouseWindow(
+            roomId: room.roomId,
             from: Offset(floor.left + margin, inner.top),
             to: Offset(floor.right - margin, inner.top),
             sill: windowSill,
@@ -136,6 +137,7 @@ class GlasshouseScene {
         final margin = floor.height * (1 - windowShare) / 2;
         windows.add(
           GlasshouseWindow(
+            roomId: room.roomId,
             from: Offset(inner.left, floor.top + margin),
             to: Offset(inner.left, floor.bottom - margin),
             sill: windowSill,

@@ -272,7 +272,11 @@
     "house-front": { "$type": "number", "$value": 0.35, "$description": "shade of the front face of a box of the Glasshouse: iris over the colour of its top, at this share" },
     "house-side": { "$type": "number", "$value": 0.18, "$description": "shade of the side face of a box of the Glasshouse: iris over the colour of its top, at this share" },
     "house-window": { "$type": "number", "$value": 0.16, "$description": "pane of an unlit window of a bedroom of the Glasshouse, as a share of ink" },
-    "house-sky": { "$type": "number", "$value": 0.45, "$description": "pane of a window of a common room of the Glasshouse, as a share of air-sky" }
+    "house-sky": { "$type": "number", "$value": 0.45, "$description": "pane of a window of a common room of the Glasshouse, as a share of air-sky" },
+    "house-window-lit": { "$type": "number", "$value": 0.7, "$description": "pane of a window of a room of the Glasshouse that glows, as a share of the white of glass" },
+    "house-pool": { "$type": "number", "$value": 0.8, "$description": "centre of the light pool of a member on the floor of the Glasshouse, as a share of their light; a radial gradient that fades out to its edge, never a blur" },
+    "house-pool-breathe": { "$type": "number", "$value": 0.55, "$description": "lowest opacity of a light pool of the Glasshouse while it breathes; under reduce motion it rests at full opacity" },
+    "house-orb-glow": { "$type": "number", "$value": 0.4, "$description": "glow around an orb or a late beacon of the Glasshouse, as a share of its light; a radial gradient, never a blur" }
   },
   "opacity": {
     "disabled-inverse-label": { "$type": "number", "$value": 0.65, "$description": "label drawn on the inverse surface, such as a snackbar action, when its control is disabled; 4.5:1 in both themes" }
