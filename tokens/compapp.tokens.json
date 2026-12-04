@@ -86,10 +86,36 @@
     }
   },
   "motion": {
-    "presence": { "$type": "duration", "$value": "600ms", "$extensions": { "curve": "easeOut" } },
-    "in-use": { "$type": "duration", "$value": "4000ms", "$extensions": { "curve": "easeInOut", "repeat": true } },
-    "spin": { "$type": "duration", "$value": "1000ms", "$extensions": { "curve": "linear", "repeat": true } },
-    "snackbar": { "$type": "duration", "$value": "200ms", "$extensions": { "curve": "easeOut" } }
+    "$description": "Durations and curves of the Glasshouse motion spec. $extensions.reduced is what the token becomes when the system asks to reduce motion: a fade of that duration, or none (a transition jumps to its end, a loop stays at rest).",
+    "presence": { "$type": "duration", "$value": "600ms", "$description": "presence switch: the light pool fades in", "$extensions": { "curve": "easeOut", "reduced": "150ms" } },
+    "presence-orb": { "$type": "duration", "$value": "500ms", "$description": "presence switch: your orb scales into your room", "$extensions": { "curve": "easeOut", "reduced": "150ms" } },
+    "in-use": { "$type": "duration", "$value": "4000ms", "$extensions": { "curve": "easeInOut", "repeat": true, "reduced": "none" } },
+    "spin": { "$type": "duration", "$value": "1000ms", "$extensions": { "curve": "linear", "repeat": true, "reduced": "none" } },
+    "snackbar": { "$type": "duration", "$value": "200ms", "$extensions": { "curve": "easeOut", "reduced": "none" } },
+    "nav-content-out": { "$type": "duration", "$value": "90ms", "$description": "tab change: the old content fades out", "$extensions": { "curve": "decelerate", "reduced": "none" } },
+    "nav-content-in": { "$type": "duration", "$value": "210ms", "$description": "tab change: the new content fades in", "$extensions": { "curve": "decelerate", "reduced": "150ms" } },
+    "room-outline": { "$type": "duration", "$value": "250ms", "$description": "select a room: the floor outline fades in", "$extensions": { "curve": "ease", "reduced": "150ms" } },
+    "liquid-rise": { "$type": "duration", "$value": "700ms", "$description": "start an item: the liquid rises from empty to its level", "$extensions": { "curve": "easeOutCubic", "reduced": "none" } },
+    "liquid-wave": { "$type": "duration", "$value": "6000ms", "$description": "one loop of the idle wave on a liquid, from 6 to 7 s", "$extensions": { "curve": "linear", "repeat": true, "max": "7000ms", "reduced": "none" } },
+    "liquid-drain": { "$type": "duration", "$value": "500ms", "$description": "finish an item: the liquid drains", "$extensions": { "curve": "easeInCubic", "reduced": "150ms" } },
+    "liquid-cool": { "$type": "duration", "$value": "300ms", "$description": "finish an item: the tile cools from iris to clay", "$extensions": { "curve": "ease", "reduced": "150ms" } },
+    "wiggle": { "$type": "duration", "$value": "600ms", "$description": "an overdue item wiggles by angle, every 6 s, at most times", "$extensions": { "curve": "easeInOut", "repeat": true, "every": "6000ms", "times": 3, "angle": "2.5deg", "reduced": "none" } },
+    "bubble-pop": { "$type": "duration", "$value": "420ms", "$description": "log a task: the bubble swells, pops and fades", "$extensions": { "curve": "cubic-bezier(0.3, 0, 0.8, 0.15)", "reduced": "150ms" } },
+    "float": { "$type": "duration", "$value": "4000ms", "$description": "idle life: orbs float by distance, one loop from 4 to 5 s", "$extensions": { "curve": "easeInOut", "repeat": true, "max": "5000ms", "distance": "3px", "reduced": "none" } },
+    "air-drift": { "$type": "duration", "$value": "16000ms", "$description": "idle life: the Air mesh drifts, one loop from 16 to 24 s", "$extensions": { "curve": "easeInOut", "repeat": true, "max": "24000ms", "reduced": "none" } },
+    "sheen": { "$type": "duration", "$value": "5000ms", "$description": "idle life: the sheen sweeps the code card", "$extensions": { "curve": "easeInOut", "repeat": true, "reduced": "none" } },
+    "loading-dash": { "$type": "duration", "$value": "1200ms", "$description": "loading: the house outline's dashes march", "$extensions": { "curve": "linear", "repeat": true, "reduced": "none" } },
+    "loading-scan": { "$type": "duration", "$value": "2400ms", "$description": "loading: the scan band sweeps, one way per loop, alternating", "$extensions": { "curve": "easeInOut", "repeat": true, "alternate": true, "reduced": "none" } },
+    "shimmer": { "$type": "duration", "$value": "1600ms", "$description": "loading: the skeleton shimmer sweeps; reduced, skeletons stay at a fixed opacity", "$extensions": { "curve": "linear", "repeat": true, "reduced": "none" } }
+  },
+  "spring": {
+    "$description": "Springs of mass 1, named by role, run through AnimationController.animateWith. $extensions.reduced is what the spring becomes when the system asks to reduce motion: a fade of that duration, or none (it jumps to its end).",
+    "press": { "$type": "spring", "$value": { "mass": 1, "stiffness": 380, "dampingRatio": 0.6 }, "$description": "a pressed control scales to scale and springs back, about 280 ms; reduced, its opacity dips to reduced-opacity", "$extensions": { "scale": 0.94, "reduced-opacity": 0.7, "reduced": "100ms" } },
+    "pop": { "$type": "spring", "$value": { "mass": 1, "stiffness": 380, "dampingRatio": 0.6 }, "$description": "something pops in from from-scale, such as the callout of a selected room, about 450 ms", "$extensions": { "from-scale": 0.86, "reduced": "150ms" } },
+    "appear": { "$type": "spring", "$value": { "mass": 1, "stiffness": 380, "dampingRatio": 0.7 }, "$description": "something settles in place as it appears, such as the Free chip of a finished item", "$extensions": { "reduced": "150ms" } },
+    "glide": { "$type": "spring", "$value": { "mass": 1, "stiffness": 380, "dampingRatio": 0.8 }, "$description": "a selection indicator glides to its new place, such as the nav pill, about 350 ms", "$extensions": { "reduced": "none" } },
+    "toggle": { "$type": "spring", "$value": { "mass": 1, "stiffness": 300, "dampingRatio": 0.7 }, "$description": "a thumb slides between two states with a small overshoot, about 500 ms", "$extensions": { "reduced": "150ms" } },
+    "reflow": { "$type": "spring", "$value": { "mass": 1, "stiffness": 200, "dampingRatio": 0.8 }, "$description": "the others re-pack after one leaves, about 600 ms", "$extensions": { "reduced": "none" } }
   },
   "target": {
     "min": { "$type": "dimension", "$value": "48px", "$extensions": { "drawn": "44px" } }
