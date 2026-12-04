@@ -873,6 +873,27 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<AppLiquidFill>(t).staggerIndex, 1),
     ),
   ],
+  'AppHouseLoader': [
+    KnobCase(
+      'label',
+      'Zed',
+      (t) => expect(_widget<AppHouseLoader>(t).label, 'Zed'),
+    ),
+  ],
+  'AppSkeleton': [
+    KnobCase(
+      'shape',
+      'tile',
+      (t) => expect(_widget<AppSkeleton>(t).shape, AppSkeletonShape.tile),
+    ),
+    KnobCase('height', '40', (t) => expect(_widget<AppSkeleton>(t).height, 40)),
+    KnobCase('width', '100', (t) => expect(_widget<AppSkeleton>(t).width, 100)),
+    KnobCase(
+      'fills width',
+      'true',
+      (t) => expect(_widget<AppSkeleton>(t).width, isNull),
+    ),
+  ],
   'AppTopBar': [
     KnobCase(
       'form',
