@@ -286,6 +286,18 @@ abstract final class AppTypography {
     fontFeatures: _tabular,
   );
 
+  /// The short line under the house loader, such as "Loading your home…":
+  /// Unbounded 600 at 15.
+  static const TextStyle loaderLabel = TextStyle(
+    fontFamily: displayFamily,
+    package: package,
+    fontWeight: FontWeight.w600,
+    fontSize: 15,
+    height: 22 / 15,
+    letterSpacing: 0,
+    fontFeatures: _tabular,
+  );
+
   /// Every style by its JSON name, compared against the JSON by the parity
   /// test.
   static const Map<String, TextStyle> values = {
@@ -312,6 +324,7 @@ abstract final class AppTypography {
     'code': code,
     'code-input': codeInput,
     'caption': caption,
+    'loader-label': loaderLabel,
   };
 
   /// numeral to `displayLarge`, display to `displayMedium`, headline to
