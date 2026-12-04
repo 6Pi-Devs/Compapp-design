@@ -727,6 +727,32 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<AppFreshnessBar>(t).semanticLabel, 'Zed'),
     ),
   ],
+  'AppAirBackground': [
+    KnobCase(
+      'viewport',
+      'tablet',
+      (t) => expect(
+        t.getSize(find.byType(AppAirBackground)),
+        const Size(768, 1024),
+      ),
+    ),
+    KnobCase(
+      'child',
+      'false',
+      (t) => expect(_widget<AppAirBackground>(t).child, isNull),
+    ),
+    KnobCase(
+      'high contrast look',
+      'true',
+      (t) => expect(
+        find.descendant(
+          of: find.byType(AppAirBackground),
+          matching: find.byType(CustomPaint),
+        ),
+        findsNothing,
+      ),
+    ),
+  ],
   'AppTopBar': [
     KnobCase(
       'form',
