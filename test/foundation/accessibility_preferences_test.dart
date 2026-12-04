@@ -206,7 +206,8 @@ void main() {
 
   test('no component reads these settings around the reader', () {
     final banned = RegExp(
-      'disableAnimations|highContrast|accessibilityFeatures|'
+      r'disableAnimations|(?<!AccessibilityPreferences\.)highContrast|'
+      'HighContrast|accessibilityFeatures|'
       'AccessibilityOverrides|AppAccessibilityScope',
     );
     final offenders = [

@@ -15,8 +15,10 @@ void main() {
       for (final setting in AccessibilitySetting.values) {
         await pumpUseCaseWith(tester, useCase, setting);
 
+        // The addon's scope is the outermost: a use case that shows a
+        // fallback wraps its component in a scope of its own.
         final scope = tester.widget<AppAccessibilityScope>(
-          find.byType(AppAccessibilityScope),
+          find.byType(AppAccessibilityScope).first,
         );
         expect(
           (scope.reduceMotion, scope.reduceTransparency, scope.highContrast),

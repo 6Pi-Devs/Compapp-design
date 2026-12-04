@@ -1,3 +1,4 @@
+import 'package:compapp_design_widgetbook/src/catalog/atoms/app_air_background_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_badge_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_button_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_chip_use_cases.dart';
@@ -24,4 +25,5 @@ List<WidgetbookComponent> buildAtoms() => [
   buildAppBadge(),
   buildAppProgressRing(),
   buildAppFreshnessBar(),
+  buildAppAirBackground(),
 ];

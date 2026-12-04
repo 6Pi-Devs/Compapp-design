@@ -347,6 +347,33 @@
       ]
     },
     {
+      "id": "app-air-background",
+      "level": "atom",
+      "class": "AppAirBackground",
+      "playground": "Atoms/AppAirBackground/playground",
+      "path": "atoms/app_air_background.dart",
+      "props": [
+        { "name": "child", "type": "Widget?", "required": false, "default": "null paints the air alone; a child (a page) is painted on top and fills the same box" }
+      ],
+      "variants": ["phone", "tablet"],
+      "states": ["mesh", "high-contrast"],
+      "semantics": "Decorative and excluded from semantics; the child keeps its own. Only ink and ink-muted text may sit on it directly: both keep 4.5:1 against every painted pixel of the mesh, light and dark",
+      "key": "none",
+      "stories": [
+        "Atoms/AppAirBackground/phone-mesh",
+        "Atoms/AppAirBackground/phone-high-contrast",
+        "Atoms/AppAirBackground/tablet-mesh",
+        "Atoms/AppAirBackground/tablet-high-contrast"
+      ],
+      "notes": [
+        "Static version of the Air ground (Compapp-design#56): the ground colour and four pools of light (peach top left, lilac right, sky lower left, butter bottom right) placed as on the 390 x 844 Glasshouse artboards. Each pool is a radial gradient whose stops follow the Gaussian edge of the canvas's filter: blur, so there is no blur filter and no shader. Centers keep their share of the width and height; radii and blur grow with the shortest side.",
+        "Painted once inside a RepaintBoundary and repainted only when the size or the colours change: no cost per frame. The drift and the time-of-day tint are Compapp-design#78.",
+        "Fills its parent (it needs bounded constraints). With reduce transparency or high contrast, read through AccessibilityPreferences, it is the plain air colour with no pools.",
+        "Night uses the night ground and the provisional night lights of AppColors.dark, until the night review (Compapp-design#79).",
+        "The stories draw the air at its real size (390 x 844 phone, 768 x 1024 tablet) scaled down to the width of a golden scenario."
+      ]
+    },
+    {
       "id": "member-row",
       "level": "molecule",
       "class": "MemberRow",
