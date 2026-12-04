@@ -199,6 +199,23 @@ abstract final class AppSizes {
   /// (`size.dialog-max-width`).
   static const double dialogMaxWidth = 560;
 
+  /// Stroke of the dashed outline of the house loader (`size.wire-stroke`).
+  static const double wireStroke = 1.2;
+
+  /// Dash of the outline of the house loader (`size.wire-dash`).
+  static const double wireDash = 5;
+
+  /// Gap of the outline of the house loader (`size.wire-dash-gap`).
+  static const double wireDashGap = 5;
+
+  /// Widest the house of the house loader draws
+  /// (`size.house-loader-width`). It shrinks to fit a narrower column.
+  static const double houseLoaderWidth = 344;
+
+  /// Blur sigma of the glow under the house loader
+  /// (`size.house-shadow-blur`).
+  static const double houseShadowBlur = 14;
+
   /// Every token by its JSON name, checked by the parity test.
   static const Map<String, double> values = {
     'target.min': minTarget,
@@ -259,5 +276,10 @@ abstract final class AppSizes {
     'size.knock-width': knockWidth,
     'size.knock-ring': knockRing,
     'size.dialog-max-width': dialogMaxWidth,
+    'size.wire-stroke': wireStroke,
+    'size.wire-dash': wireDash,
+    'size.wire-dash-gap': wireDashGap,
+    'size.house-loader-width': houseLoaderWidth,
+    'size.house-shadow-blur': houseShadowBlur,
   };
 }
