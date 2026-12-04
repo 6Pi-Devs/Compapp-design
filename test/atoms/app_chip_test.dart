@@ -1,5 +1,6 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/dashed_border.dart';
+import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -576,6 +577,70 @@ void main() {
 
       expect(tester.getSemantics(find.byType(FilterChip)).label, 'Kitchen');
       handle.dispose();
+    });
+  });
+
+  group('Glasshouse', () {
+    Color? labelColor(WidgetTester tester) => tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.byType(AppChip),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .style
+        ?.color;
+
+    testWidgets('a selected label is iris-deep, an unselected one ink', (
+      tester,
+    ) async {
+      final theme = CompappTheme.light;
+      await tester.pumpWidget(
+        _host(AppChip(label: 'Kitchen', selected: true, onTap: () {})),
+      );
+      await tester.pumpAndSettle();
+      expect(labelColor(tester), theme.extension<AppColors>()!.irisDeep);
+
+      await tester.pumpWidget(_host(AppChip(label: 'Kitchen', onTap: () {})));
+      await tester.pumpAndSettle();
+      expect(labelColor(tester), theme.colorScheme.onSurface);
+    });
+
+    double scale(WidgetTester tester) => tester
+        .widget<Transform>(
+          find.descendant(
+            of: find.byType(PressFeedback),
+            matching: find.byType(Transform),
+          ),
+        )
+        .transform
+        .storage[0];
+
+    testWidgets('a press scales the chip and springs it back', (tester) async {
+      await tester.pumpWidget(_host(AppChip(label: 'Kitchen', onTap: () {})));
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(AppChip)),
+      );
+      await tester.pumpAndSettle();
+      expect(scale(tester), closeTo(AppMotion.pressScale, 0.001));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(scale(tester), closeTo(1, 0.001));
+    });
+
+    testWidgets('a disabled chip does not react to a press', (tester) async {
+      await tester.pumpWidget(
+        _host(const AppChip(label: 'Kitchen', onTap: null)),
+      );
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(AppChip)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(scale(tester), 1);
+      await gesture.up();
     });
   });
 }

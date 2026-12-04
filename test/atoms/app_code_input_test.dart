@@ -1477,4 +1477,24 @@ void main() {
       throwsAssertionError,
     );
   });
+
+  testWidgets('a filled cell is Clay with its shadow, an empty one sunken', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: '12');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _host(_code(onCompleted: (_) {}, controller: controller)),
+    );
+
+    final scheme = CompappTheme.light.colorScheme;
+    expect(_decoration(tester, 0).color, scheme.surfaceContainerLowest);
+    expect(_decoration(tester, 0).boxShadow, AppShadows.clay);
+    expect(_decoration(tester, 3).color, scheme.surfaceContainerHigh);
+    expect(_decoration(tester, 3).boxShadow, isNull);
+    expect(
+      _decoration(tester, 3).borderRadius,
+      BorderRadius.circular(AppRadius.row),
+    );
+  });
 }

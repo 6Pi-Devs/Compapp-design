@@ -1093,4 +1093,44 @@ void main() {
       handle.dispose();
     });
   });
+
+  group('Clay', () {
+    BoxDecoration clay(WidgetTester tester) => tester
+        .widgetList<DecoratedBox>(
+          find.ancestor(
+            of: find.byType(TextField),
+            matching: find.byType(DecoratedBox),
+          ),
+        )
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .single;
+
+    testWidgets('the field sits on Clay with its shadow', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_host(_field(controller)));
+
+      final decoration = clay(tester);
+      expect(
+        decoration.color,
+        CompappTheme.light.colorScheme.surfaceContainerLowest,
+      );
+      expect(decoration.boxShadow, AppShadows.clay);
+      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.row));
+    });
+
+    testWidgets('a disabled field sits on sunken Clay', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_host(_field(controller, enabled: false)));
+
+      final decoration = clay(tester);
+      expect(
+        decoration.color,
+        CompappTheme.light.colorScheme.surfaceContainerHigh,
+      );
+      expect(decoration.boxShadow, isNull);
+    });
+  });
 }

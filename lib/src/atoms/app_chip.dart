@@ -1,6 +1,8 @@
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/foundation/dashed_border.dart';
+import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
+import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
@@ -13,8 +15,9 @@ enum AppChipKind { room, item, type }
 /// A toggleable chip on top of Material's `FilterChip`, which `CompappTheme`
 /// styles: a pill 44 tall.
 ///
-/// Selected adds a check and a primary border, so selection never relies on
-/// color alone. A null [onTap] disables the chip. The label names the chip
+/// Selected is iris-soft with iris-deep text, a check and a primary border,
+/// so selection never relies on color alone. A press scales the chip and
+/// springs it back. A null [onTap] disables the chip. The label names the chip
 /// for assistive technology and the selected state is exposed as selected.
 ///
 /// Material paints every child of a disabled chip at 38% opacity, which would
@@ -65,43 +68,48 @@ class AppChip extends StatelessWidget {
         ignoring: !enabled,
         child: ExcludeFocus(
           excluding: !enabled,
-          child: FilterChip(
-            label: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: _labelMinHeight),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Text(label),
+          child: PressFeedback(
+            enabled: enabled,
+            child: FilterChip(
+              label: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: _labelMinHeight),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(label),
+                ),
               ),
+              selected: selected,
+              onSelected: (_) => onTap?.call(),
+              showCheckmark: false,
+              avatar: selected ? const AppIcon(AppIcons.check) : null,
+              avatarBoxConstraints: BoxConstraints.tight(
+                const Size.square(AppSizes.glyphMd),
+              ),
+              labelPadding: selected
+                  ? const EdgeInsetsDirectional.only(start: AppSpacing.sm)
+                  : EdgeInsets.zero,
+              color: enabled
+                  ? null
+                  : WidgetStatePropertyAll(scheme.surfaceContainerHigh),
+              side: enabled
+                  ? null
+                  : BorderSide(color: scheme.surfaceContainerHigh),
+              labelStyle: !enabled
+                  ? TextStyle(color: scheme.onSurfaceVariant)
+                  : selected
+                  ? TextStyle(color: context.appColors.irisDeep)
+                  : null,
+              shape: kind == AppChipKind.item
+                  ? const DashedBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(AppRadius.pill),
+                      ),
+                    )
+                  : null,
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              visualDensity: VisualDensity.standard,
             ),
-            selected: selected,
-            onSelected: (_) => onTap?.call(),
-            showCheckmark: false,
-            avatar: selected ? const AppIcon(AppIcons.check) : null,
-            avatarBoxConstraints: BoxConstraints.tight(
-              const Size.square(AppSizes.glyphMd),
-            ),
-            labelPadding: selected
-                ? const EdgeInsetsDirectional.only(start: AppSpacing.sm)
-                : EdgeInsets.zero,
-            color: enabled
-                ? null
-                : WidgetStatePropertyAll(scheme.surfaceContainerHigh),
-            side: enabled
-                ? null
-                : BorderSide(color: scheme.surfaceContainerHigh),
-            labelStyle: enabled
-                ? null
-                : TextStyle(color: scheme.onSurfaceVariant),
-            shape: kind == AppChipKind.item
-                ? const DashedBorder(
-                    borderRadius: BorderRadius.all(
-                      Radius.circular(AppRadius.pill),
-                    ),
-                  )
-                : null,
-            materialTapTargetSize: MaterialTapTargetSize.padded,
-            visualDensity: VisualDensity.standard,
           ),
         ),
       ),

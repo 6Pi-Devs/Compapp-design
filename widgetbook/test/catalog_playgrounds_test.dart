@@ -656,7 +656,7 @@ void main() {
       bool value() => tester.widget<AppSwitch>(find.byType(AppSwitch)).value;
       expect(value(), isFalse);
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byType(AppSwitch));
       await tester.pump();
 
       expect(value(), isTrue);
