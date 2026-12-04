@@ -1,5 +1,6 @@
 import 'package:compapp_design/src/atoms/app_badge.dart';
 import 'package:compapp_design/src/atoms/app_button.dart';
+import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/models/activity_entry.dart';
 import 'package:compapp_design/src/models/activity_list_view.dart';
 import 'package:compapp_design/src/molecules/activity_row.dart';
@@ -211,33 +212,35 @@ class _SliverActivityListState extends State<_SliverActivityList>
           DecoratedSliver(
             key: Key('activity.card.${data.id}'),
             decoration: _cardDecoration(scheme),
-            sliver: SliverPadding(
-              padding: const EdgeInsets.all(AppSpacing.xs),
-              sliver: SliverSemantics(
-                container: true,
-                explicitChildNodes: true,
-                role: SemanticsRole.list,
-                sliver: SliverList.builder(
-                  itemCount: entries.length,
-                  // The indexes would wrap every row in a node of its own,
-                  // between the list and its items.
-                  addSemanticIndexes: false,
-                  findChildIndexCallback: (key) {
-                    const prefix = 'activity.item.';
-                    if (key is! ValueKey<String> ||
-                        !key.value.startsWith(prefix)) {
-                      return null;
-                    }
-                    return indexById[key.value.substring(prefix.length)];
-                  },
-                  itemBuilder: (context, i) => Column(
-                    key: Key('activity.item.${entries[i].view.id}'),
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (i > 0) _divider(scheme),
-                      _item(data, entries[i], widget.onOpen),
-                    ],
+            sliver: ClayGroupScope(
+              child: SliverPadding(
+                padding: const EdgeInsets.all(AppSpacing.xs),
+                sliver: SliverSemantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  role: SemanticsRole.list,
+                  sliver: SliverList.builder(
+                    itemCount: entries.length,
+                    // The indexes would wrap every row in a node of its own,
+                    // between the list and its items.
+                    addSemanticIndexes: false,
+                    findChildIndexCallback: (key) {
+                      const prefix = 'activity.item.';
+                      if (key is! ValueKey<String> ||
+                          !key.value.startsWith(prefix)) {
+                        return null;
+                      }
+                      return indexById[key.value.substring(prefix.length)];
+                    },
+                    itemBuilder: (context, i) => Column(
+                      key: Key('activity.item.${entries[i].view.id}'),
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (i > 0) _divider(scheme),
+                        _item(data, entries[i], widget.onOpen),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -508,26 +511,28 @@ class _Group extends StatelessWidget {
             decoration: _cardDecoration(scheme),
             // The room the focus ring of a row is drawn in: a row's ring sits
             // outside its shape, and the card does not clip.
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xs),
-              child: Semantics(
-                container: true,
-                explicitChildNodes: true,
-                role: SemanticsRole.list,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < entries.length; i++) ...[
-                      if (i > 0) _divider(scheme),
-                      _item(
-                        data,
-                        entries[i],
-                        onOpen,
-                        key: Key('activity.item.${entries[i].view.id}'),
-                      ),
+            child: ClayGroupScope(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xs),
+                child: Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  role: SemanticsRole.list,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < entries.length; i++) ...[
+                        if (i > 0) _divider(scheme),
+                        _item(
+                          data,
+                          entries[i],
+                          onOpen,
+                          key: Key('activity.item.${entries[i].view.id}'),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),

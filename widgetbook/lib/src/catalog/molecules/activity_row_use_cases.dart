@@ -12,7 +12,8 @@ const _rowWidth = 320.0;
 
 /// One use case per tone and read state of the Molecules board: the amber
 /// washer entry and the neutral admin entry, each unread (with its dot) and
-/// read.
+/// read, with the orb of the member who did it. Each row stands alone, so it
+/// is the Clay row of the Glasshouse lists.
 WidgetbookComponent buildActivityRow() {
   return WidgetbookComponent(
     name: 'ActivityRow',
@@ -25,6 +26,13 @@ WidgetbookComponent buildActivityRow() {
             builder: (context) {
               final busy = tone == ActivityTone.busy;
               final actor = busy ? 'Carlos' : 'Luis';
+              final actorOrb = MemberView(
+                id: actor.toLowerCase(),
+                name: actor,
+                initials: actor[0],
+                joinOrder: busy ? 1 : 2,
+                semanticLabel: actor,
+              );
               final message = busy
                   ? context.sample(
                       en: 'finished your washer',
@@ -56,6 +64,7 @@ WidgetbookComponent buildActivityRow() {
                               en: 'Home · Yesterday',
                               es: 'Casa · Ayer',
                             ),
+                      actor: actorOrb,
                     ),
                     unread: unread,
                     semanticLabel: unread
@@ -74,7 +83,8 @@ WidgetbookComponent buildActivityRow() {
 
 /// Every prop of [ActivityRow] as a knob: the entry (glyph, tone, a strong run
 /// between two plain ones, which is how the position of the bold text moves,
-/// and the meta line), the unread state and the spoken label. The id is fixed
+/// and the meta line, and whether Carlos's orb shows as the actor), the unread
+/// state and the spoken label. The id is fixed
 /// and the callback is plumbing: the story owns them.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
@@ -108,6 +118,11 @@ WidgetbookUseCase _playground() {
       final meta = context.textKnobOrNull(
         'meta',
         context.sample(en: 'Washer · 2 h ago', es: 'Lavadora · hace 2 h'),
+      );
+      final actor = context.knobs.boolean(
+        label: 'actor',
+        description: "Carlos's orb as the member who did it",
+        initialValue: true,
       );
       final unread = context.knobs.boolean(
         label: 'unread',
@@ -143,6 +158,15 @@ WidgetbookUseCase _playground() {
               tone: tone,
               text: runs.isEmpty ? [ActivityText(spoken)] : runs,
               meta: meta,
+              actor: actor
+                  ? const MemberView(
+                      id: 'carlos',
+                      name: 'Carlos',
+                      initials: 'C',
+                      joinOrder: 1,
+                      semanticLabel: 'Carlos',
+                    )
+                  : null,
             ),
             unread: unread,
             semanticLabel: unread
