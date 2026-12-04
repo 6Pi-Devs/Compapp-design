@@ -485,6 +485,41 @@
       ]
     },
     {
+      "id": "app-liquid-fill",
+      "level": "atom",
+      "class": "AppLiquidFill",
+      "playground": "Atoms/AppLiquidFill/playground",
+      "path": "atoms/app_liquid_fill.dart",
+      "props": [
+        { "name": "level", "type": "double", "required": true, "default": "how full the box is, 0 to 1 (clamped): the remaining time over the usual duration" },
+        { "name": "color", "type": "Color", "required": true, "default": "the liquid: iris-deep on an iris tile for the person's own item, a soft tint on Clay for someone else's" },
+        { "name": "running", "type": "bool", "required": false, "default": "true; false drains the liquid to empty and stops its tickers" },
+        { "name": "staggerIndex", "type": "int", "required": false, "default": "0; even indexes loop the wave over motion.liquid-wave (6 s), odd ones over its max (7 s), so neighbours do not move in step" }
+      ],
+      "variants": ["mine", "others"],
+      "states": ["empty", "quarter", "half", "full", "flat"],
+      "semantics": "Decorative, adds no semantics: the tile that holds it always says the time and its words",
+      "key": "none",
+      "stories": [
+        "Atoms/AppLiquidFill/mine-empty",
+        "Atoms/AppLiquidFill/mine-quarter",
+        "Atoms/AppLiquidFill/mine-half",
+        "Atoms/AppLiquidFill/mine-full",
+        "Atoms/AppLiquidFill/mine-flat",
+        "Atoms/AppLiquidFill/others-empty",
+        "Atoms/AppLiquidFill/others-quarter",
+        "Atoms/AppLiquidFill/others-half",
+        "Atoms/AppLiquidFill/others-full",
+        "Atoms/AppLiquidFill/others-flat"
+      ],
+      "notes": [
+        "The liquid timer of Compapp-design#63, drawn by the internal LiquidFillPainter in foundation/: a back wave in the colour at decor.liquid-back (45%) behind a front wave in the colour, two sine paths of size.liquid-wave-amplitude (4) and size.liquid-wave-length (84) clipped to radius.tile. The waves flatten near empty and full, so 0 draws nothing and 1 fills the box.",
+        "Motion: it rises from empty to its level when it appears (motion.liquid-rise, 700 ms ease-out cubic) and glides the same way to a new level, idles as a linear wave loop of 6 or 7 s, and drains when running turns false (motion.liquid-drain, 500 ms ease-in cubic). Reduce motion sets the level at once with a flat surface and fades out over 150 ms instead of draining.",
+        "Budget: under 0.5 ms per tile and at most six animating. Only the liquid repaints (RepaintBoundary, a painter that listens to its level and phase and reuses its two paths), its tickers follow TickerMode (off screen, a route below, another tab) and stop when the app is paused, and a liquid that appears with tickers off shows its level without rising.",
+        "The stories freeze the tickers (TickerMode off), so the wave stands at phase 0 and the level shows without the rise; the flat state is the reduce motion fallback, through AppAccessibilityScope. The variants put the liquid on the tile it belongs to: mine is iris-deep on an iris box, others iris-soft on Clay, a stand-in for the soft tint of someone else's item that the tile (Compapp-design#64) chooses."
+      ]
+    },
+    {
       "id": "member-row",
       "level": "molecule",
       "class": "MemberRow",
