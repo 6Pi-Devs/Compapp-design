@@ -165,6 +165,10 @@ abstract final class AppSizes {
   /// Border of a room tile, solid or dashed (`size.border-room`).
   static const double borderRoom = 1.5;
 
+  /// Ink border of an outlined control, the secondary button
+  /// (`size.border-control`).
+  static const double borderControl = 1.5;
+
   /// Least height of an event ribbon (`size.ribbon`). It grows with its text.
   static const double ribbon = 28;
 
@@ -250,6 +254,7 @@ abstract final class AppSizes {
     'size.liquid-wave-amplitude': liquidWaveAmplitude,
     'size.liquid-wave-length': liquidWaveLength,
     'size.border-room': borderRoom,
+    'size.border-control': borderControl,
     'size.ribbon': ribbon,
     'size.activity-tile': activityTile,
     'size.presence-control': presenceControl,

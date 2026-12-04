@@ -98,6 +98,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
         contains(WidgetState.pressed),
       ),
     ),
+    KnobCase(
+      'round',
+      'true',
+      (t) => expect(_widget<AppButton>(t).round, isTrue),
+    ),
   ],
   'AppIcon': [
     KnobCase(
