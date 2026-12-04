@@ -924,12 +924,13 @@ void main() {
         final colors = theme.extension<AppColors>()!;
         final pebble = inBarHost(tester, find.byType(AppPebble));
 
-        // The ring of an `isYou` pebble sits inset from the edge: the pixel
-        // there is the pebble color, not the dark ring.
+        // The ring of an `isYou` orb sits 2 px inside the edge: the pixels
+        // there are the member light, not the dark ring. The trailing side,
+        // past the highlight of the Light, is the plain colour.
         final band = await paintedPixels(
           tester,
           barBoundaryKey,
-          region: Rect.fromLTWH(pebble.left + 2, pebble.center.dy, 2, 1),
+          region: Rect.fromLTWH(pebble.right - 4, pebble.center.dy, 2, 1),
         );
 
         expect(tester.widget<AppPebble>(find.byType(AppPebble)).isYou, isFalse);

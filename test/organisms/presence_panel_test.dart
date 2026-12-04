@@ -791,7 +791,11 @@ void main() {
         Future<Color> centerOf(String id) =>
             paintedColorAt(tester, hostBoundaryKey, dot(id).center);
 
-        expect(await centerOf('carlos'), scheme.primary);
+        expect(
+          await centerOf('carlos'),
+          theme.extension<AppColors>()!.mintInk,
+          reason: 'at home is the mint signal',
+        );
         expect(
           await centerOf('luis'),
           scheme.surfaceContainerLowest,

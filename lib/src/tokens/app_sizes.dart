@@ -90,6 +90,17 @@ abstract final class AppSizes {
   /// largest Figtree style (`font.pebble-xl`).
   static const double pebbleXl = 72;
 
+  /// Side of a small member orb (`size.orb-sm`), as on the Items and
+  /// Calendar artboards.
+  static const double orbSm = 32;
+
+  /// Side of a medium member orb (`size.orb-md`).
+  static const double orbMd = 48;
+
+  /// Side of the large member orb of the Account header (`size.orb-lg`). Its
+  /// initials use `font.orb-lg`.
+  static const double orbLg = 88;
+
   /// Side of the away and admin badges, drawn on a medium pebble and up
   /// (`size.pebble-badge`).
   static const double pebbleBadge = 20;
@@ -209,6 +220,9 @@ abstract final class AppSizes {
     'size.pebble-md': pebbleMd,
     'size.pebble-lg': pebbleLg,
     'size.pebble-xl': pebbleXl,
+    'size.orb-sm': orbSm,
+    'size.orb-md': orbMd,
+    'size.orb-lg': orbLg,
     'size.pebble-badge': pebbleBadge,
     'size.pebble-badge-glyph': pebbleBadgeGlyph,
     'size.pebble-badge-offset': pebbleBadgeOffset,

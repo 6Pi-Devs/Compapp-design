@@ -78,7 +78,7 @@ Future<Color> _pixel(WidgetTester tester, Offset at) =>
   final extras = theme.extension<AppColors>()!;
   return switch (tone) {
     AppRingTone.busy => (extras.emberSoft, extras.emberInk),
-    AppRingTone.primary => (scheme.surfaceContainerHigh, scheme.primary),
+    AppRingTone.primary => (scheme.primaryContainer, scheme.primary),
   };
 }
 

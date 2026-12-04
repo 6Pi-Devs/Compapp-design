@@ -1,4 +1,5 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/light_decoration.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +61,21 @@ AppPebble _pebble({
 
 Finder get _away => find.byKey(const Key('pebble.badge.away'));
 Finder get _admin => find.byKey(const Key('pebble.badge.admin'));
+
+/// A point of a 44 px orb past the highlight, where the Light is its plain
+/// colour: farther than 52% of the gradient radius from 32% 26%, and inside
+/// the ring band of an `isYou` orb.
+const _lit = Offset(36, 26);
+
+DecoratedBox _face(WidgetTester tester) => tester.widget<DecoratedBox>(
+  find
+      .descendant(
+        of: find.byType(AppPebble),
+        matching: find.byType(DecoratedBox),
+      )
+      .first,
+);
+
 Finder get _initials =>
     find.descendant(of: find.byType(AppPebble), matching: find.byType(Text));
 
@@ -247,20 +263,30 @@ void main() {
       final scheme = theme.colorScheme;
       final colors = theme.extension<AppColors>()!;
 
-      testWidgets('the pebble color follows the join order, wrapping after '
-          'six ($name)', (tester) async {
+      testWidgets('the orb is the Light of the member, by join order, '
+          'wrapping after four ($name)', (tester) async {
         for (var order = 0; order < 14; order++) {
           await tester.pumpWidget(
             _host(_pebble(joinOrder: order), theme: theme, boundary: true),
           );
 
-          final fill = await _pixel(tester, const Offset(3, 22));
+          final light = colors.lights[order % 4];
+          expect(_face(tester).decoration, LightDecoration.of(light));
           expect(
-            fill,
-            isSameColorAs(colors.lights[order % 4]),
+            await _pixel(tester, _lit),
+            isSameColorAs(light),
             reason: 'join order $order',
           );
         }
+      });
+
+      testWidgets('the highlight is near white at 32% 26% ($name)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_host(_pebble(), theme: theme, boundary: true));
+
+        final highlight = await _pixel(tester, const Offset(14, 11));
+        expect(highlight.computeLuminance(), greaterThan(0.9));
       });
 
       testWidgets('initials are dark ink on the member light in both themes '
@@ -319,21 +345,24 @@ void main() {
         );
 
         final fill = colors.lights.first;
-        for (final (x, expected) in [
-          (1.0, fill),
-          (2.0, colors.onLight),
-          (3.0, colors.onLight),
-          (5.0, fill),
+        // The ring is 2 px wide, 2 px inside the edge of the 44 px circle:
+        // along the middle row, x = 40 and 41 are ring, 42 and 38 the light.
+        // The ring is a curve, so its pixels carry a sliver of anti-aliasing.
+        for (final (x, expected, threshold) in [
+          (42.0, fill, 0.0),
+          (41.0, colors.onLight, 0.06),
+          (40.0, colors.onLight, 0.06),
+          (38.0, fill, 0.0),
         ]) {
           expect(
             await _pixel(tester, Offset(x, 22)),
-            isSameColorAs(expected),
+            isSameColorAs(expected, threshold: threshold),
             reason: 'x = $x',
           );
         }
 
         await tester.pumpWidget(_host(_pebble(), theme: theme, boundary: true));
-        expect(await _pixel(tester, const Offset(3, 22)), isSameColorAs(fill));
+        expect(await _pixel(tester, const Offset(41, 22)), isSameColorAs(fill));
       });
 
       testWidgets('invited and isYou together draw the solid border, not '
@@ -351,7 +380,7 @@ void main() {
           await _pixel(tester, const Offset(1, 22)),
           isSameColorAs(scheme.onSurface),
         );
-        expect((await _pixel(tester, const Offset(0, 22))).a, 1);
+        expect((await _pixel(tester, const Offset(1, 22))).a, 1);
         expect((await _pixel(tester, const Offset(5, 22))).a, 0);
         expect(
           await paintedColorAtCenter(tester, _boundaryKey, _initials),
@@ -405,38 +434,59 @@ void main() {
   });
 
   group('size and shape', () {
-    testWidgets('every size is a square of its side with 30% corners', (
+    testWidgets('every size is a circle in a square box of its side', (
       tester,
     ) async {
       for (final (size, side) in const [
         (AppPebbleSize.s28, 28.0),
+        (AppPebbleSize.s32, 32.0),
         (AppPebbleSize.s36, 36.0),
         (AppPebbleSize.s44, 44.0),
+        (AppPebbleSize.s48, 48.0),
         (AppPebbleSize.s56, 56.0),
         (AppPebbleSize.s72, 72.0),
+        (AppPebbleSize.s88, 88.0),
       ]) {
-        await tester.pumpWidget(_host(_pebble(size: size)));
+        for (final status in AppPebbleStatus.values) {
+          await tester.pumpWidget(
+            _host(_pebble(size: size, status: status, isYou: true)),
+          );
 
-        expect(tester.getSize(find.byType(AppPebble)), Size.square(side));
-        final face = tester.widget<DecoratedBox>(
-          find
-              .descendant(
-                of: find.byType(AppPebble),
-                matching: find.byType(DecoratedBox),
-              )
-              .first,
+          expect(tester.getSize(find.byType(AppPebble)), Size.square(side));
+          expect(
+            (_face(tester).decoration as BoxDecoration).shape,
+            BoxShape.circle,
+            reason: '$size ${status.name}',
+          );
+        }
+      }
+      expect(AppPebbleSize.values.map((size) => size.side), [
+        AppSizes.pebbleXs,
+        AppSizes.orbSm,
+        AppSizes.pebbleSm,
+        AppSizes.pebbleMd,
+        AppSizes.orbMd,
+        AppSizes.pebbleLg,
+        AppSizes.pebbleXl,
+        AppSizes.orbLg,
+      ]);
+    });
+
+    testWidgets('the badges are circles', (tester) async {
+      await tester.pumpWidget(
+        _host(_pebble(status: AppPebbleStatus.away, isAdmin: true)),
+      );
+
+      for (final badge in [_away, _admin]) {
+        final box = tester.widget<DecoratedBox>(
+          find.descendant(of: badge, matching: find.byType(DecoratedBox)),
         );
-        expect(
-          (face.decoration as BoxDecoration).borderRadius,
-          BorderRadius.circular(side * 0.3),
-          reason: '$size',
-        );
+        expect((box.decoration as BoxDecoration).shape, BoxShape.circle);
       }
     });
 
-    testWidgets('badges are 20 from s44 up and not drawn on s28 and s36', (
-      tester,
-    ) async {
+    testWidgets('badges are 20 from s44 up and not drawn on s28, s32 and '
+        's36', (tester) async {
       for (final size in AppPebbleSize.values) {
         await tester.pumpWidget(
           _host(
@@ -454,7 +504,7 @@ void main() {
       }
       expect(
         [for (final size in AppPebbleSize.values) size.hasBadges],
-        [false, false, true, true, true],
+        [false, false, false, true, true, true, true, true],
       );
     });
 
@@ -758,6 +808,123 @@ void main() {
         );
       });
     }
+  });
+
+  group('float', () {
+    Offset paintedOffset(WidgetTester tester) {
+      final transforms = find.descendant(
+        of: find.byType(AppPebble),
+        matching: find.byType(Transform),
+      );
+      if (transforms.evaluate().isEmpty) return Offset.zero;
+      final matrix = tester.widget<Transform>(transforms.first).transform;
+      return Offset(matrix.getTranslation().x, matrix.getTranslation().y);
+    }
+
+    AppPebble floating({int joinOrder = 0}) => AppPebble(
+      initials: 'A',
+      joinOrder: joinOrder,
+      semanticLabel: 'Ana',
+      floating: true,
+    );
+
+    testWidgets('is off by default: lists stay still', (tester) async {
+      await tester.pumpWidget(_host(_pebble()));
+
+      expect(
+        const AppPebble(
+          initials: 'A',
+          joinOrder: 0,
+          semanticLabel: 'A',
+        ).floating,
+        isFalse,
+      );
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(paintedOffset(tester), Offset.zero);
+    });
+
+    testWidgets('rises by 3 px and back over one loop, without moving the '
+        'layout', (tester) async {
+      await tester.pumpWidget(_host(floating()));
+      final box = tester.getRect(find.byType(AppPebble));
+
+      expect(tester.hasRunningAnimations, isTrue);
+      expect(paintedOffset(tester), Offset.zero);
+
+      await tester.pump(AppMotion.float ~/ 2);
+      expect(
+        paintedOffset(tester).dy,
+        moreOrLessEquals(-AppMotion.floatDistance, epsilon: 0.01),
+      );
+      expect(paintedOffset(tester).dx, 0);
+      expect(tester.getRect(find.byType(AppPebble)), box);
+
+      await tester.pump(AppMotion.float ~/ 2);
+      expect(paintedOffset(tester).dy, moreOrLessEquals(0, epsilon: 0.01));
+
+      for (var step = 0; step < 16; step++) {
+        await tester.pump(AppMotion.float ~/ 16);
+        final dy = paintedOffset(tester).dy;
+        expect(dy, lessThanOrEqualTo(0));
+        expect(dy, greaterThanOrEqualTo(-AppMotion.floatDistance));
+      }
+    });
+
+    testWidgets('a loop is 4 to 5 s by the member light, so neighbours do '
+        'not move in step', (tester) async {
+      for (final (order, period) in [
+        (0, AppMotion.float),
+        (3, AppMotion.floatMax),
+        (4, AppMotion.float),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(_host(floating(joinOrder: order)));
+        await tester.pump(period ~/ 2);
+
+        expect(
+          paintedOffset(tester).dy,
+          moreOrLessEquals(-AppMotion.floatDistance, epsilon: 0.01),
+          reason: 'join order $order peaks halfway through $period',
+        );
+      }
+    });
+
+    testWidgets('stays still under reduce motion, and follows the setting', (
+      tester,
+    ) async {
+      Widget hosted({required bool reduce}) => _host(
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
+            child: floating(),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(hosted(reduce: true));
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pump(AppMotion.float ~/ 2);
+      expect(paintedOffset(tester), Offset.zero);
+
+      await tester.pumpWidget(hosted(reduce: false));
+      expect(tester.hasRunningAnimations, isTrue);
+
+      await tester.pumpWidget(hosted(reduce: true));
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(paintedOffset(tester), Offset.zero);
+
+      await tester.pumpWidget(hosted(reduce: false));
+      expect(tester.hasRunningAnimations, isTrue, reason: 'on again');
+    });
+
+    testWidgets('keeps one semantics node while it floats', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(floating()));
+      await tester.pump(AppMotion.float ~/ 4);
+
+      expect(find.bySemanticsLabel('Ana'), findsOneWidget);
+      handle.dispose();
+    });
   });
 
   group('large text', () {

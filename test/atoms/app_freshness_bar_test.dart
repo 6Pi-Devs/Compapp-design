@@ -102,15 +102,15 @@ void main() {
   group('look', () {
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
-      final away = theme.colorScheme.onSurfaceVariant;
+      final colors = theme.extension<AppColors>()!;
 
       testWidgets('each step fills its share from the start in the right '
           'color ($name)', (tester) async {
         for (final (daysAgo, fraction, color) in [
-          (0, 1.0, scheme.primary),
-          (1, 0.85, scheme.primary),
-          (3, 0.6, scheme.primary),
-          (9, 0.25, away),
+          (0, 1.0, colors.mintInk),
+          (1, 0.85, colors.mintInk),
+          (3, 0.6, colors.mintInk),
+          (9, 0.25, colors.emberInk),
         ]) {
           await tester.pumpWidget(_host(_bar(daysAgo), theme: theme));
           final edge = _width * fraction;
@@ -171,13 +171,14 @@ void main() {
       tester,
     ) async {
       final scheme = CompappTheme.light.colorScheme;
+      final colors = CompappTheme.light.extension<AppColors>()!;
       await tester.pumpWidget(_host(_bar(-5)));
-      expect(await _pixel(tester, _width - 6), isSameColorAs(scheme.primary));
+      expect(await _pixel(tester, _width - 6), isSameColorAs(colors.mintInk));
 
       await tester.pumpWidget(_host(_bar(100000)));
       expect(
         await _pixel(tester, _width * 0.25 - 3),
-        isSameColorAs(CompappTheme.light.colorScheme.onSurfaceVariant),
+        isSameColorAs(colors.emberInk),
       );
       expect(
         await _pixel(tester, _width * 0.25 + 3),
@@ -198,13 +199,11 @@ void main() {
   group('right to left', () {
     testWidgets('fills from the right, the start edge', (tester) async {
       final scheme = CompappTheme.light.colorScheme;
+      final mint = CompappTheme.light.extension<AppColors>()!.mintInk;
       await tester.pumpWidget(_host(_bar(3), direction: TextDirection.rtl));
 
-      expect(await _pixel(tester, _width - 6), isSameColorAs(scheme.primary));
-      expect(
-        await _pixel(tester, _width * 0.4 + 3),
-        isSameColorAs(scheme.primary),
-      );
+      expect(await _pixel(tester, _width - 6), isSameColorAs(mint));
+      expect(await _pixel(tester, _width * 0.4 + 3), isSameColorAs(mint));
       expect(
         await _pixel(tester, _width * 0.4 - 3),
         isSameColorAs(scheme.surfaceContainerHigh),
@@ -286,12 +285,13 @@ void main() {
   group('contrast', () {
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
-      final away = theme.colorScheme.onSurfaceVariant;
+      final colors = theme.extension<AppColors>()!;
 
       test('every fill reaches 3:1 on the track and on every surface '
           '($name)', () {
-        final fills = {'primary': scheme.primary, 'away': away};
+        final fills = {'mint': colors.mintInk, 'ember': colors.emberInk};
         final backgrounds = {
+          'air': colors.air,
           'track': scheme.surfaceContainerHigh,
           'card': scheme.surfaceContainerLowest,
           'page': scheme.surface,

@@ -189,6 +189,30 @@ abstract final class AppTypography {
     fontFeatures: _tabular,
   );
 
+  /// Initials of a 48 px member orb (`font.orb-md`). As on [pebbleMd], the
+  /// line (16 px) is shorter than the font, so the text line box clears the
+  /// badge squares of a 48 px orb.
+  static const TextStyle orbMd = TextStyle(
+    fontFamily: bodyFamily,
+    package: package,
+    fontWeight: FontWeight.w700,
+    fontSize: 18,
+    height: 16 / 18,
+    letterSpacing: 0,
+    fontFeatures: _tabular,
+  );
+
+  /// Initials of the 88 px member orb of the Account header (`font.orb-lg`).
+  static const TextStyle orbLg = TextStyle(
+    fontFamily: bodyFamily,
+    package: package,
+    fontWeight: FontWeight.w700,
+    fontSize: 34,
+    height: 1,
+    letterSpacing: 0,
+    fontFeatures: _tabular,
+  );
+
   /// Number in a count badge. The 18 px line is the smallest side of the
   /// badge, so a scaled line keeps its breathing room.
   static const TextStyle badgeCount = TextStyle(
@@ -279,6 +303,8 @@ abstract final class AppTypography {
     'pebble-md': pebbleMd,
     'pebble-lg': pebbleLg,
     'pebble-xl': pebbleXl,
+    'orb-md': orbMd,
+    'orb-lg': orbLg,
     'badge-count': badgeCount,
     'badge-label': badgeLabel,
     'nav-label': navLabel,

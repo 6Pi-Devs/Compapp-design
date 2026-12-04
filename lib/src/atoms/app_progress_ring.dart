@@ -10,7 +10,8 @@ import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:flutter/material.dart';
 
 /// Colors of the ring: [busy] is the in-use ember on a soft ember track,
-/// [primary] the iris on a sunken track.
+/// [primary] the iris on a soft iris track, as Material's progress indicators
+/// in `CompappTheme`.
 enum AppRingTone { busy, primary }
 
 /// A progress ring.
@@ -82,7 +83,7 @@ class AppProgressRing extends StatelessWidget {
     final colors = context.appColors;
     final (track, arc) = switch (tone) {
       AppRingTone.busy => (colors.emberSoft, colors.emberInk),
-      AppRingTone.primary => (scheme.surfaceContainerHigh, scheme.primary),
+      AppRingTone.primary => (scheme.primaryContainer, scheme.primary),
     };
 
     final text = label;

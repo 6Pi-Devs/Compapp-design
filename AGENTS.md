@@ -55,13 +55,12 @@ The durations, curves and springs are the `motion.*` and `spring.*` tokens ([Tok
 
 ### Rollout status
 
-Done on `main`: the palette (light and provisional night), the Unbounded and Figtree type scale, the radii, glow shadows and sizes, the motion and spring tokens, the accessibility plumbing (`AccessibilityPreferences`, `AppAccessibilityScope`), `AppAirBackground`, the Clay and Light materials (`AppClay`, `AppLight`, painted by `ClayDecoration` and `LightDecoration`), and `CompappTheme` with its component themes, which give the Material widgets the app uses without a wrapper the Glasshouse look. Every component already reads the Glasshouse colours and type through the tokens, but keeps the v1 shapes, surfaces and motion until its issue lands:
+Done on `main`: the palette (light and provisional night), the Unbounded and Figtree type scale, the radii, glow shadows and sizes, the motion and spring tokens, the accessibility plumbing (`AccessibilityPreferences`, `AppAccessibilityScope`), `AppAirBackground`, the Clay and Light materials (`AppClay`, `AppLight`, painted by `ClayDecoration` and `LightDecoration`), `CompappTheme` with its component themes, which give the Material widgets the app uses without a wrapper the Glasshouse look, and the member lights and signals ([#59](https://github.com/6Pi-Devs/Compapp-design/issues/59)): `AppPebble` is a member orb painted with Light, `AppStatusDot`, `AppBadge`, `AppFreshnessBar` and `AppProgressRing` follow the mint, ember and iris signals, and `AppIcons` has the glyphs of the artboards. Every other component already reads the Glasshouse colours and type through the tokens, but keeps the v1 shapes, surfaces and motion until its issue lands:
 
 | Still in the v1 look | Re-skinned by |
 |----------------------|---------------|
-| No Glass material yet, and no component paints Clay or Light yet: they still use the neutral `AppShadows.sheet` | [#55](https://github.com/6Pi-Devs/Compapp-design/issues/55), then the re-skins below |
+| No Glass material yet, and no component but `AppPebble` paints Clay or Light yet: they still use the neutral `AppShadows.sheet` | [#55](https://github.com/6Pi-Devs/Compapp-design/issues/55), then the re-skins below |
 | `AppButton`, `AppChip`, `AppSwitch`, `AppTextField`, `AppCodeInput` | [#58](https://github.com/6Pi-Devs/Compapp-design/issues/58) |
-| `AppPebble`, `AppBadge`, `AppStatusDot`, `AppFreshnessBar`, `AppProgressRing`, `AppIcon` | [#59](https://github.com/6Pi-Devs/Compapp-design/issues/59) |
 | `MemberRow`, `RoomTile`, `TaskRow`, `ActivityRow`, `EventRibbon` | [#60](https://github.com/6Pi-Devs/Compapp-design/issues/60) |
 | `AppTopBar`, `SheetHeader`, `AppSnackbar`, `AppConfirmDialog`, `PresenceSwitch`, `KnockButton` | [#61](https://github.com/6Pi-Devs/Compapp-design/issues/61) |
 | `ActivityList`, `CalendarStrip`, `ItemSheet`, `PresencePanel`, `RoomDrawBoard`, `RoomEditor`, `TaskComposer`, `AppSheet`, `AppFormPage`, `AppHomeShell` | [#62](https://github.com/6Pi-Devs/Compapp-design/issues/62) |
@@ -321,7 +320,7 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `color.clay` | `ColorScheme.surface`, `surfaceContainerLowest` (also `surfaceBright`, `surfaceContainerLow`): what people read on, and the fill of dialogs, sheets, cards, menus, pickers and the navigation bar |
 | `color.clay-sunken` | `ColorScheme.surfaceContainer`, `surfaceContainerHigh` (also `surfaceDim`, `surfaceContainerHighest`): sunken tracks and the fill of a disabled control |
 | `color.ink` | `ColorScheme.onSurface`, `ThemeData.iconTheme` color |
-| `color.ink-muted` | `ColorScheme.onSurfaceVariant` (also `outline`). Also the away color: the away badge and dot, the away side of `PresenceSwitch`, the stale freshness bar, with `clay` for a glyph on it |
+| `color.ink-muted` | `ColorScheme.onSurfaceVariant` (also `outline`). Also the away color: the away badge and dot, the away side of `PresenceSwitch`, with `clay` for a glyph on it |
 | `color.line` | `ColorScheme.outlineVariant` |
 | `color.iris` | `ColorScheme.primary`. On Air only for the display numeral at 54 px and above (3.9:1) |
 | `color.on-iris` | `ColorScheme.onPrimary` |
@@ -331,9 +330,9 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `color.air-peach`, `air-lilac`, `air-sky`, `air-butter` | `AppColors.airPeach`, `airLilac`, `airSky`, `airButter`: mesh lights of the Air ground (lilac is the worst backdrop for text) |
 | `color.glass` | `AppColors.glass`: tint of the Glass material, white at 52% (10% at night), written `#RRGGBBAA` in the JSON |
 | `color.iris-deep`, `on-iris-muted` | `AppColors.irisDeep` (links and iris text on Glass, the liquid fill), `onIrisMuted` (secondary text on iris) |
-| `color.ember`, `ember-ink`, `ember-soft` | `AppColors.ember` (late or waiting, a fill with `on-light` text), `emberInk` (in-use text, ring and lock; also `ColorScheme.tertiary`), `emberSoft` (fill of something in use; also `tertiaryContainer`) |
-| `color.mint`, `mint-ink`, `mint-soft` | `AppColors.mint` (free or done, a fill or glow with `on-light` text; the edge of a home `RoomTile`), `mintInk` (also `ColorScheme.secondary`), `mintSoft` (also `secondaryContainer`) |
-| `light.*` | `AppColors.lights` (rose, azure, amber, teal), `AppColors.lightAt(joinOrder)`: member lights, wrapping after four |
+| `color.ember`, `ember-ink`, `ember-soft` | `AppColors.ember` (late or waiting, a fill with `on-light` text, such as the count of `AppBadge`), `emberInk` (in-use text, ring and lock, the busy `AppStatusDot` and the stale `AppFreshnessBar`; also `ColorScheme.tertiary`), `emberSoft` (fill of something in use; also `tertiaryContainer`) |
+| `color.mint`, `mint-ink`, `mint-soft` | `AppColors.mint` (free or done, a fill or glow with `on-light` text; the edge of a home `RoomTile`), `mintInk` (the home `AppStatusDot` and the `AppFreshnessBar` until stale, where a small mark needs 3:1; also `ColorScheme.secondary`), `mintSoft` (also `secondaryContainer`) |
+| `light.*` | `AppColors.lights` (rose, azure, amber, teal), `AppColors.lightAt(joinOrder)`: member lights, wrapping after four. `AppPebble` paints them as orbs with `LightDecoration` |
 | `color.on-light` | `AppColors.onLight`: initials and ring on a member light, text on mint or ember. Ink in both themes, because those fills stay bright at night |
 | `font.numeral`, `display`, `headline`, `title` | `TextTheme.displayLarge` (Unbounded 800, 64/64, -3 tracking: the one huge number of a screen, the only iris text on Air), `displayMedium` (Unbounded 800, 30/36, -1), `headlineSmall` (Unbounded 800, 28/32, not on the specimen), `titleLarge` (Unbounded 700, 18/24) |
 | `font.body-lg`, `body`, `caption` | `TextTheme.bodyLarge` (Figtree 500, 17/24), `bodyMedium` (Figtree 500, 15/22, not on the specimen), `bodySmall` (Figtree 500, 13/18) |
@@ -344,7 +343,7 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `space.xs` to `xxl` | `AppSpacing.xs`, `sm`, `md`, `lg`, `xl`, `xxl` (4, 8, 16, 24, 32, 48) |
 | `radius.pill` | `AppRadius.pill` (9999, a stadium): everything tappable, buttons, chips, switches, the nav plate, ribbons, badges, the freshness bar |
 | `radius.row`, `tile`, `sheet` | `AppRadius.row` (26: rows, fields, code cells, the snackbar), `tile` (32: tiles and cards), `sheet` (36: sheets and dialogs) |
-| `radius.orb`, `radius.pebble` | `AppRadius.orb(size)` (a circle: glyph tiles, member orbs), `AppRadius.pebble(size)`. A focus ring around a text, which has no shape, is rounded by its own width (`size.border-emphasis`) |
+| `radius.orb`, `radius.pebble` | `AppRadius.orb(size)` (a circle: glyph tiles, member orbs, the outline of `AppPebble`), `AppRadius.pebble(size)`. A focus ring around a text, which has no shape, is rounded by its own width (`size.border-emphasis`) |
 | `elevation.sheet` | `AppShadows.sheet` |
 | `elevation.flat` | `AppSizes.hairline` (1px `colorScheme.outlineVariant` border): the hairline of Clay |
 | `elevation.clay` | `AppShadows.clay` (`0 10 28`, iris-deep at 10%). `AppClay` and `ClayDecoration` paint Clay with it, the `flat` hairline and clay; sunken Clay is clay-sunken with neither, and with high contrast both take an ink-muted (`outline`) hairline |
@@ -372,7 +371,8 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `size.dash`, `dash-gap` | `AppSizes.dash` (4), `dashGap` (3): dash pattern of a 1 px dashed border, scaled by the border width |
 | `size.pebble-xs` to `pebble-xl` | `AppSizes.pebbleXs` to `pebbleXl` (28, 36, 44, 56, 72): sides of `AppPebble` |
 | `font.pebble-xs` to `pebble-xl`, `pebble-xs-pair` | `AppTypography.pebbleXs` to `pebbleXl` (Figtree 700, 12, 14, 15, 20 and 28, since Unbounded is too wide for two initials; `pebbleXsPair` is 10 px, for two initials on the smallest pebble; line height equal to size, except 12 for the 15 px one so it clears the badges of a 44 px pebble): initials of `AppPebble` |
-| `size.pebble-badge`, `pebble-badge-glyph`, `pebble-badge-offset` | `AppSizes.pebbleBadge*`: away and admin badges (20 box, 11 glyph), drawn from s44 up, and how far they hang outside |
+| `size.orb-sm`, `orb-md`, `orb-lg`, `font.orb-md`, `orb-lg` | `AppSizes.orbSm`, `orbMd`, `orbLg` (32, 48, 88): the orb sizes of the artboards, `AppPebbleSize.s32`, `s48`, `s88`. Their initials: `font.pebble-xs` (12) on 32, `AppTypography.orbMd` (Figtree 700, 18 on a 16 line, so the line box clears the badges of a 48 px orb) and `orbLg` (34/34) |
+| `size.pebble-badge`, `pebble-badge-glyph`, `pebble-badge-offset` | `AppSizes.pebbleBadge*`: away and admin badges (20 circle, 11 glyph), drawn from s44 up, and how far they hang outside |
 | `size.border-dashed` | `AppSizes.borderDashed` (1.5): dashed outline of an invited pebble |
 | `size.dot`, `dot-unread` | `AppSizes.dot` (8), `dotUnread` (10): `AppStatusDot` |
 | `size.badge-count`, `badge-count-padding` | `AppSizes.badgeCount` (18, smallest side), `badgeCountPadding` (5): `AppBadge` |

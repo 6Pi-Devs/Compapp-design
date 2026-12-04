@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
+import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
@@ -18,12 +19,21 @@ enum AppBadgeTone {
 
   /// Soft primary fill with ink text.
   soft,
+
+  /// The Glasshouse signal for something waiting: the ember fill with ink
+  /// (`AppColors.onLight`) text, the same in both themes. A count in this
+  /// tone is cut out of what it hangs on by a white ring, as on the activity
+  /// bell.
+  ember,
 }
 
 /// A count or a short label on a small colored shape.
 ///
 /// [AppBadge.count] is a pill that is at least 18 square, shows the number up
-/// to [maxCount] and `99+` beyond it, in primary by default. A negative count
+/// to [maxCount] and `99+` beyond it, in ember by default. An ember count has
+/// a 2 px white ring painted outside its shape (the white of the Light
+/// material, `AppShadows.lightHighlight`): the ring does not change the layout
+/// size, so leave it room in a parent that clips. A negative count
 /// is shown as 0. The badge renders "0" when it is given 0: callers hide it
 /// instead when there is nothing to count.
 /// [AppBadge.label] is a pill around a short text, soft by
@@ -43,7 +53,7 @@ enum AppBadgeTone {
 class AppBadge extends StatelessWidget {
   const new count(
     int this.count, {
-    this.tone = AppBadgeTone.primary,
+    this.tone = AppBadgeTone.ember,
     this.semanticLabel,
     super.key,
   }) : assert(count >= 0, 'A count cannot be negative'),
@@ -77,13 +87,28 @@ class AppBadge extends StatelessWidget {
       AppBadgeTone.primary => (scheme.primary, scheme.onPrimary),
       AppBadgeTone.busy => (context.appColors.emberSoft, scheme.onSurface),
       AppBadgeTone.soft => (scheme.primaryContainer, scheme.onSurface),
+      AppBadgeTone.ember => (
+        context.appColors.ember,
+        context.appColors.onLight,
+      ),
     };
 
     final count = this.count;
     final Widget badge;
     if (count != null) {
       badge = DecoratedBox(
-        decoration: ShapeDecoration(color: fill, shape: const StadiumBorder()),
+        decoration: ShapeDecoration(
+          color: fill,
+          shape: tone == AppBadgeTone.ember
+              ? const StadiumBorder(
+                  side: BorderSide(
+                    color: AppShadows.lightHighlight,
+                    width: AppSizes.borderEmphasis,
+                    strokeAlign: BorderSide.strokeAlignOutside,
+                  ),
+                )
+              : const StadiumBorder(),
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minWidth: AppSizes.badgeCount,
