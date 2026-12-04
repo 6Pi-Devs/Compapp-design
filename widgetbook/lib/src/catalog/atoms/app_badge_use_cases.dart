@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// One use case per form and tone: a count, a count past 99, and a label.
+/// The ember count is the one of the activity bell, ringed in white.
 WidgetbookComponent buildAppBadge() {
   return WidgetbookComponent(
     name: 'AppBadge',
@@ -40,6 +41,7 @@ Widget _badge(BuildContext context, _Form form, AppBadgeTone tone) {
         es: 'Sin aplicar',
       ),
       AppBadgeTone.soft => context.sample(en: 'Yours', es: 'Tuyo'),
+      AppBadgeTone.ember => context.sample(en: 'Waiting', es: 'En espera'),
     }, tone: tone),
   };
 }
@@ -73,7 +75,7 @@ WidgetbookUseCase _playground() {
         'tone',
         AppBadgeTone.values,
         initial: switch (form) {
-          _PlaygroundForm.count => AppBadgeTone.primary,
+          _PlaygroundForm.count => AppBadgeTone.ember,
           _PlaygroundForm.label => AppBadgeTone.soft,
         },
         description: 'Starts at the default of the form until it is changed',

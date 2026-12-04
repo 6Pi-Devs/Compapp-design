@@ -1,3 +1,4 @@
+import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_progress.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
@@ -47,10 +48,13 @@ enum AppFreshness {
 /// line up. It is never the only cue: the track is the sunken surface, so the
 /// end of the bar is not visible, and the text is what says how long ago.
 ///
-/// It is calm on purpose: the fill is primary until the task is stale, then the
-/// quiet ink-muted. Never a danger color, never a person, and no word like
-/// "overdue". The bar fills the width it is given, from the start edge in
-/// either reading direction, and keeps its height at every text scale.
+/// It follows the Glasshouse signals: the fill is mint (done) until the task is
+/// stale, then ember (waiting). Both are the ink tones of the signals
+/// (`AppColors.mintInk`, `AppColors.emberInk`), which keep 3:1 on the track and
+/// on every surface in both themes. It stays calm: never a danger color, never
+/// a person, and no word like "overdue". The bar fills the width it is given,
+/// from the start edge in either reading direction, and keeps its height at
+/// every text scale.
 ///
 /// The text beside it names the age, so [semanticLabel] is required but may be
 /// null: pass a label ("Done today") when the bar stands alone, and null when
@@ -68,10 +72,11 @@ class AppFreshnessBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final colors = context.appColors;
     final freshness = AppFreshness.fromAgeDays(ageDays);
     final fill = freshness == AppFreshness.stale
-        ? scheme.onSurfaceVariant
-        : scheme.primary;
+        ? colors.emberInk
+        : colors.mintInk;
 
     final bar = SizedBox(
       height: AppSizes.freshnessBar,

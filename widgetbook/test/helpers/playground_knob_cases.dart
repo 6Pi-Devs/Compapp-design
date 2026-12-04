@@ -304,6 +304,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<AppPebble>(t).isAdmin, isTrue),
     ),
     KnobCase(
+      'floating',
+      'true',
+      (t) => expect(_widget<AppPebble>(t).floating, isTrue),
+    ),
+    KnobCase(
       'initials',
       'Z',
       (t) => expect(_widget<AppPebble>(t).initials, 'Z'),

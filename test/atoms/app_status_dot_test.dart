@@ -75,7 +75,7 @@ void main() {
         tester,
       ) async {
         final filled = {
-          AppDotStatus.home: scheme.primary,
+          AppDotStatus.home: colors.mintInk,
           AppDotStatus.busy: colors.emberInk,
           AppDotStatus.unread: scheme.primary,
         };
@@ -206,10 +206,10 @@ void main() {
       final scheme = theme.colorScheme;
       final colors = theme.extension<AppColors>()!;
 
-      test('every dot reaches 3:1 on the card, the page and a sunken '
-          'surface ($name)', () {
+      test('every dot reaches 3:1 on the card, the page, air and a '
+          'sunken surface ($name)', () {
         final dots = {
-          'home': scheme.primary,
+          'home': colors.mintInk,
           'unread': scheme.primary,
           'busy': colors.emberInk,
           'away ring': scheme.onSurfaceVariant,
@@ -217,6 +217,7 @@ void main() {
         final surfaces = {
           'card': scheme.surfaceContainerLowest,
           'page': scheme.surface,
+          'air': colors.air,
           'sunken': scheme.surfaceContainerHigh,
         };
         expectContrast(
