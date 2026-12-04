@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,14 +32,18 @@ MemberView _member({
   isAdmin: isAdmin,
 );
 
-MemberRow _row({
+/// The row inside a Clay group, where it paints no surface and no padding, so
+/// the layout tests measure its content. The surface has its own group.
+Widget _row({
   MemberView? member,
   String? subtitle = 'In Bedroom 1',
   String? trailing = 'since 3 h',
-}) => MemberRow(
-  member: member ?? _member(),
-  subtitle: subtitle,
-  trailing: trailing,
+}) => ClayGroupScope(
+  child: MemberRow(
+    member: member ?? _member(),
+    subtitle: subtitle,
+    trailing: trailing,
+  ),
 );
 
 Finder _key(String id) => find.byKey(Key('member.$id'));
@@ -504,7 +509,7 @@ void main() {
     const longSubtitle = 'Ausencia registrada en el calendario compartido';
     const longTrailing = 'hasta el viernes por la noche';
 
-    MemberRow longRow() => _row(
+    Widget longRow() => _row(
       member: _member(
         name: longName,
         initials: 'MA',
@@ -1278,6 +1283,53 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'at ${scale}x');
         expect(tester.getSize(_key('ana')).width, lessThanOrEqualTo(hostWidth));
       }
+    });
+  });
+
+  group('surface', () {
+    MemberRow alone() => MemberRow(member: _member(), subtitle: 'In Bedroom 1');
+    Finder clay() =>
+        find.descendant(of: _key('ana'), matching: find.byType(DecoratedBox));
+
+    testWidgets('alone in a list it is a Clay row, 72 tall, 12 inside', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(alone()));
+      final decoration =
+          tester.widget<DecoratedBox>(clay().first).decoration as BoxDecoration;
+
+      expect(decoration.color, CompappTheme.light.colorScheme.surface);
+      expect(decoration.boxShadow, AppShadows.clay);
+      expect(
+        decoration.borderRadius,
+        const BorderRadius.all(Radius.circular(AppRadius.row)),
+      );
+      final row = tester.getRect(_key('ana'));
+      expect(row.height, AppSizes.row + 2 * AppSpacing.xs);
+      expect(
+        tester.getRect(_pebble).left - row.left,
+        AppSpacing.sm + AppSpacing.xs,
+      );
+    });
+
+    testWidgets('in a Clay group it paints no surface of its own', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(AppClay(child: alone())));
+
+      expect(
+        find.descendant(
+          of: _key('ana'),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is DecoratedBox &&
+                (widget.decoration as BoxDecoration).boxShadow ==
+                    AppShadows.clay,
+          ),
+        ),
+        findsNothing,
+      );
+      expect(tester.getSize(_key('ana')).height, AppSizes.row);
     });
   });
 }

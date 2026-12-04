@@ -1,4 +1,5 @@
 import 'package:compapp_design/src/atoms/app_button.dart';
+import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/foundation/header_body.dart';
 import 'package:compapp_design/src/models/item_sheet_mode.dart';
 import 'package:compapp_design/src/models/item_sheet_view.dart';
@@ -230,9 +231,11 @@ class _Usage extends StatelessWidget {
         color: Theme.of(context).colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(AppRadius.tile),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: ItemSheet._gap),
-        child: MemberRow(member: usage.member, subtitle: usage.subtitle),
+      child: ClayGroupScope(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: ItemSheet._gap),
+          child: MemberRow(member: usage.member, subtitle: usage.subtitle),
+        ),
       ),
     );
   }

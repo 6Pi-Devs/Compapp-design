@@ -606,6 +606,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
   ],
   'ActivityRow': [
     KnobCase(
+      'actor',
+      'false',
+      (t) => expect(_widget<ActivityRow>(t).entry.actor, isNull),
+    ),
+    KnobCase(
       'icon',
       'oven',
       (t) => expect(_widget<ActivityRow>(t).entry.icon, AppIcons.oven),

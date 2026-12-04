@@ -721,6 +721,105 @@ void main() {
       expectNoMidWordBreaks(tester, _message, bold: true);
     });
   });
+
+  group('actor orb', () {
+    const carlos = MemberView(
+      id: 'carlos',
+      name: 'Carlos',
+      initials: 'C',
+      joinOrder: 1,
+      semanticLabel: 'Carlos',
+    );
+    ActivityRow withActor({bool unread = true}) => ActivityRow(
+      entry: const ActivityView(
+        id: 'a1',
+        icon: AppIcons.washer,
+        text: [ActivityText('Carlos ', strong: true), ActivityText('left')],
+        actor: carlos,
+      ),
+      unread: unread,
+      semanticLabel: _label,
+      onTap: () {},
+    );
+
+    testWidgets('draws the actor as a 32 orb between the texts and the dot', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(withActor()));
+      final orb = tester.widget<AppPebble>(find.byType(AppPebble));
+
+      expect(orb.size, AppPebbleSize.s32);
+      expect(orb.initials, 'C');
+      expect(orb.joinOrder, 1);
+      final orbRect = tester.getRect(find.byType(AppPebble));
+      expect(orbRect.left, greaterThan(tester.getRect(_message).right));
+      expect(orbRect.right, lessThan(tester.getRect(_dot).left));
+      expect(
+        orbRect.center.dy,
+        closeTo(tester.getCenter(_tile.first).dy, 0.01),
+      );
+    });
+
+    testWidgets('adds nothing to the spoken label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(withActor()));
+
+      expect(
+        tester.getSemantics(_button),
+        matchesSemantics(
+          label: _label,
+          isButton: true,
+          isFocusable: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('no actor draws no orb', (tester) async {
+      await tester.pumpWidget(host(_row()));
+
+      expect(find.byType(AppPebble), findsNothing);
+    });
+  });
+
+  group('surface', () {
+    Finder clay() => find.ancestor(
+      of: _button,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            (widget.decoration as BoxDecoration).borderRadius ==
+                const BorderRadius.all(Radius.circular(AppRadius.row)),
+      ),
+    );
+
+    testWidgets('alone in a list it is a Clay row the size of the button', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(_row()));
+
+      expect(clay(), findsOneWidget);
+      expect(tester.getRect(clay()), tester.getRect(_button));
+      final decoration =
+          tester.widget<DecoratedBox>(clay()).decoration as BoxDecoration;
+      expect(
+        decoration.borderRadius,
+        const BorderRadius.all(Radius.circular(AppRadius.row)),
+      );
+    });
+
+    testWidgets('in a Clay group it paints no surface of its own', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(AppClay(child: _row())));
+
+      expect(clay(), findsNothing);
+    });
+  });
 }
 
 /// A text scaler that adds to the font size instead of multiplying it, as the

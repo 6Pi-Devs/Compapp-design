@@ -496,6 +496,7 @@
         "Raised: clay (white, night-raise at night), a 1 px line hairline and AppShadows.clay (0 10 28, iris-deep at 10%). Sunken: clay-sunken with no hairline and no shadow, as the wells of the Glasshouse artboards.",
         "High contrast, read through AccessibilityPreferences: the hairline of both is ink-muted (colorScheme.outline), so the boundary keeps 3:1 against the page and against clay.",
         "No blur: the cost is one shadow. It is a transparent Material clipped to its corners, so the ink of a button inside shows on the clay.",
+        "It is a Clay group: a reading row inside it (MemberRow, ActivityRow) paints no Clay of its own and no side padding, so a group of rows with dividers, such as the Account details, is one surface.",
         "Night values are provisional until the night review (Compapp-design#79)."
       ]
     },
@@ -693,6 +694,8 @@
       "semantics": "One merged node, not interactive: member.semanticLabel (it names the member and says you, admin and away), then the subtitle, then the trailing text. The visible name, the pebble and the dot add nothing of their own, so nothing is said twice",
       "key": "member.<accountId>",
       "notes": [
+        "Glasshouse (Compapp-design#60): standing alone in a list the row is a Clay row (radius.row, 26) with 12 of padding at its sides and 4 more above and below its content, so it is 72 tall at least, and a list spaces rows by 8 without dividers. Inside a Clay group (AppClay, or the card of PresencePanel and the usage well of ItemSheet) it paints no surface and no side padding and is 64 at least, as before: the group owns the surface and its dividers, so Clay is never stacked on Clay.",
+        "The status is in words (trailing) beside the orb, as on the artboards. The pebble stays s44, the smallest size that draws the away and admin badges.",
         "Layout: the pebble and the texts take up to two thirds of the row and the trailing text one third, beside each other. When the longest word of the name or the subtitle does not fit beside the pebble in its share, or the longest word of the trailing text does not fit in its third, the trailing text and its dot move under the texts and the texts take the width the pebble leaves (as the home AppTopBar does with its buttons), so no word breaks at large text. At a text scale of 1.0 in a phone column the row is laid out as before.",
         "A small private render object lays the row out, with intrinsic and dry layout, not a LayoutBuilder, so the golden harness can measure it.",
         "One case is left: a word wider than the whole row. It wraps by its letters, so all of it stays visible at 200% (WCAG 1.4.4); the name is never cut with an ellipsis.",
@@ -1001,16 +1004,17 @@
       "playground": "Molecules/ActivityRow/playground",
       "path": "molecules/activity_row.dart",
       "props": [
-        { "name": "entry", "type": "ActivityView", "required": true, "default": "id, glyph (icon), tone (neutral or busy), text (a list of runs, each with a strong flag, in the word order of the language) and meta (muted line under it)" },
+        { "name": "entry", "type": "ActivityView", "required": true, "default": "id, glyph (icon), tone (neutral or busy), text (a list of runs, each with a strong flag, in the word order of the language), meta (muted line under it) and actor (MemberView?, drawn as a 32 orb before the dot; null for none)" },
         { "name": "unread", "type": "bool", "required": true, "default": "unread: a dot at the end of the row" },
         { "name": "semanticLabel", "type": "String", "required": true, "default": "spoken description of the entry: it says whether the entry is unread (\"Unread. Carlos finished your washer\") and holds the visible text in the same words (WCAG 2.5.3)" },
         { "name": "onTap", "type": "VoidCallback", "required": true }
       ],
       "variants": ["neutral", "busy"],
       "states": ["unread", "read"],
-      "semantics": "One focusable button named by semanticLabel, activated by tap, Enter and Space. The tile, the texts and the unread dot add nothing of their own, so nothing is said twice. Unread is a shape (the dot) and is in the spoken label, never color alone. Calm: busy is ember, never a danger color, never who is behind",
+      "semantics": "One focusable button named by semanticLabel, activated by tap, Enter and Space. The tile, the texts, the actor orb and the unread dot add nothing of their own, so nothing is said twice. Unread is a shape (the dot) and is in the spoken label, never color alone. Calm: busy is ember, never a danger color, never who is behind",
       "key": "activity.<entryId>",
       "notes": [
+        "Glasshouse (Compapp-design#60): standing alone in a list the row is a Clay row (radius.row, 26), the size of its button; inside a Clay group (AppClay, the card of ActivityList) it paints no surface. The actor orb is the AppPebble of ActivityView.actor at s32, centered on the tile, between the texts and the unread dot.",
         "Board gaps: the tile glyph is 18 (size.glyph-lg) where the board draws 20, and the tile is a circle (radius.orb), as the Glasshouse glyph tiles are.",
         "Board gaps: the row is 64 tall with 12 of padding where the board draws 68 with 14, and the 2 px between the message and the meta line is not drawn. None of 14, 2 or 68 is a token, and a row that is 64 like the member row keeps the list rhythm.",
         "The line is a list of runs (ActivityText with a strong flag) so the bold part can sit anywhere, as in 'Room draw: you got Bedroom 1'."
