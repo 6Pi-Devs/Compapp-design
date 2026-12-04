@@ -1,4 +1,5 @@
 import 'package:compapp_design/src/atoms/app_icon.dart';
+import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/foundation/equal_pair.dart';
 import 'package:compapp_design/src/foundation/render_equal_pair.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
@@ -102,7 +103,7 @@ class PresenceSwitch extends StatelessWidget {
           padding: const EdgeInsets.all(_inset + AppSizes.hairline),
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: target),
-            duration: MediaQuery.disableAnimationsOf(context)
+            duration: AccessibilityPreferences.reduceMotionOf(context)
                 ? Duration.zero
                 : AppMotion.presence,
             curve: AppMotion.presenceCurve,

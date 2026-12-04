@@ -52,7 +52,8 @@ lib/
     tokens/               AppColors, AppSpacing, AppRadius, AppShadows, AppMotion, AppSizes, AppStateLayers, AppOpacity, AppProgress, AppDecor, AppTypography (AppPalette is internal)
     theme/                CompappTheme.light / dark
     models/               view models and shared enums (MemberView, RoomView, AppIcons)
-    foundation/           internal building blocks shared by components, not components (EqualPair, HeaderBody, DashedBorder, DashedOutlinePainter)
+    foundation/           internal building blocks shared by components, not components (EqualPair, HeaderBody, DashedBorder, DashedOutlinePainter, AccessibilityPreferences)
+    accessibility/        AppAccessibilityScope: public, the app feeds the accessibility settings Flutter does not report
     atoms/                single-purpose controls (AppButton, AppPebble, AppChip)
     molecules/            atoms composed into a unit (MemberRow, RoomTile)
     organisms/            sections made of molecules (FloorplanMap, PresencePanel)
@@ -71,7 +72,8 @@ fonts/                      bundled Bricolage Grotesque and Instrument Sans, wit
 | `tokens` | Flutter `painting` and `material` types | everything else in `src/` |
 | `models` | Dart SDK, Flutter `painting` and `foundation` types (`@immutable`), other `models` | `tokens` and everything above |
 | `theme` | `tokens` | atoms and above |
-| `foundation` | `tokens`, `models`, other `foundation` files | atoms and above, `theme` |
+| `foundation` | `tokens`, `models`, other `foundation` files | atoms and above, `theme`, `accessibility` |
+| `accessibility` | `foundation` (`AccessibilityOverrides`) | everything else in `src/` |
 | `atoms` | `tokens`, `models`, `foundation`, and `AppIcon` (the only atom an atom may use, so a button can show an icon) | every other atom, molecules and above |
 | `molecules` | `tokens`, `models`, `foundation`, `atoms` | other molecules, organisms and above |
 | `organisms` | `tokens`, `models`, `foundation`, `atoms`, `molecules` | other organisms, templates |
@@ -89,6 +91,20 @@ Imports under `lib/` are `package:compapp_design/...`. Tests may import `test/he
 `lib/src/foundation/` holds the building blocks that more than one component needs and that are not components themselves: a render object (`RenderEqualPair`, with its widget `EqualPair`; `RenderHeaderBody`, with `HeaderBody`, a header over a body that scrolls together when the header is too tall), a border (`DashedBorder`), a painter (`DashedOutlinePainter`). It exists so a layout or a drawing is written once instead of copied into each component that needs it. Atoms, molecules, organisms and templates may import it, and it imports only tokens, models, its own files and what every level may import (Flutter, the Dart SDK), never a component.
 
 It is internal: the barrel does not export it, so an app cannot reach it, and it is not in `components.json` (it has no widget to catalog, no story and no golden of its own). `test/manifest_test.dart` skips it on purpose and fails if `components.json` lists a file in it or any `export` under `lib/` points into it. What it draws is covered by the tests of the components that use it and by its own tests in `test/foundation/`. A piece moves here when a second component needs the same code, not before, and the pieces of one family move together: `DashedOutlinePainter` has one user (`AppEmptyState`), but it draws through the same `paintDashedOutline` as `DashedBorder`, which three components use.
+
+### Accessibility settings
+
+Three system settings choose the accessibility fallback of a component: reduce motion (idle motion off, springs become fades), reduce transparency and high contrast (glass becomes clay, air becomes its plain colour). A component reads them only through the internal reader `AccessibilityPreferences` (`lib/src/foundation/accessibility_preferences.dart`): `reduceMotionOf`, `reduceTransparencyOf` and `highContrastOf`. It never reads `MediaQuery.disableAnimations`, `MediaQuery.highContrast` or `PlatformDispatcher.accessibilityFeatures` itself, nor `AppAccessibilityScope`; `test/foundation/accessibility_preferences_test.dart` fails if a file under `atoms/`, `molecules/`, `organisms/` or `templates/` names any of them.
+
+The app puts the public `AppAccessibilityScope` (`lib/src/accessibility/`) above its `MaterialApp`. Each value it passes wins; null follows the system:
+
+| Setting | Without a value from the app (Flutter 3.47.8) |
+|---------|-----------------------------------------------|
+| Reduce motion | `MediaQuery.disableAnimations` (Android "Remove animations", which sets the transition animation scale to 0) or `AccessibilityFeatures.reduceMotion` (iOS Reduce Motion, which does not set `disableAnimations` and is not in `MediaQuery`; the scope listens to it, so a change applies without a restart) |
+| High contrast | `MediaQuery.highContrast` (iOS Increase Contrast; Android 14+ when the contrast setting is above standard) |
+| Reduce transparency | High contrast. Flutter does not report iOS Reduce Transparency and Android has no such setting, so the app reads it through its own platform channel and passes it in |
+
+The catalog's "Accessibility settings" addon turns each setting on through the same scope, and `withAccessibilitySetting` / `pumpUseCaseWith` (`widgetbook/test/helpers/use_case_harness.dart`) pump a use case the same way. A component with a fallback shows it in a fixed use case wrapped in `AppAccessibilityScope`, so its golden holds it.
 
 ### Templates
 
@@ -120,7 +136,7 @@ The analyzer enforces the Dart 3.13 shorthand. Write `const new(this.x)` for the
 | Strings | Labels, hints, errors and semantic labels arrive as `String` props. No literals in widgets. |
 | Semantics | Interactive widgets take a required `semanticLabel`, unless they render a visible text label passed in as a prop (that label names them). Icon-only widgets always require it. Decorative widgets are excluded from semantics. |
 | Keys | Stable `Key('<scope>.<thing>.<id>')` pattern, copied from the manifest, for example `Key('floorplan.room.<roomId>')`. The id comes from a prop, never from list position. |
-| Motion | Respect `MediaQuery.disableAnimations`. Durations and curves come from `AppMotion`. |
+| Motion | Respect reduce motion, read through `AccessibilityPreferences` (see [Accessibility settings](#accessibility-settings)). Durations and curves come from `AppMotion`. |
 | Calm | Danger colors only in destructive flows. Never show who is behind on a task. |
 | Text scale | Text grows with the system text scale and is never clamped, so layouts wrap and grow. The one exception is `AppNavBar`: its labels and badge counts stop growing at 1.3, as the labels of Material's `NavigationBar` do (`_kMaxLabelTextScaleFactor` in `flutter/lib/src/material/navigation_bar.dart`, which says a bottom bar loses its usability at larger sizes), because four columns of a phone cannot hold a word at 2.0. The semantics keep the full label. A new exception needs the same written reason here. |
 | Contrast and targets | Text contrast at least 4.5:1. The boundary of an interactive component (field border, switch off track outline, chip and outlined button border, empty code cell) is `colorScheme.outline` (ink-muted) so it keeps 3:1 against the page (WCAG 1.4.11); `outlineVariant` (line) is for decorative hairlines only. Hit area at least `AppSizes.minTarget` (48), drawn size at least `AppSizes.minDrawn` (44). |

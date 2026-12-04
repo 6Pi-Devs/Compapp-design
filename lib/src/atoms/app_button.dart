@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:compapp_design/src/atoms/app_icon.dart';
+import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/tokens/app_motion.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
@@ -275,7 +276,7 @@ class _SpinnerState extends State<_Spinner>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AccessibilityPreferences.reduceMotionOf(context)) {
       _controller
         ..stop()
         ..value = 0;

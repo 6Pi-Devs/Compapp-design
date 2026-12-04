@@ -1,5 +1,6 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design_widgetbook/src/catalog/catalog.dart';
+import 'package:compapp_design_widgetbook/src/support/accessibility_settings_addon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:widgetbook/widgetbook.dart';
@@ -29,6 +30,7 @@ class CatalogApp extends StatelessWidget {
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
         ),
         TextScaleAddon(),
+        AccessibilitySettingsAddon(),
         ViewportAddon([
           Viewports.none,
           IosViewports.iPhone13,

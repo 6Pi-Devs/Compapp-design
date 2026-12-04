@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:compapp_design/src/atoms/app_icon.dart';
+import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/tokens/app_motion.dart';
 import 'package:compapp_design/src/tokens/app_opacity.dart';
@@ -96,7 +97,7 @@ class _AppSnackbarState extends State<AppSnackbar>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduced = MediaQuery.disableAnimationsOf(context);
+    final reduced = AccessibilityPreferences.reduceMotionOf(context);
     if (_first) {
       _first = false;
       if (widget.visible) {
@@ -111,7 +112,7 @@ class _AppSnackbarState extends State<AppSnackbar>
   void didUpdateWidget(AppSnackbar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.visible == widget.visible) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AccessibilityPreferences.reduceMotionOf(context)) {
       _controller.value = widget.visible ? 1 : 0;
     } else if (widget.visible) {
       _controller.forward();

@@ -1144,4 +1144,35 @@ void main() {
       handle.dispose();
     });
   });
+
+  group('reduce motion', () {
+    Widget loading() =>
+        AppButton(label: 'Send', onPressed: () {}, loading: true);
+
+    testWidgets('the spinner turns without it', (tester) async {
+      await tester.pumpWidget(_host(loading()));
+
+      expect(tester.hasRunningAnimations, isTrue);
+    });
+
+    testWidgets('iOS Reduce Motion stops the spinner', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
+      await tester.pumpWidget(_host(loading()));
+
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('the app scope stops the spinner', (tester) async {
+      await tester.pumpWidget(
+        AppAccessibilityScope(reduceMotion: true, child: _host(loading())),
+      );
+
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
 }
