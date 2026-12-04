@@ -177,8 +177,8 @@ Future<_InkGrid> _inkGrid(WidgetTester tester) async {
   final grid = await tester.runAsync<_InkGrid>(() async {
     final image = await boundary.toImage(pixelRatio: _InkGrid.scale.toDouble());
     final data = (await image.toByteData())!;
-    final fill = CompappTheme.light.extension<AppColors>()!.pebbles.first;
-    final ink = CompappTheme.light.extension<AppColors>()!.onPebble;
+    final fill = CompappTheme.light.extension<AppColors>()!.lights.first;
+    final ink = CompappTheme.light.extension<AppColors>()!.onLight;
     int sum(Color c) =>
         (c.r * 255).round() + (c.g * 255).round() + (c.b * 255).round();
     final span = sum(fill) - sum(ink);
@@ -259,13 +259,13 @@ void main() {
           final fill = await _pixel(tester, const Offset(3, 22));
           expect(
             fill,
-            isSameColorAs(colors.pebbles[order % 6]),
+            isSameColorAs(colors.lights[order % 4]),
             reason: 'join order $order',
           );
         }
       });
 
-      testWidgets('initials are dark ink on the pastel pebble in both themes '
+      testWidgets('initials are dark ink on the member light in both themes '
           '($name)', (tester) async {
         await tester.pumpWidget(_host(_pebble(), theme: theme, boundary: true));
 
@@ -274,8 +274,8 @@ void main() {
           _boundaryKey,
           _initials,
         );
-        expect(text, isSameColorAs(colors.onPebble));
-        expect(text, isSameColorAs(const Color(0xFF1C2B22)));
+        expect(text, isSameColorAs(colors.onLight));
+        expect(text, isSameColorAs(CompappTheme.light.colorScheme.onSurface));
       });
 
       testWidgets('invited has no fill and muted initials and outline '
@@ -320,11 +320,11 @@ void main() {
           _host(_pebble(isYou: true), theme: theme, boundary: true),
         );
 
-        final fill = colors.pebbles.first;
+        final fill = colors.lights.first;
         for (final (x, expected) in [
           (1.0, fill),
-          (2.0, colors.onPebble),
-          (3.0, colors.onPebble),
+          (2.0, colors.onLight),
+          (3.0, colors.onLight),
           (5.0, fill),
         ]) {
           expect(
@@ -370,10 +370,13 @@ void main() {
           ),
         );
 
-        expect(_badgeFill(tester, _away), isSameColorAs(colors.presenceAway));
+        expect(
+          _badgeFill(tester, _away),
+          isSameColorAs(scheme.onSurfaceVariant),
+        );
         expect(
           _badgeGlyph(tester, _away),
-          isSameColorAs(colors.onPresenceAway),
+          isSameColorAs(scheme.surfaceContainerLowest),
         );
         expect(
           _badgeFill(tester, _admin),
@@ -716,8 +719,8 @@ void main() {
       test('initials reach 4.5:1 on every pebble color ($name)', () {
         expectContrast(
           {
-            for (final (i, pebble) in colors.pebbles.indexed)
-              'onPebble/${AppColors.pebbleNames[i]}': (colors.onPebble, pebble),
+            for (final (i, pebble) in colors.lights.indexed)
+              'onLight/${AppColors.lightNames[i]}': (colors.onLight, pebble),
             for (final card in cards.entries)
               'onSurfaceVariant (invited)/${card.key}': (
                 scheme.onSurfaceVariant,
@@ -733,15 +736,15 @@ void main() {
         expectContrast(
           {
             'away glyph/away badge': (
-              colors.onPresenceAway,
-              colors.presenceAway,
+              scheme.surfaceContainerLowest,
+              scheme.onSurfaceVariant,
             ),
             'admin glyph/admin badge': (
               scheme.onInverseSurface,
               scheme.inverseSurface,
             ),
             for (final card in cards.entries) ...{
-              'away badge/${card.key}': (colors.presenceAway, card.value),
+              'away badge/${card.key}': (scheme.onSurfaceVariant, card.value),
               'admin badge/${card.key}': (scheme.inverseSurface, card.value),
               'invited outline/${card.key}': (
                 scheme.onSurfaceVariant,
@@ -749,8 +752,8 @@ void main() {
               ),
               'you ring (invited)/${card.key}': (scheme.onSurface, card.value),
             },
-            for (final (i, pebble) in colors.pebbles.indexed)
-              'you ring/${AppColors.pebbleNames[i]}': (colors.onPebble, pebble),
+            for (final (i, pebble) in colors.lights.indexed)
+              'you ring/${AppColors.lightNames[i]}': (colors.onLight, pebble),
           },
           minimum: 3,
           reason: name,

@@ -457,7 +457,7 @@ void main() {
 
       await _open(tester, _pathOf('MemberRow'), knobs: {'joinOrder': '99'});
       row = tester.widget<MemberRow>(find.byType(MemberRow));
-      expect(row.member.joinOrder, 11);
+      expect(row.member.joinOrder, 7);
     });
 
     testWidgets('a room tile falls back to the sample label and clamps its '

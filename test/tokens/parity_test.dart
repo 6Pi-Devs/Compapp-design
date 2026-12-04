@@ -37,7 +37,7 @@ void main() {
   test('the file only holds the groups the Dart tokens know', () {
     expect(tokens.keys, [
       'color',
-      'pebble',
+      'light',
       'font',
       'space',
       'radius',
@@ -72,17 +72,17 @@ void main() {
       });
     }
 
-    test('pebbles match in name, order and value, in both themes', () {
-      final pebbles = section('pebble');
+    test('member lights match in name, order and value, in both themes', () {
+      final lights = section('light');
 
-      expect(AppColors.pebbleNames, names(pebbles).toList());
+      expect(AppColors.lightNames, names(lights).toList());
       for (final colors in [AppColors.light, AppColors.dark]) {
-        expect(colors.pebbles, hasLength(AppColors.pebbleNames.length));
-        for (final (i, name) in AppColors.pebbleNames.indexed) {
+        expect(colors.lights, hasLength(AppColors.lightNames.length));
+        for (final (i, name) in AppColors.lightNames.indexed) {
           expect(
-            colors.pebbles[i],
-            _hex(valueOf(pebbles, name)! as String),
-            reason: 'pebble.$name',
+            colors.lights[i],
+            _hex(valueOf(lights, name)! as String),
+            reason: 'light.$name',
           );
         }
       }
@@ -303,8 +303,12 @@ void main() {
   });
 }
 
-Color _hex(String hex) =>
-    Color(0xFF000000 | int.parse(hex.substring(1), radix: 16));
+/// `#RRGGBB`, or `#RRGGBBAA` for a colour with an alpha (`color.glass`).
+Color _hex(String hex) {
+  final rgb = int.parse(hex.substring(1, 7), radix: 16);
+  final alpha = hex.length == 9 ? int.parse(hex.substring(7), radix: 16) : 255;
+  return Color(alpha << 24 | rgb);
+}
 
 double _px(Object? value) =>
     double.parse((value! as String).replaceAll('px', ''));

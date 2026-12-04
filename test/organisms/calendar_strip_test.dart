@@ -769,8 +769,8 @@ void main() {
 
         for (final (id, date, fill) in [
           ('luis', '2026-11-02', scheme.surfaceContainerHigh),
-          ('visit', '2026-11-04', colors.pebbleSky),
-          ('night', '2026-11-07', colors.pebbleApricot),
+          ('visit', '2026-11-04', colors.lightAzure),
+          ('night', '2026-11-07', colors.lightAmber),
         ]) {
           final rect = tester.getRect(_piece(id, date)).shift(-boundary);
           final pixels = await paintedPixels(

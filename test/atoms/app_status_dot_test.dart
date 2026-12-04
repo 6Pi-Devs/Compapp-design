@@ -76,7 +76,7 @@ void main() {
       ) async {
         final filled = {
           AppDotStatus.home: scheme.primary,
-          AppDotStatus.busy: colors.busy,
+          AppDotStatus.busy: colors.emberInk,
           AppDotStatus.unread: scheme.primary,
         };
         for (final MapEntry(key: status, value: color) in filled.entries) {
@@ -100,7 +100,7 @@ void main() {
         for (final x in [1.0, 6.0]) {
           expect(
             await _pixel(tester, x, 4),
-            isSameColorAs(colors.presenceAway, threshold: 0.1),
+            isSameColorAs(scheme.onSurfaceVariant, threshold: 0.1),
             reason: 'x = $x',
           );
         }
@@ -147,7 +147,7 @@ void main() {
       expect(
         await _pixel(tester, 1, 4),
         isSameColorAs(
-          CompappTheme.light.extension<AppColors>()!.presenceAway,
+          CompappTheme.light.colorScheme.onSurfaceVariant,
           threshold: 0.1,
         ),
       );
@@ -211,8 +211,8 @@ void main() {
         final dots = {
           'home': scheme.primary,
           'unread': scheme.primary,
-          'busy': colors.busy,
-          'away ring': colors.presenceAway,
+          'busy': colors.emberInk,
+          'away ring': scheme.onSurfaceVariant,
         };
         final surfaces = {
           'card': scheme.surfaceContainerLowest,

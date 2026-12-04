@@ -2,138 +2,206 @@ import 'package:flutter/material.dart';
 
 /// Colour tokens without a Material `ColorScheme` slot.
 ///
-/// Read it with `context.appColors`.
+/// Read it with `context.appColors`. The night values in [dark] that the
+/// Glasshouse sheet does not list are provisional until the night review
+/// (Compapp-design#79).
 class AppColors extends ThemeExtension<AppColors> {
   const new({
-    required this.presenceHome,
-    required this.presenceAway,
-    required this.busy,
-    required this.busySoft,
-    required this.pebbles,
-    required this.onPebble,
-    required this.onPresenceAway,
+    required this.airPeach,
+    required this.airLilac,
+    required this.airSky,
+    required this.airButter,
+    required this.glass,
+    required this.irisDeep,
+    required this.onIrisMuted,
+    required this.ember,
+    required this.emberInk,
+    required this.emberSoft,
+    required this.mint,
+    required this.mintInk,
+    required this.mintSoft,
+    required this.lights,
+    required this.onLight,
   });
 
   static const light = AppColors(
-    presenceHome: Color(0xFFA9D4B2),
-    presenceAway: Color(0xFF5E6976),
-    busy: Color(0xFF9A5A0E),
-    busySoft: Color(0xFFF6D9A8),
-    pebbles: _pebbles,
-    onPebble: Color(0xFF1C2B22),
-    onPresenceAway: Color(0xFFFFFFFF),
+    airPeach: Color(0xFFFFCFB0),
+    airLilac: Color(0xFFCFC0FF),
+    airSky: Color(0xFFB5DCFF),
+    airButter: Color(0xFFFFE9A6),
+    glass: Color(0x85FFFFFF),
+    irisDeep: Color(0xFF3A1DB4),
+    onIrisMuted: Color(0xFFE9E3FF),
+    ember: Color(0xFFFF7A45),
+    emberInk: Color(0xFF9C2F0A),
+    emberSoft: Color(0xFFFFE1D2),
+    mint: Color(0xFF2FD6A3),
+    mintInk: Color(0xFF0A6149),
+    mintSoft: Color(0xFFD2F7EA),
+    lights: _lights,
+    onLight: Color(0xFF1B1235),
   );
 
   static const dark = AppColors(
-    presenceHome: Color(0xFF3E7350),
-    presenceAway: Color(0xFF93A0AE),
-    busy: Color(0xFFF0B866),
-    busySoft: Color(0xFF4A3416),
-    pebbles: _pebbles,
-    onPebble: Color(0xFF1C2B22),
-    onPresenceAway: Color(0xFF0E1A12),
+    airPeach: Color(0xFF3A1C2A),
+    airLilac: Color(0xFF2A1D5E),
+    airSky: Color(0xFF13284A),
+    airButter: Color(0xFF332810),
+    glass: Color(0x1AFFFFFF),
+    irisDeep: Color(0xFFC9BDFF),
+    onIrisMuted: Color(0xFF2E1F70),
+    ember: Color(0xFFFF7A45),
+    emberInk: Color(0xFFFFAB87),
+    emberSoft: Color(0xFF4A1E10),
+    mint: Color(0xFF2FD6A3),
+    mintInk: Color(0xFF7BE8C6),
+    mintSoft: Color(0xFF0E3B2F),
+    lights: _lights,
+    onLight: Color(0xFF1B1235),
   );
 
-  /// sage, sky, apricot, rose, sand, tide. The same in both themes.
-  static const List<Color> _pebbles = [
-    Color(0xFFBFE0C6),
-    Color(0xFFC4DAF0),
-    Color(0xFFF6D3A8),
-    Color(0xFFF2C6C2),
-    Color(0xFFE6DDC4),
-    Color(0xFFB9E2DD),
+  /// rose, azure, amber, teal. The same in both themes.
+  static const List<Color> _lights = [
+    Color(0xFFFF6B96),
+    Color(0xFF5AA2FF),
+    Color(0xFFFFB534),
+    Color(0xFF2CCFBB),
   ];
 
-  /// Glow ring and wall of a room whose owner is home.
-  final Color presenceHome;
+  /// Mesh lights of the Air ground, drawn over `colorScheme.surface` (air).
+  /// Lilac is the worst backdrop for text.
+  final Color airPeach;
+  final Color airLilac;
+  final Color airSky;
+  final Color airButter;
 
-  /// Away tray, away side of the presence switch, moon badge.
-  final Color presenceAway;
+  /// Tint of the Glass material: white at 52%, at night white at 10%.
+  final Color glass;
 
-  /// In-use text, ring and lock icon.
-  final Color busy;
+  /// Links and iris text on Glass, and the liquid fill.
+  final Color irisDeep;
 
-  /// Fill of an occupied room.
-  final Color busySoft;
+  /// Secondary text on `colorScheme.primary` (iris).
+  final Color onIrisMuted;
 
-  /// Member colours in join order.
-  final List<Color> pebbles;
+  /// Running late or waiting, as a fill with [onLight] text. Always with a
+  /// word or an icon.
+  final Color ember;
 
-  /// Initials on a pebble. The pebble colours are pastel in both themes, so
-  /// the text is dark in both.
-  final Color onPebble;
+  /// Ember text, ring and glyph: in use, late, waiting.
+  final Color emberInk;
 
-  /// Glyph of the away badge, drawn on [presenceAway].
-  final Color onPresenceAway;
+  /// Fill of something in use, such as an occupied room.
+  final Color emberSoft;
 
-  /// JSON names of [pebbles], in the same order.
-  static const List<String> pebbleNames = [
-    'sage',
-    'sky',
-    'apricot',
-    'rose',
-    'sand',
-    'tide',
-  ];
+  /// Free or done, as a fill or a glow with [onLight] text. Always with a word
+  /// or an icon.
+  final Color mint;
 
-  /// Every non-pebble colour by its JSON name, compared against the JSON by
-  /// the parity test.
+  /// Mint text and glyph.
+  final Color mintInk;
+  final Color mintSoft;
+
+  /// Member lights in join order.
+  final List<Color> lights;
+
+  /// Initials on a member light, and text on [mint] or [ember]. These fills
+  /// stay bright at night, so the text is ink in both themes.
+  final Color onLight;
+
+  /// JSON names of [lights], in the same order.
+  static const List<String> lightNames = ['rose', 'azure', 'amber', 'teal'];
+
+  /// Every colour but the lights by its JSON name, compared against the JSON
+  /// by the parity test.
   Map<String, Color> get values => {
-    'presence-home': presenceHome,
-    'presence-away': presenceAway,
-    'busy': busy,
-    'busy-soft': busySoft,
-    'on-pebble': onPebble,
-    'on-presence-away': onPresenceAway,
+    'air-peach': airPeach,
+    'air-lilac': airLilac,
+    'air-sky': airSky,
+    'air-butter': airButter,
+    'glass': glass,
+    'iris-deep': irisDeep,
+    'on-iris-muted': onIrisMuted,
+    'ember': ember,
+    'ember-ink': emberInk,
+    'ember-soft': emberSoft,
+    'mint': mint,
+    'mint-ink': mintInk,
+    'mint-soft': mintSoft,
+    'on-light': onLight,
   };
 
-  /// The pebble colour of the member at [joinOrder], wrapping around.
-  Color pebbleAt(int joinOrder) => pebbles[joinOrder % pebbles.length];
+  /// The light of the member at [joinOrder], wrapping around.
+  Color lightAt(int joinOrder) => lights[joinOrder % lights.length];
 
-  /// The `sky` pebble colour, which the visit ribbon of the calendar uses.
-  Color get pebbleSky => pebbles[pebbleNames.indexOf('sky')];
+  /// The `azure` light, which the visit ribbon of the calendar uses.
+  Color get lightAzure => lights[lightNames.indexOf('azure')];
 
-  /// The `apricot` pebble colour, which the overnight ribbon uses.
-  Color get pebbleApricot => pebbles[pebbleNames.indexOf('apricot')];
+  /// The `amber` light, which the overnight ribbon uses.
+  Color get lightAmber => lights[lightNames.indexOf('amber')];
 
-  /// The `sand` pebble colour, which the ribbon of any other event uses.
-  Color get pebbleSand => pebbles[pebbleNames.indexOf('sand')];
+  /// The `teal` light, which the ribbon of any other event uses.
+  Color get lightTeal => lights[lightNames.indexOf('teal')];
 
   @override
   AppColors copyWith({
-    Color? presenceHome,
-    Color? presenceAway,
-    Color? busy,
-    Color? busySoft,
-    List<Color>? pebbles,
-    Color? onPebble,
-    Color? onPresenceAway,
+    Color? airPeach,
+    Color? airLilac,
+    Color? airSky,
+    Color? airButter,
+    Color? glass,
+    Color? irisDeep,
+    Color? onIrisMuted,
+    Color? ember,
+    Color? emberInk,
+    Color? emberSoft,
+    Color? mint,
+    Color? mintInk,
+    Color? mintSoft,
+    List<Color>? lights,
+    Color? onLight,
   }) {
     return AppColors(
-      presenceHome: presenceHome ?? this.presenceHome,
-      presenceAway: presenceAway ?? this.presenceAway,
-      busy: busy ?? this.busy,
-      busySoft: busySoft ?? this.busySoft,
-      pebbles: pebbles ?? this.pebbles,
-      onPebble: onPebble ?? this.onPebble,
-      onPresenceAway: onPresenceAway ?? this.onPresenceAway,
+      airPeach: airPeach ?? this.airPeach,
+      airLilac: airLilac ?? this.airLilac,
+      airSky: airSky ?? this.airSky,
+      airButter: airButter ?? this.airButter,
+      glass: glass ?? this.glass,
+      irisDeep: irisDeep ?? this.irisDeep,
+      onIrisMuted: onIrisMuted ?? this.onIrisMuted,
+      ember: ember ?? this.ember,
+      emberInk: emberInk ?? this.emberInk,
+      emberSoft: emberSoft ?? this.emberSoft,
+      mint: mint ?? this.mint,
+      mintInk: mintInk ?? this.mintInk,
+      mintSoft: mintSoft ?? this.mintSoft,
+      lights: lights ?? this.lights,
+      onLight: onLight ?? this.onLight,
     );
   }
 
   @override
   AppColors lerp(ThemeExtension<AppColors>? other, double t) {
     if (other is! AppColors) return this;
+    Color mix(Color a, Color b) => Color.lerp(a, b, t)!;
     return AppColors(
-      presenceHome: Color.lerp(presenceHome, other.presenceHome, t)!,
-      presenceAway: Color.lerp(presenceAway, other.presenceAway, t)!,
-      busy: Color.lerp(busy, other.busy, t)!,
-      busySoft: Color.lerp(busySoft, other.busySoft, t)!,
-      pebbles: [
-        for (var i = 0; i < pebbles.length; i++)
-          Color.lerp(pebbles[i], other.pebbles[i], t)!,
+      airPeach: mix(airPeach, other.airPeach),
+      airLilac: mix(airLilac, other.airLilac),
+      airSky: mix(airSky, other.airSky),
+      airButter: mix(airButter, other.airButter),
+      glass: mix(glass, other.glass),
+      irisDeep: mix(irisDeep, other.irisDeep),
+      onIrisMuted: mix(onIrisMuted, other.onIrisMuted),
+      ember: mix(ember, other.ember),
+      emberInk: mix(emberInk, other.emberInk),
+      emberSoft: mix(emberSoft, other.emberSoft),
+      mint: mix(mint, other.mint),
+      mintInk: mix(mintInk, other.mintInk),
+      mintSoft: mix(mintSoft, other.mintSoft),
+      lights: [
+        for (var i = 0; i < lights.length; i++) mix(lights[i], other.lights[i]),
       ],
-      onPebble: Color.lerp(onPebble, other.onPebble, t)!,
-      onPresenceAway: Color.lerp(onPresenceAway, other.onPresenceAway, t)!,
+      onLight: mix(onLight, other.onLight),
     );
   }
 }

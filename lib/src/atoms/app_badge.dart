@@ -74,7 +74,7 @@ class AppBadge extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (fill, ink) = switch (tone) {
       AppBadgeTone.primary => (scheme.primary, scheme.onPrimary),
-      AppBadgeTone.busy => (context.appColors.busySoft, scheme.onSurface),
+      AppBadgeTone.busy => (context.appColors.emberSoft, scheme.onSurface),
       AppBadgeTone.soft => (scheme.primaryContainer, scheme.onSurface),
     };
 

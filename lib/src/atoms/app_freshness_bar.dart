@@ -1,4 +1,3 @@
-import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_progress.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:flutter/material.dart';
@@ -48,7 +47,7 @@ enum AppFreshness {
 /// end of the bar is not visible, and the text is what says how long ago.
 ///
 /// It is calm on purpose: the fill is primary until the task is stale, then the
-/// quiet away gray. Never a danger color, never a person, and no word like
+/// quiet ink-muted. Never a danger color, never a person, and no word like
 /// "overdue". The bar fills the width it is given, from the start edge in
 /// either reading direction, and keeps its height at every text scale.
 ///
@@ -70,7 +69,7 @@ class AppFreshnessBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final freshness = AppFreshness.fromAgeDays(ageDays);
     final fill = freshness == AppFreshness.stale
-        ? context.appColors.presenceAway
+        ? scheme.onSurfaceVariant
         : scheme.primary;
 
     final bar = SizedBox(

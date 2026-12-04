@@ -43,9 +43,9 @@ enum AppPebbleSize {
 /// badge) and [invited] (a dashed outline, no fill) are drawn.
 enum AppPebbleStatus { home, away, invited }
 
-/// A person: their initials on a colored pebble.
+/// A person: their initials on a colored pebble, lit by their member light.
 ///
-/// The color comes from [joinOrder] through `AppColors.pebbleAt`. Pass a
+/// The color comes from [joinOrder] through `AppColors.lightAt`. Pass a
 /// stable join sequence (the order in which members joined the home), never a
 /// list index: an index shifts every color after a member who leaves.
 ///
@@ -55,7 +55,7 @@ enum AppPebbleStatus { home, away, invited }
 /// [AppPebbleStatus.invited] meet, the solid ring wins over the dashed one.
 ///
 /// The ring of a filled pebble is inset by its own width and drawn in the dark
-/// `AppColors.onPebble`: the pebble colors are pastel in both themes while the
+/// `AppColors.onLight`: the member lights stay bright in both themes while the
 /// ink turns light in dark mode, so an ink border at the edge would vanish
 /// against the fill. An invited pebble has no fill, so its ring sits at the
 /// edge in ink.
@@ -135,7 +135,7 @@ class AppPebble extends StatelessWidget {
         width: AppSizes.borderEmphasis,
       ),
       (false, true) => _Outline(
-        color: colors.onPebble,
+        color: colors.onLight,
         width: AppSizes.borderEmphasis,
         inset: AppSizes.borderEmphasis,
       ),
@@ -201,14 +201,14 @@ class AppPebble extends StatelessWidget {
             : _OutlinePainter(outline, AppRadius.pebble(side)),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: invited ? null : colors.pebbleAt(joinOrder),
+            color: invited ? null : colors.lightAt(joinOrder),
             borderRadius: AppRadius.pebble(side),
           ),
           child: Center(
             child: Text(
               initials,
               style: textStyle.copyWith(
-                color: invited ? scheme.onSurfaceVariant : colors.onPebble,
+                color: invited ? scheme.onSurfaceVariant : colors.onLight,
               ),
               maxLines: 1,
               softWrap: false,
@@ -235,8 +235,8 @@ class AppPebble extends StatelessWidget {
               child: _Badge(
                 key: const Key('pebble.badge.away'),
                 icon: AppIcons.away,
-                fill: colors.presenceAway,
-                glyph: colors.onPresenceAway,
+                fill: scheme.onSurfaceVariant,
+                glyph: scheme.surfaceContainerLowest,
               ),
             ),
           if (showAdmin)

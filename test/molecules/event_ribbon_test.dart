@@ -28,16 +28,16 @@ EventRibbon _ribbon({
 Finder _key(String id) => find.byKey(Key('event.$id'));
 Finder get _icon => find.byType(AppIcon);
 
-Color _pebble(ThemeData theme, String name) {
+Color _light(ThemeData theme, String name) {
   final colors = theme.extension<AppColors>()!;
-  return colors.pebbles[AppColors.pebbleNames.indexOf(name)];
+  return colors.lights[AppColors.lightNames.indexOf(name)];
 }
 
 Color _fillOf(ThemeData theme, CalendarEventKind kind) => switch (kind) {
-  CalendarEventKind.visit => _pebble(theme, 'sky'),
-  CalendarEventKind.overnight => _pebble(theme, 'apricot'),
+  CalendarEventKind.visit => _light(theme, 'azure'),
+  CalendarEventKind.overnight => _light(theme, 'amber'),
   CalendarEventKind.absence => theme.colorScheme.surfaceContainerHigh,
-  CalendarEventKind.other => _pebble(theme, 'sand'),
+  CalendarEventKind.other => _light(theme, 'teal'),
 };
 
 const Map<CalendarEventKind, AppIcons> _glyphs = {
@@ -164,11 +164,11 @@ void main() {
               hostBoundaryKey,
               find.text('Soon'),
             ),
-            isSameColorAs(absence ? scheme.onSurface : colors.onPebble),
+            isSameColorAs(absence ? scheme.onSurface : colors.onLight),
           );
           expect(
             tester.widget<AppIcon>(_icon).color,
-            absence ? colors.presenceAway : colors.onPebble,
+            absence ? scheme.onSurfaceVariant : colors.onLight,
           );
         });
       }
@@ -362,7 +362,7 @@ void main() {
         );
         expect(
           tester.widget<AppIcon>(_icon).color,
-          theme.extension<AppColors>()!.onPebble,
+          theme.extension<AppColors>()!.onLight,
         );
       }
     });
@@ -518,15 +518,15 @@ void main() {
       final colors = theme.extension<AppColors>()!;
 
       test('titles reach 4.5:1 and glyphs 3:1 on their fill ($name)', () {
-        final pastel = {
-          'visit': _pebble(theme, 'sky'),
-          'overnight': _pebble(theme, 'apricot'),
-          'other': _pebble(theme, 'sand'),
+        final lit = {
+          'visit': _light(theme, 'azure'),
+          'overnight': _light(theme, 'amber'),
+          'other': _light(theme, 'teal'),
         };
         expectContrast(
           {
-            for (final fill in pastel.entries)
-              '${fill.key} title': (colors.onPebble, fill.value),
+            for (final fill in lit.entries)
+              '${fill.key} title': (colors.onLight, fill.value),
             'absence title': (scheme.onSurface, scheme.surfaceContainerHigh),
           },
           minimum: 4.5,
@@ -534,9 +534,12 @@ void main() {
         );
         expectContrast(
           {
-            for (final fill in pastel.entries)
-              '${fill.key} glyph': (colors.onPebble, fill.value),
-            'absence glyph': (colors.presenceAway, scheme.surfaceContainerHigh),
+            for (final fill in lit.entries)
+              '${fill.key} glyph': (colors.onLight, fill.value),
+            'absence glyph': (
+              scheme.onSurfaceVariant,
+              scheme.surfaceContainerHigh,
+            ),
           },
           minimum: 3,
           reason: name,

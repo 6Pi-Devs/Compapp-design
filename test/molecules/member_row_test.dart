@@ -454,7 +454,6 @@ void main() {
   group('contrast', () {
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
-      final colors = theme.extension<AppColors>()!;
       final backgrounds = {
         'page': scheme.surface,
         'card': scheme.surfaceContainerLowest,
@@ -485,7 +484,10 @@ void main() {
           {
             for (final background in backgrounds.entries) ...{
               'home/${background.key}': (scheme.primary, background.value),
-              'away/${background.key}': (colors.presenceAway, background.value),
+              'away/${background.key}': (
+                scheme.onSurfaceVariant,
+                background.value,
+              ),
             },
           },
           minimum: 3,

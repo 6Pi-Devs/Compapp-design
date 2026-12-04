@@ -25,7 +25,7 @@ enum ItemBeaconSize { regular, large }
 /// off) and the [statusLabel] ("34 min") is busy-colored. The two used states
 /// differ by a small glyph before the status text, a check for mine and a lock
 /// for others, so color is never the only cue; the status is also always the
-/// text beside them. It is calm on purpose: busy is amber, never a danger
+/// text beside them. It is calm on purpose: busy is ember, never a danger
 /// color, and the beacon never says who is late.
 ///
 /// While [busy] (an action started from the beacon is running) the ring is a
@@ -106,8 +106,8 @@ class ItemBeacon extends StatelessWidget {
     final tile = large ? AppSizes.beaconLg : AppSizes.beacon;
     final glyph = large ? AppSizes.beaconLgGlyph : AppSizes.glyphMd;
     final used = status != ItemStatus.free;
-    final glyphColor = used ? colors.busy : scheme.onSurface;
-    final statusColor = used ? colors.busy : scheme.onSurfaceVariant;
+    final glyphColor = used ? colors.emberInk : scheme.onSurface;
+    final statusColor = used ? colors.emberInk : scheme.onSurfaceVariant;
     final marker = switch (status) {
       ItemStatus.free => null,
       ItemStatus.mine => AppIcons.check,

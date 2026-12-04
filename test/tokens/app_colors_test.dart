@@ -5,83 +5,89 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('AppColors', () {
     test('copyWith replaces only the given fields', () {
-      final copy = AppColors.light.copyWith(busy: Colors.red);
-
-      expect(copy.busy, Colors.red);
-      expect(copy.busySoft, AppColors.light.busySoft);
-      expect(copy.presenceHome, AppColors.light.presenceHome);
-      expect(copy.pebbles, AppColors.light.pebbles);
-    });
-
-    test('lerp hits both ends and blends in between', () {
-      expect(
-        AppColors.light.lerp(AppColors.dark, 0).busy,
-        AppColors.light.busy,
-      );
-      expect(AppColors.light.lerp(AppColors.dark, 1).busy, AppColors.dark.busy);
-      expect(
-        AppColors.light.lerp(AppColors.dark, 0.5).busy,
-        Color.lerp(AppColors.light.busy, AppColors.dark.busy, 0.5),
-      );
-      expect(AppColors.light.lerp(AppColors.dark, 0.5).pebbles, hasLength(6));
-    });
-
-    test('copyWith replaces onPebble and onPresenceAway', () {
       final copy = AppColors.light.copyWith(
-        onPebble: Colors.red,
-        onPresenceAway: Colors.blue,
+        emberInk: Colors.red,
+        glass: Colors.blue,
       );
 
-      expect(copy.onPebble, Colors.red);
-      expect(copy.onPresenceAway, Colors.blue);
-      expect(copy.busy, AppColors.light.busy);
-      expect(
-        AppColors.light.copyWith().onPresenceAway,
-        AppColors.light.onPresenceAway,
-      );
+      expect(copy.emberInk, Colors.red);
+      expect(copy.glass, Colors.blue);
+      expect(copy.emberSoft, AppColors.light.emberSoft);
+      expect(copy.mint, AppColors.light.mint);
+      expect(copy.lights, AppColors.light.lights);
+      expect(copy.onLight, AppColors.light.onLight);
     });
 
-    test('lerp blends onPebble and onPresenceAway', () {
-      const light = AppColors.light;
-      final other = light.copyWith(
-        onPebble: const Color(0xFF000000),
-        onPresenceAway: const Color(0xFF000000),
+    test('copyWith without arguments keeps every value', () {
+      final copy = AppColors.light.copyWith();
+
+      expect(copy.values, AppColors.light.values);
+      expect(copy.lights, AppColors.light.lights);
+    });
+
+    test('copyWith replaces every field', () {
+      const red = Color(0xFFFF0000);
+      final copy = AppColors.light.copyWith(
+        airPeach: red,
+        airLilac: red,
+        airSky: red,
+        airButter: red,
+        glass: red,
+        irisDeep: red,
+        onIrisMuted: red,
+        ember: red,
+        emberInk: red,
+        emberSoft: red,
+        mint: red,
+        mintInk: red,
+        mintSoft: red,
+        lights: const [red],
+        onLight: red,
       );
 
-      expect(light.lerp(other, 0).onPebble, light.onPebble);
-      expect(light.lerp(other, 1).onPebble, other.onPebble);
-      expect(
-        light.lerp(other, 0.5).onPebble,
-        Color.lerp(light.onPebble, other.onPebble, 0.5),
-      );
-      expect(
-        light.lerp(other, 0.5).onPresenceAway,
-        Color.lerp(light.onPresenceAway, other.onPresenceAway, 0.5),
-      );
+      expect(copy.values.values, everyElement(red));
+      expect(copy.lights, [red]);
+    });
+
+    test('lerp hits both ends and blends every colour in between', () {
+      const light = AppColors.light;
+      const dark = AppColors.dark;
+
+      expect(light.lerp(dark, 0).values, light.values);
+      expect(light.lerp(dark, 1).values, dark.values);
+      final half = light.lerp(dark, 0.5);
+      for (final name in light.values.keys) {
+        expect(
+          half.values[name],
+          Color.lerp(light.values[name], dark.values[name], 0.5),
+          reason: name,
+        );
+      }
+      expect(half.lights, hasLength(4));
     });
 
     test('lerp ignores other theme extensions', () {
       expect(AppColors.light.lerp(null, 0.5), AppColors.light);
     });
 
-    test('pebbleAt wraps around the palette', () {
+    test('lightAt wraps around the lights', () {
       const colors = AppColors.light;
 
-      expect(colors.pebbleAt(0), colors.pebbles.first);
-      expect(colors.pebbleAt(5), colors.pebbles.last);
-      expect(colors.pebbleAt(6), colors.pebbles.first);
-      expect(colors.pebbleAt(13), colors.pebbles[1]);
+      expect(colors.lightAt(0), colors.lights.first);
+      expect(colors.lightAt(3), colors.lights.last);
+      expect(colors.lightAt(4), colors.lights.first);
+      expect(colors.lightAt(13), colors.lights[1]);
     });
   });
 
-  test('the named pebble accessors are the sky, apricot and sand pebbles', () {
+  test('the named light accessors are the azure, amber and teal lights', () {
     for (final colors in [AppColors.light, AppColors.dark]) {
-      expect(colors.pebbleSky, colors.pebbles[1]);
-      expect(colors.pebbleApricot, colors.pebbles[2]);
-      expect(colors.pebbleSand, colors.pebbles[4]);
-      expect(AppColors.pebbleNames[1], 'sky');
-      expect(AppColors.pebbleNames[2], 'apricot');
-      expect(AppColors.pebbleNames[4], 'sand');
+      expect(colors.lightAzure, colors.lights[1]);
+      expect(colors.lightAmber, colors.lights[2]);
+      expect(colors.lightTeal, colors.lights[3]);
+      expect(AppColors.lightNames[1], 'azure');
+      expect(AppColors.lightNames[2], 'amber');
+      expect(AppColors.lightNames[3], 'teal');
     }
   });
 }

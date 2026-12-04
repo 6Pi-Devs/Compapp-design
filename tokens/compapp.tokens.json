@@ -1,30 +1,36 @@
 {
   "color": {
-    "ground": { "$type": "color", "$value": "#F2F5EF", "$extensions": { "mode": { "dark": "#111915" } } },
-    "surface": { "$type": "color", "$value": "#FFFFFF", "$extensions": { "mode": { "dark": "#18221C" } } },
-    "surface-sunken": { "$type": "color", "$value": "#E8EEE6", "$extensions": { "mode": { "dark": "#0C120F" } } },
-    "ink": { "$type": "color", "$value": "#1C2B22", "$extensions": { "mode": { "dark": "#E3ECE5" } } },
-    "ink-muted": { "$type": "color", "$value": "#55635A", "$extensions": { "mode": { "dark": "#9DAEA3" } } },
-    "line": { "$type": "color", "$value": "#CFD8CC", "$extensions": { "mode": { "dark": "#2C3A31" } } },
-    "primary": { "$type": "color", "$value": "#3D7A52", "$extensions": { "mode": { "dark": "#8CCB9C" } } },
-    "on-primary": { "$type": "color", "$value": "#FFFFFF", "$extensions": { "mode": { "dark": "#0E1A12" } } },
-    "primary-soft": { "$type": "color", "$value": "#CFE6D3", "$extensions": { "mode": { "dark": "#24402D" } } },
-    "presence-home": { "$type": "color", "$value": "#A9D4B2", "$extensions": { "mode": { "dark": "#3E7350" } } },
-    "presence-away": { "$type": "color", "$value": "#5E6976", "$extensions": { "mode": { "dark": "#93A0AE" } } },
-    "busy": { "$type": "color", "$value": "#9A5A0E", "$extensions": { "mode": { "dark": "#F0B866" } } },
-    "busy-soft": { "$type": "color", "$value": "#F6D9A8", "$extensions": { "mode": { "dark": "#4A3416" } } },
-    "danger": { "$type": "color", "$value": "#B3261E", "$extensions": { "mode": { "dark": "#F2B8B5" } } },
-    "danger-soft": { "$type": "color", "$value": "#F6D5D2", "$extensions": { "mode": { "dark": "#5C1F1B" } } },
-    "on-presence-away": { "$type": "color", "$value": "#FFFFFF", "$extensions": { "mode": { "dark": "#0E1A12" } }, "$description": "glyph on an away badge, on the presence-away fill" },
-    "on-pebble": { "$type": "color", "$value": "#1C2B22", "$extensions": { "mode": { "dark": "#1C2B22" } }, "$description": "initials on a pebble: the pebble colors are pastel in both themes, so the text stays dark in both" }
+    "air": { "$type": "color", "$value": "#F5F0FF", "$extensions": { "mode": { "dark": "#0E0920" } }, "$description": "the ground under the mesh; at night: night" },
+    "air-peach": { "$type": "color", "$value": "#FFCFB0", "$extensions": { "mode": { "dark": "#3A1C2A" } }, "$description": "mesh light of the Air ground; night value provisional" },
+    "air-lilac": { "$type": "color", "$value": "#CFC0FF", "$extensions": { "mode": { "dark": "#2A1D5E" } }, "$description": "mesh light of the Air ground, the worst backdrop for text; night value provisional" },
+    "air-sky": { "$type": "color", "$value": "#B5DCFF", "$extensions": { "mode": { "dark": "#13284A" } }, "$description": "mesh light of the Air ground; night value provisional" },
+    "air-butter": { "$type": "color", "$value": "#FFE9A6", "$extensions": { "mode": { "dark": "#332810" } }, "$description": "mesh light of the Air ground; night value provisional" },
+    "clay": { "$type": "color", "$value": "#FFFFFF", "$extensions": { "mode": { "dark": "#1A1236" } }, "$description": "opaque surface for what people read; at night: night-raise" },
+    "clay-sunken": { "$type": "color", "$value": "#EFE9FB", "$extensions": { "mode": { "dark": "#140C2C" } }, "$description": "night value provisional" },
+    "line": { "$type": "color", "$value": "#E2DAF3", "$extensions": { "mode": { "dark": "#3A2F66" } }, "$description": "decorative hairline; night value provisional" },
+    "glass": { "$type": "color", "$value": "#FFFFFF85", "$extensions": { "mode": { "dark": "#FFFFFF1A" } }, "$description": "tint of the Glass material: white at 52% (#RRGGBBAA), at night white at 10%" },
+    "ink": { "$type": "color", "$value": "#1B1235", "$extensions": { "mode": { "dark": "#F4EFFF" } }, "$description": "text; at night: on-night" },
+    "ink-muted": { "$type": "color", "$value": "#574B80", "$extensions": { "mode": { "dark": "#B8ACDC" } }, "$description": "secondary text and control outlines; at night: on-night-muted" },
+    "iris": { "$type": "color", "$value": "#5B36F0", "$extensions": { "mode": { "dark": "#A692FF" } }, "$description": "the one action or the one thing that is yours; at night: iris-bright. On Air only for the display numeral at 54 px and above (3.9:1)" },
+    "on-iris": { "$type": "color", "$value": "#FFFFFF", "$extensions": { "mode": { "dark": "#1B1235" } }, "$description": "text on iris: white, and ink on iris-bright at night" },
+    "iris-deep": { "$type": "color", "$value": "#3A1DB4", "$extensions": { "mode": { "dark": "#C9BDFF" } }, "$description": "links and iris text on Glass, the liquid fill; night value provisional" },
+    "iris-soft": { "$type": "color", "$value": "#E4DCFF", "$extensions": { "mode": { "dark": "#2E2170" } }, "$description": "night value provisional" },
+    "on-iris-muted": { "$type": "color", "$value": "#E9E3FF", "$extensions": { "mode": { "dark": "#2E1F70" } }, "$description": "secondary text on iris; night value provisional" },
+    "ember": { "$type": "color", "$value": "#FF7A45", "$extensions": { "mode": { "dark": "#FF7A45" } }, "$description": "running late or waiting, always with a word or an icon; text on it is on-light" },
+    "ember-ink": { "$type": "color", "$value": "#9C2F0A", "$extensions": { "mode": { "dark": "#FFAB87" } }, "$description": "ember text, ring and glyph; night value provisional" },
+    "ember-soft": { "$type": "color", "$value": "#FFE1D2", "$extensions": { "mode": { "dark": "#4A1E10" } }, "$description": "night value provisional" },
+    "mint": { "$type": "color", "$value": "#2FD6A3", "$extensions": { "mode": { "dark": "#2FD6A3" } }, "$description": "free or done, always with a word or an icon; text on it is on-light" },
+    "mint-ink": { "$type": "color", "$value": "#0A6149", "$extensions": { "mode": { "dark": "#7BE8C6" } }, "$description": "mint text and glyph; night value provisional" },
+    "mint-soft": { "$type": "color", "$value": "#D2F7EA", "$extensions": { "mode": { "dark": "#0E3B2F" } }, "$description": "night value provisional" },
+    "danger": { "$type": "color", "$value": "#B81F47", "$extensions": { "mode": { "dark": "#FF8FAA" } }, "$description": "night value provisional" },
+    "danger-soft": { "$type": "color", "$value": "#FBDCE4", "$extensions": { "mode": { "dark": "#4D1428" } }, "$description": "error container; not on the Glasshouse sheet, kept for the Material error container" },
+    "on-light": { "$type": "color", "$value": "#1B1235", "$extensions": { "mode": { "dark": "#1B1235" } }, "$description": "initials on a member light and text on mint or ember: these fills stay bright at night, so the text is ink in both themes" }
   },
-  "pebble": {
-    "sage": { "$type": "color", "$value": "#BFE0C6" },
-    "sky": { "$type": "color", "$value": "#C4DAF0" },
-    "apricot": { "$type": "color", "$value": "#F6D3A8" },
-    "rose": { "$type": "color", "$value": "#F2C6C2" },
-    "sand": { "$type": "color", "$value": "#E6DDC4" },
-    "tide": { "$type": "color", "$value": "#B9E2DD" }
+  "light": {
+    "rose": { "$type": "color", "$value": "#FF6B96" },
+    "azure": { "$type": "color", "$value": "#5AA2FF" },
+    "amber": { "$type": "color", "$value": "#FFB534" },
+    "teal": { "$type": "color", "$value": "#2CCFBB" }
   },
   "font": {
     "$extensions": {
@@ -73,7 +79,7 @@
     },
     "sheet": {
       "$type": "shadow",
-      "$value": { "color": "#1C2B22", "offsetX": "0px", "offsetY": "-8px", "blur": "32px", "spread": "0px" },
+      "$value": { "color": "#1B1235", "offsetX": "0px", "offsetY": "-8px", "blur": "32px", "spread": "0px" },
       "$extensions": { "opacity": 0.18, "colorToken": "color.ink" }
     }
   },

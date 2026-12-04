@@ -920,7 +920,7 @@ void main() {
                   .color!,
               scheme.surface,
             ),
-            'status pending': (scheme.onSurface, colors.busySoft),
+            'status pending': (scheme.onSurface, colors.emberSoft),
             'status applied': (scheme.onSurface, scheme.primaryContainer),
             'caption': (scheme.onSurface, scheme.primaryContainer),
             'free caption': (
