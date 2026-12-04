@@ -55,12 +55,11 @@ The durations, curves and springs are the `motion.*` and `spring.*` tokens ([Tok
 
 ### Rollout status
 
-Done on `main`: the palette (light and provisional night), the Unbounded and Figtree type scale, the radii, glow shadows and sizes, the motion and spring tokens, the accessibility plumbing (`AccessibilityPreferences`, `AppAccessibilityScope`), `AppAirBackground` and the Glass, Clay and Light materials (`AppGlass` and `AppGlassGroup`, painted by `GlassSurface`; `AppClay`, `AppLight`, painted by `ClayDecoration` and `LightDecoration`). Every component already reads the Glasshouse colours and type through the tokens, but keeps the v1 shapes, surfaces and motion until its issue lands:
+Done on `main`: the palette (light and provisional night), the Unbounded and Figtree type scale, the radii, glow shadows and sizes, the motion and spring tokens, the accessibility plumbing (`AccessibilityPreferences`, `AppAccessibilityScope`), `AppAirBackground`, the Glass, Clay and Light materials (`AppGlass` and `AppGlassGroup`, painted by `GlassSurface`; `AppClay`, `AppLight`, painted by `ClayDecoration` and `LightDecoration`), and `CompappTheme` with its component themes, which give the Material widgets the app uses without a wrapper the Glasshouse look. Every component already reads the Glasshouse colours and type through the tokens, but keeps the v1 shapes, surfaces and motion until its issue lands:
 
 | Still in the v1 look | Re-skinned by |
 |----------------------|---------------|
 | No component paints Glass, Clay or Light yet: they still use the neutral `AppShadows.sheet` | The re-skins below |
-| `CompappTheme` and the control themes | [#57](https://github.com/6Pi-Devs/Compapp-design/issues/57) |
 | `AppButton`, `AppChip`, `AppSwitch`, `AppTextField`, `AppCodeInput` | [#58](https://github.com/6Pi-Devs/Compapp-design/issues/58) |
 | `AppPebble`, `AppBadge`, `AppStatusDot`, `AppFreshnessBar`, `AppProgressRing`, `AppIcon` | [#59](https://github.com/6Pi-Devs/Compapp-design/issues/59) |
 | `MemberRow`, `RoomTile`, `TaskRow`, `ActivityRow`, `EventRibbon` | [#60](https://github.com/6Pi-Devs/Compapp-design/issues/60) |
@@ -109,7 +108,7 @@ lib/
   compapp_design.dart     barrel: the only import an app needs
   src/
     tokens/               AppColors, AppSpacing, AppRadius, AppShadows, AppMotion (with AppSpring, ReducedMotion), AppMaterials, AppSizes, AppStateLayers, AppOpacity, AppProgress, AppDecor, AppTypography (AppPalette is internal)
-    theme/                CompappTheme.light / dark
+    theme/                CompappTheme.light / dark, with the internal ControlThemes and SurfaceThemes
     models/               view models and shared enums (MemberView, RoomView, AppIcons)
     foundation/           internal building blocks shared by components, not components (EqualPair, HeaderBody, DashedBorder, DashedOutlinePainter, AccessibilityPreferences, SpringMotion, GlassSurface, ClayDecoration, LightDecoration)
     accessibility/        AppAccessibilityScope: public, the app feeds the accessibility settings Flutter does not report
@@ -312,15 +311,15 @@ To add or update a golden (a new atom, or an intentional visual change):
 - Styles without tracking in the spec set `letterSpacing: 0`, so Material defaults do not leak in.
 - Fonts are bundled (Unbounded, `wght` 200 to 900, and Figtree, `wght` 300 to 900, from the Google Fonts repository) and declared in `pubspec.yaml`. Text styles carry `package: 'compapp_design'` so a consuming app resolves them, and `ThemeData.fontFamily` is Figtree so the slots without a token never fall back to Roboto. Numbers are always tabular, so every style carries `FontFeature.tabularFigures()` and the digits of a timer or counter do not jump.
 - The fonts are SIL OFL. The app calls `CompappDesign.registerLicenses()` once in `main` so the license page lists them.
-- `AppPalette` (colors that have a Material slot) is internal and not exported. Widgets read those colors from `Theme.of(context).colorScheme`, the rest with `context.appColors`.
+- `AppPalette` (colors that have a Material slot) is internal and not exported. Widgets read those colors from `Theme.of(context).colorScheme`, the rest with `context.appColors`. Air has no `ColorScheme` slot (`surface` is Clay), so it is `context.appColors.air`.
 
 ### Token to Flutter target
 
 | Token | Flutter target |
 |-------|----------------|
-| `color.air` | `ColorScheme.surface`, `scaffoldBackgroundColor`: the ground under the Air mesh |
-| `color.clay` | `ColorScheme.surfaceContainerLowest` (also `surfaceBright`) |
-| `color.clay-sunken` | `ColorScheme.surfaceContainerHigh` (also `surfaceDim`, `surfaceContainerHighest`) |
+| `color.air` | `AppColors.air`, `ThemeData.scaffoldBackgroundColor`, the app bar, `ColorScheme.onInverseSurface`: the ground under the Air mesh. It has no `ColorScheme` surface slot, since `surface` is Clay |
+| `color.clay` | `ColorScheme.surface`, `surfaceContainerLowest` (also `surfaceBright`, `surfaceContainerLow`): what people read on, and the fill of dialogs, sheets, cards, menus, pickers and the navigation bar |
+| `color.clay-sunken` | `ColorScheme.surfaceContainer`, `surfaceContainerHigh` (also `surfaceDim`, `surfaceContainerHighest`): sunken tracks and the fill of a disabled control |
 | `color.ink` | `ColorScheme.onSurface`, `ThemeData.iconTheme` color |
 | `color.ink-muted` | `ColorScheme.onSurfaceVariant` (also `outline`). Also the away color: the away badge and dot, the away side of `PresenceSwitch`, the stale freshness bar, with `clay` for a glyph on it |
 | `color.line` | `ColorScheme.outlineVariant` |
@@ -332,14 +331,14 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `color.air-peach`, `air-lilac`, `air-sky`, `air-butter` | `AppColors.airPeach`, `airLilac`, `airSky`, `airButter`: mesh lights of the Air ground (lilac is the worst backdrop for text) |
 | `color.glass` | `AppColors.glass`: tint of the Glass material, white at 52% (10% at night), written `#RRGGBBAA` in the JSON |
 | `color.iris-deep`, `on-iris-muted` | `AppColors.irisDeep` (links and iris text on Glass, the liquid fill), `onIrisMuted` (secondary text on iris) |
-| `color.ember`, `ember-ink`, `ember-soft` | `AppColors.ember` (late or waiting, a fill with `on-light` text), `emberInk` (in-use text, ring and lock), `emberSoft` (fill of something in use) |
-| `color.mint`, `mint-ink`, `mint-soft` | `AppColors.mint` (free or done, a fill or glow with `on-light` text; the edge of a home `RoomTile`), `mintInk`, `mintSoft` |
+| `color.ember`, `ember-ink`, `ember-soft` | `AppColors.ember` (late or waiting, a fill with `on-light` text), `emberInk` (in-use text, ring and lock; also `ColorScheme.tertiary`), `emberSoft` (fill of something in use; also `tertiaryContainer`) |
+| `color.mint`, `mint-ink`, `mint-soft` | `AppColors.mint` (free or done, a fill or glow with `on-light` text; the edge of a home `RoomTile`), `mintInk` (also `ColorScheme.secondary`), `mintSoft` (also `secondaryContainer`) |
 | `light.*` | `AppColors.lights` (rose, azure, amber, teal), `AppColors.lightAt(joinOrder)`: member lights, wrapping after four |
 | `color.on-light` | `AppColors.onLight`: initials and ring on a member light, text on mint or ember. Ink in both themes, because those fills stay bright at night |
 | `font.numeral`, `display`, `headline`, `title` | `TextTheme.displayLarge` (Unbounded 800, 64/64, -3 tracking: the one huge number of a screen, the only iris text on Air), `displayMedium` (Unbounded 800, 30/36, -1), `headlineSmall` (Unbounded 800, 28/32, not on the specimen), `titleLarge` (Unbounded 700, 18/24) |
 | `font.body-lg`, `body`, `caption` | `TextTheme.bodyLarge` (Figtree 500, 17/24), `bodyMedium` (Figtree 500, 15/22, not on the specimen), `bodySmall` (Figtree 500, 13/18) |
 | `font.label`, `label-sm` | `TextTheme.labelLarge` (Figtree 700, 15/20: names, button labels, the button themes), `labelMedium` (Figtree 700, 14/18, not on the specimen: room names, chips, top bar actions) |
-| other `TextTheme` slots | No token: Material's geometry in Figtree (`ThemeData.fontFamily`) |
+| other `TextTheme` slots | No token: Material's geometry in Figtree (`ThemeData.fontFamily`), except `labelSmall`, which is `font.nav-label` (Material's 11 px is under the 12 px floor of reading text) |
 | `font.code` | `AppTypography.code` (Unbounded 700, 26/32, 3 px tracking): the code of `CodeCard`. No `TextTheme` slot |
 | `font.code-input` | `AppTypography.codeInput` (Figtree 700, 28/32): one character per cell of `AppCodeInput`. Figtree, because six Unbounded digits do not fit the cells of a 360 px phone at text scale 2.0. No `TextTheme` slot |
 | `space.xs` to `xxl` | `AppSpacing.xs`, `sm`, `md`, `lg`, `xl`, `xxl` (4, 8, 16, 24, 32, 48) |
@@ -379,7 +378,7 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `size.dot`, `dot-unread` | `AppSizes.dot` (8), `dotUnread` (10): `AppStatusDot` |
 | `size.badge-count`, `badge-count-padding` | `AppSizes.badgeCount` (18, smallest side), `badgeCountPadding` (5): `AppBadge` |
 | `font.badge-count`, `badge-label` | `AppTypography.badgeCount` (12, 600, 18 line), `badgeLabel` (12, 600, 16 line): text of `AppBadge` |
-| `font.nav-label` | `AppTypography.navLabel` (600, 12/16): label under a navigation icon |
+| `font.nav-label` | `AppTypography.navLabel` (600, 12/16): label under a navigation icon (also the labels of `NavigationBarThemeData`), and `TextTheme.labelSmall` |
 | `font.ring-label` | `AppTypography.ringLabel` (700, 15, line height equal to size): label in the middle of `AppProgressRing` |
 | `size.ring`, `ring-stroke` | `AppSizes.ring` (56, grows with a large label), `ringStroke` (4): `AppProgressRing` |
 | `progress.ring-sweep`, `ring-breathe` | `AppProgress.ringSweep` (0.3 of the circle, the arc of an in-use ring), `ringBreatheOpacity` (0.4, lowest opacity while it breathes) |
@@ -404,7 +403,26 @@ To add or update a golden (a new atom, or an intentional visual change):
 
 ### Component themes
 
-`CompappTheme` styles the Material controls through component themes (`lib/src/theme/control_themes.dart`): `FilledButtonThemeData`, `OutlinedButtonThemeData`, `TextButtonThemeData`, `ChipThemeData`, `SwitchThemeData`, `InputDecorationThemeData` and `TextSelectionThemeData`. A raw Material widget looks right in the app, and atoms wrap those widgets with the Compapp API instead of redrawing them.
+`CompappTheme` styles the Material widgets through component themes, so a raw Material widget the app uses without a wrapper looks Glasshouse, and atoms wrap those widgets with the Compapp API instead of redrawing them. Everything tappable is a pill or a circle; containers step 26, 32, 36.
+
+| Theme | File | Look |
+|-------|------|------|
+| `FilledButtonThemeData`, `OutlinedButtonThemeData`, `TextButtonThemeData` | `control_themes.dart` | Pills: filled 52 tall in primary, outlined 52 tall in clay with an outline border, text 44 tall with primary text |
+| `SegmentedButtonThemeData` | `control_themes.dart` | A pill of clay segments, 44 tall, outline border. Selected is primary-soft (Material's default is the secondary container, mint) |
+| `FloatingActionButtonThemeData` | `control_themes.dart` | A primary circle (a pill when extended) |
+| `ChipThemeData` | `control_themes.dart` | A pill: clay with an outline border, selected primary-soft with a primary border, disabled sunken |
+| `SwitchThemeData` | `control_themes.dart` | A pill track: primary when on, sunken with an outline border when off |
+| `InputDecorationThemeData` | `control_themes.dart` | Clay fill (sunken when disabled), outline border, `radius.row` (26), 52 tall. Focus and error use 2 px |
+| `TextSelectionThemeData` | `control_themes.dart` | Primary caret and handles, primary-soft selection |
+| `ProgressIndicatorThemeData` | `control_themes.dart` | Primary on a primary-soft linear track (Material's default track is the secondary container, mint) |
+| `AppBarThemeData` | `surface_themes.dart` | On Air like the page, ink content, the title in `font.title` |
+| `NavigationBarThemeData` | `surface_themes.dart` | Clay, with a primary-soft pill edged in primary under the selected icon, as `AppNavBar`, and `font.nav-label` labels |
+| `DialogThemeData`, `DatePickerThemeData`, `TimePickerThemeData` | `surface_themes.dart` | Clay with `radius.sheet` (36). The dialog title is `font.title` and the message `font.body`, as in `AppConfirmDialog` |
+| `BottomSheetThemeData` | `surface_themes.dart` | Clay with `radius.sheet` (36) top corners and the handle of `SheetHeader` |
+| `SnackBarThemeData` | `surface_themes.dart` | Floating on the inverse surface with `radius.row` (26), as `AppSnackbar`: a pill on one line, a row when it wraps |
+| `CardThemeData`, `PopupMenuThemeData`, `DividerThemeData` | `surface_themes.dart` | A clay card with the `elevation.flat` hairline and `radius.tile` (32), a clay menu with `radius.row`, `line` dividers |
+
+Glass and the glow shadows are not part of these themes: components paint them through `AppClay`, `AppLight` and, with [#55](https://github.com/6Pi-Devs/Compapp-design/issues/55), Glass.
 
 A component theme sets colors, shapes, sizes and text styles only. It must not remove feedback or change the layout of raw Material widgets (no transparent overlays, no `NoSplash`, no label padding or checkmark changes): atom-specific behavior goes in the atom's own widget-level style. A raw button gets Material's own pressed overlay on the token background. `AppButton` draws pressed as a fill (the ink layer blended over the base color) in its own style, so a `WidgetStatesController` holding `WidgetState.pressed` renders it without a gesture, which is how stories and goldens show it. Button heights are minimums, with vertical padding, so a button grows with a large label. Keyboard focus on buttons is a 2 px ink ring drawn outside the shape: Material buttons do not clip it, but a parent that clips (`ClipRect`, a scroll view without padding) will, so leave `AppSizes.borderEmphasis` of room around a button inside one.
 
@@ -412,11 +430,11 @@ A component theme sets colors, shapes, sizes and text styles only. It must not r
 
 | Slot | Value | Why |
 |------|-------|-----|
-| `secondary`, `onSecondary`, `secondaryContainer`, `onSecondaryContainer` | iris, on-iris, iris-soft, ink | The design has one accent |
-| `tertiary`, `onTertiary`, `tertiaryContainer`, `onTertiaryContainer` | ember-ink, on-iris, ember-soft, ink | Tertiary is the in-use accent |
+| `secondary`, `onSecondary`, `secondaryContainer`, `onSecondaryContainer` | mint-ink, on-iris, mint-soft, ink | Secondary is the free or done signal. The one accent stays primary: the themes above keep the Material widgets that default to the secondary container (segmented button, progress track, navigation indicator) on primary-soft |
+| `tertiary`, `onTertiary`, `tertiaryContainer`, `onTertiaryContainer` | ember-ink, on-iris, ember-soft, ink | Tertiary is the in-use, late or waiting signal |
 | `onPrimaryContainer`, `onErrorContainer` | ink | Text on soft fills uses ink |
 | `onError` | on-iris | Danger is light at night, so it needs dark text, like iris |
-| `surfaceContainerLow`, `surfaceContainer` | clay | Cards, sheets, nav bar and menus use clay |
+| `surfaceContainerLow` | clay | Material cards and drawers use clay |
 | `inverseSurface`, `onInverseSurface` | ink, air | Snackbars invert the page |
 | `inversePrimary` | iris-soft | Passes 4.5:1 on the inverse surface in both themes |
 | `surfaceTint` | transparent | No Material tint over surfaces |

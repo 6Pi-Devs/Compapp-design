@@ -30,7 +30,7 @@ void main() {
       });
 
       test('maps tokens to ColorScheme slots', () {
-        expect(scheme.surface, palette.air);
+        expect(scheme.surface, palette.clay);
         expect(scheme.surfaceContainerLowest, palette.clay);
         expect(scheme.surfaceContainerHigh, palette.claySunken);
         expect(scheme.onSurface, palette.ink);
@@ -78,8 +78,8 @@ void main() {
         expect(tester.getSize(find.byType(TextField)).height, 52);
       });
 
-      test('uses ground as the scaffold background', () {
-        expect(theme.scaffoldBackgroundColor, palette.air);
+      test('uses Air as the scaffold background', () {
+        expect(theme.scaffoldBackgroundColor, extras.air);
       });
 
       test('gives icons the ink color', () {
@@ -102,6 +102,7 @@ void main() {
         expect(text.bodySmall?.fontSize, 13);
         expect(text.labelLarge?.fontSize, 15);
         expect(text.labelMedium?.fontSize, 14);
+        expect(text.labelSmall?.fontSize, 12);
       });
 
       test('uses the bundled font families', () {
@@ -118,6 +119,7 @@ void main() {
         expect(text.bodySmall?.fontFamily, body);
         expect(text.labelLarge?.fontFamily, body);
         expect(text.labelMedium?.fontFamily, body);
+        expect(text.labelSmall?.fontFamily, body);
       });
 
       test('colours text with ink and keeps tabular figures', () {

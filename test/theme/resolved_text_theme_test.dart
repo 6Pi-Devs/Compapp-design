@@ -86,6 +86,20 @@ void main() {
         expect(text.labelLarge?.letterSpacing, 0);
         expect(text.labelMedium?.letterSpacing, 0);
       });
+
+      testWidgets('every slot is 12 px or larger, the floor of reading text', (
+        tester,
+      ) async {
+        await pump(tester);
+
+        final small = [
+          for (final MapEntry(key: slot, value: style) in slots().entries)
+            if (style!.fontSize! < 12) slot,
+        ];
+        expect(small, isEmpty);
+        expect(text.labelSmall?.fontSize, AppTypography.navLabel.fontSize);
+        expect(text.labelSmall?.letterSpacing, 0);
+      });
     });
   }
 }

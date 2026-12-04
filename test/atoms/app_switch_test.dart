@@ -101,7 +101,7 @@ void main() {
 
         expect(onTrack.$2.color, isSameColorAs(scheme.primaryContainer));
         expect(onThumb.$2.color, isSameColorAs(scheme.onSurfaceVariant));
-        expect(offTrack.$2.color, isSameColorAs(scheme.surface));
+        expect(offTrack.$2.color, isSameColorAs(scheme.surfaceContainerHigh));
         expect(offThumb.$2.color, isSameColorAs(scheme.outlineVariant));
       });
     }

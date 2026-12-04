@@ -20,6 +20,7 @@ void main() {
   ]) {
     group('control themes ($name)', () {
       final scheme = theme.colorScheme;
+      final air = theme.extension<AppColors>()!.air;
 
       group('FilledButtonThemeData', () {
         final style = theme.filledButtonTheme.style!;
@@ -129,12 +130,12 @@ void main() {
         test('keeps 4.5:1 on the ground', () {
           _expectContrast(
             style.foregroundColor!.resolve({})!,
-            scheme.surface,
+            air,
             'text on ground',
           );
           _expectContrast(
             style.foregroundColor!.resolve(_disabled)!,
-            scheme.surface,
+            air,
             'text disabled',
           );
         });
@@ -147,7 +148,7 @@ void main() {
         test('fills and borders follow selected and disabled', () {
           expect(chip.color!.resolve({}), scheme.surfaceContainerLowest);
           expect(chip.color!.resolve(_selected), scheme.primaryContainer);
-          expect(chip.color!.resolve(_disabled), scheme.surface);
+          expect(chip.color!.resolve(_disabled), scheme.surfaceContainerHigh);
 
           expect(side.resolve({}), BorderSide(color: scheme.outline));
           expect(
@@ -161,7 +162,10 @@ void main() {
         });
 
         test('disabled wins over selected', () {
-          expect(chip.color!.resolve(_selectedDisabled), scheme.surface);
+          expect(
+            chip.color!.resolve(_selectedDisabled),
+            scheme.surfaceContainerHigh,
+          );
           expect(
             side.resolve(_selectedDisabled),
             BorderSide(color: scheme.surfaceContainerHigh),
@@ -225,7 +229,10 @@ void main() {
             switches.trackColor!.resolve(_selectedDisabled),
             scheme.primaryContainer,
           );
-          expect(switches.trackColor!.resolve(_disabled), scheme.surface);
+          expect(
+            switches.trackColor!.resolve(_disabled),
+            scheme.surfaceContainerHigh,
+          );
           expect(
             switches.thumbColor!.resolve(_selectedDisabled),
             scheme.onSurfaceVariant,
@@ -250,11 +257,11 @@ void main() {
       group('InputDecorationThemeData', () {
         final input = theme.inputDecorationTheme;
 
-        test('fills with the surface and rounds with radius.row', () {
+        test('fills with clay, sunken when disabled, radius.row', () {
           expect(input.filled, isTrue);
           final fill = input.fillColor! as WidgetStateColor;
           expect(fill.resolve({}), scheme.surfaceContainerLowest);
-          expect(fill.resolve(_disabled), scheme.surface);
+          expect(fill.resolve(_disabled), scheme.surfaceContainerHigh);
           final border = input.border! as OutlineInputBorder;
           expect(border.borderRadius, BorderRadius.circular(AppRadius.row));
         });
@@ -314,7 +321,7 @@ void main() {
           );
           _expectContrast(
             scheme.onSurfaceVariant,
-            scheme.surface,
+            scheme.surfaceContainerHigh,
             'disabled text on the disabled fill',
           );
         });
@@ -338,7 +345,7 @@ void main() {
 
         for (final MapEntry(key: what, value: color) in boundaries.entries) {
           for (final (surface, surfaceName) in [
-            (scheme.surface, 'ground'),
+            (air, 'ground'),
             (scheme.surfaceContainerLowest, 'card'),
           ]) {
             expect(

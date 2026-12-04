@@ -91,7 +91,7 @@ void main() {
 
       _expectColor(
         await _pixel(tester, const Offset(389, 0)),
-        CompappTheme.light.colorScheme.surface,
+        AppColors.light.air,
       );
     });
 
@@ -104,7 +104,7 @@ void main() {
       _expectColor(await _pixel(tester, const Offset(80, 80)), colors.airPeach);
       _expectColor(
         await _pixel(tester, const Offset(389, 0)),
-        CompappTheme.dark.colorScheme.surface,
+        AppColors.dark.air,
       );
     });
 
@@ -180,9 +180,7 @@ void main() {
           reduceTransparency: reduceTransparency,
         );
 
-        expect(await _paintedColors(tester), {
-          CompappTheme.light.colorScheme.surface,
-        });
+        expect(await _paintedColors(tester), {AppColors.light.air});
         expect(
           find.descendant(
             of: find.byType(AppAirBackground),

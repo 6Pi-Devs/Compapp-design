@@ -291,8 +291,9 @@ abstract final class AppTypography {
   /// numeral to `displayLarge`, display to `displayMedium`, headline to
   /// `headlineSmall`, title to `titleLarge`, body-lg to `bodyLarge`, body to
   /// `bodyMedium`, caption to `bodySmall`, label to `labelLarge`, label-sm to
-  /// `labelMedium`. The other slots keep Material's geometry in Figtree, the
-  /// `ThemeData.fontFamily`.
+  /// `labelMedium`, and nav-label to `labelSmall`, whose Material size (11)
+  /// is under the 12 px floor of reading text. The other slots keep
+  /// Material's geometry in Figtree, the `ThemeData.fontFamily`.
   static const TextTheme textTheme = TextTheme(
     displayLarge: numeral,
     displayMedium: display,
@@ -303,5 +304,6 @@ abstract final class AppTypography {
     bodySmall: caption,
     labelLarge: label,
     labelMedium: labelSm,
+    labelSmall: navLabel,
   );
 }
