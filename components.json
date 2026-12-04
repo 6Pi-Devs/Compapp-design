@@ -496,7 +496,7 @@
         "Raised: clay (white, night-raise at night), a 1 px line hairline and AppShadows.clay (0 10 28, iris-deep at 10%). Sunken: clay-sunken with no hairline and no shadow, as the wells of the Glasshouse artboards.",
         "High contrast, read through AccessibilityPreferences: the hairline of both is ink-muted (colorScheme.outline), so the boundary keeps 3:1 against the page and against clay.",
         "No blur: the cost is one shadow. It is a transparent Material clipped to its corners, so the ink of a button inside shows on the clay.",
-        "It is a Clay group: a reading row inside it (MemberRow, ActivityRow) paints no Clay of its own and no side padding, so a group of rows with dividers, such as the Account details, is one surface.",
+        "It is a Clay group: a reading row inside it (MemberRow, ActivityRow, TaskRow) paints no Clay of its own and no side padding, so a group of rows with dividers, such as the Account details, is one surface.",
         "Night values are provisional until the night review (Compapp-design#79)."
       ]
     },
@@ -789,15 +789,20 @@
       "playground": "Molecules/TaskRow/playground",
       "path": "molecules/task_row.dart",
       "props": [
-        { "name": "task", "type": "TaskView", "required": true, "default": "id, title and ageDays (calendar days since it was last done, counted by the app in the home time zone)" },
+        { "name": "task", "type": "TaskView", "required": true, "default": "id, title, ageDays (calendar days since it was last done, counted by the app in the home time zone) and icon (the glyph of its tile, AppIcons.tasks by default)" },
         { "name": "subtitle", "type": "String", "required": true, "default": "line under the title that says who did it last, when and where" },
         { "name": "logAgainSemanticLabel", "type": "String", "required": true, "default": "name of the log button for assistive technology" },
         { "name": "onLogAgain", "type": "VoidCallback", "required": true }
       ],
       "variants": ["row"],
       "states": ["fresh", "recent", "fading", "stale"],
-      "semantics": "The title and the subtitle are one merged text node; the freshness bar is excluded because the subtitle says the age. The log control is its own focusable button named by logAgainSemanticLabel (\"Log Clean the kitchen again\"), activated by tap, Enter and Space. The row itself is not tappable. Calm: no danger color, never who is behind",
+      "semantics": "The title and the subtitle are one merged text node; the tile and its freshness ring are excluded because the subtitle says the age. The log control is its own focusable button (AppButton.icon) named by logAgainSemanticLabel (\"Log Clean the kitchen again\"), activated by tap, Enter and Space. The row itself is not tappable. Calm: no danger color, never who is behind",
       "key": "task.<taskId>, task.<taskId>.logAgain",
+      "notes": [
+        "Glasshouse (Compapp-design#60), the Done lately rows of the Tasks artboard: a Clay row (radius.row, 26) alone in a list, with 12 of padding at its sides, at least 72 tall (size.row-tall); inside a Clay group (AppClay) it paints no surface and its content is at least 64 (size.row).",
+        "The freshness bar under the texts became the ring around the 48 tile (size.row-tile), as on the artboard: the same four shares (AppFreshness.fromAgeDays), mint-ink until stale and ember-ink then, on a clay-sunken track of size.ring-stroke, clockwise from the top in both reading directions. The subtitle says the age, so the ring is never the only cue.",
+        "The log button is a round secondary AppButton.icon (48, size.float-button) with a check, so it gets the press of every control. The artboard draws an iris border and an iris check; the secondary variant keeps the ink border of the one outlined button of the system."
+      ],
       "stories": [
         "Molecules/TaskRow/row-fresh",
         "Molecules/TaskRow/row-recent",

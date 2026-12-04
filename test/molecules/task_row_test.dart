@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:compapp_design/compapp_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -10,16 +12,18 @@ import '../helpers/host.dart';
 import '../helpers/painted_color.dart';
 
 const _logLabel = 'Log Clean the kitchen again';
+const double _inset = AppSpacing.sm + AppSpacing.xs;
 
 TaskRow _row({
   String id = 'kitchen',
   String title = 'Clean the kitchen',
   int ageDays = 3,
+  AppIcons icon = AppIcons.tasks,
   String subtitle = 'Carlos · 3 days ago · Kitchen',
   String label = _logLabel,
   VoidCallback? onLogAgain,
 }) => TaskRow(
-  task: TaskView(id: id, title: title, ageDays: ageDays),
+  task: TaskView(id: id, title: title, ageDays: ageDays, icon: icon),
   subtitle: subtitle,
   logAgainSemanticLabel: label,
   onLogAgain: onLogAgain ?? () {},
@@ -27,9 +31,18 @@ TaskRow _row({
 
 Finder _key(String id) => find.byKey(Key('task.$id'));
 Finder get _log => find.byKey(const Key('task.kitchen.logAgain'));
-Finder get _bar => find.byType(AppFreshnessBar);
 
-/// The drawn plate of the log button, without the invisible hit padding.
+/// The tile: the 48 circle of the glyph and its freshness ring.
+Finder get _tile => find
+    .ancestor(
+      of: find
+          .descendant(of: _key('kitchen'), matching: find.byType(AppIcon))
+          .first,
+      matching: find.byType(CustomPaint),
+    )
+    .first;
+
+/// The drawn circle of the log button, without the invisible hit padding.
 Rect _drawn(WidgetTester tester) => tester.getRect(
   find.descendant(of: _log, matching: find.byType(Material)).first,
 );
@@ -38,53 +51,80 @@ void main() {
   final themes = [('light', CompappTheme.light), ('dark', CompappTheme.dark)];
 
   group('content', () {
-    testWidgets('shows the title, the subtitle and the freshness bar', (
+    testWidgets('shows the tile with its glyph, the title and the subtitle', (
       tester,
     ) async {
-      await tester.pumpWidget(host(_row()));
+      await tester.pumpWidget(host(_row(icon: AppIcons.dishwasher)));
 
       expect(find.text('Clean the kitchen'), findsOneWidget);
       expect(find.text('Carlos · 3 days ago · Kitchen'), findsOneWidget);
-      expect(_bar, findsOneWidget);
+      final glyph = tester.widget<AppIcon>(
+        find.descendant(of: _tile, matching: find.byType(AppIcon)),
+      );
+      expect(glyph.icon, AppIcons.dishwasher);
+      expect(glyph.size, AppSizes.glyphAction);
+      expect(tester.getSize(_tile), const Size.square(AppSizes.rowTile));
+      expect(find.byType(AppFreshnessBar), findsNothing);
     });
 
-    testWidgets('the bar shows the age the app counted, unchanged', (
-      tester,
-    ) async {
-      for (final age in [-2, 0, 1, 2, 3, 6, 7, 400]) {
-        await tester.pumpWidget(host(_row(ageDays: age)));
-
-        expect(tester.widget<AppFreshnessBar>(_bar).ageDays, age);
-        expect(tester.widget<AppFreshnessBar>(_bar).semanticLabel, isNull);
-      }
+    test('a task without a glyph of its own shows the checklist', () {
+      expect(
+        const TaskView(id: 'a', title: 'A', ageDays: 0).icon,
+        AppIcons.tasks,
+      );
     });
 
-    testWidgets('the bar sits under the texts, as wide as their column', (
+    testWidgets('the tile, the texts and the button sit in that order', (
       tester,
     ) async {
       await tester.pumpWidget(host(_row(title: 'Dishes', subtitle: 'Carlos')));
+      final row = tester.getRect(_key('kitchen'));
+      final tile = tester.getRect(_tile);
+      final log = _drawn(tester);
 
-      final bar = tester.getRect(_bar);
-      expect(
-        bar.top,
-        greaterThanOrEqualTo(tester.getRect(find.text('Carlos')).bottom),
-      );
-      expect(bar.height, AppSizes.freshnessBar);
-      expect(bar.left, tester.getRect(find.text('Dishes')).left);
-      expect(
-        bar.right,
-        tester.getRect(_log).left - AppSpacing.md,
-        reason: 'the column takes what the button leaves',
-      );
+      expect(tile.left - row.left, _inset);
+      expect(tester.getRect(find.text('Dishes')).left - tile.right, _inset);
+      expect(row.right - log.right, _inset);
+      expect(tile.center.dy, closeTo(row.center.dy, 0.01));
+      expect(log.center.dy, closeTo(row.center.dy, 0.01));
     });
 
-    testWidgets('is at least 72 tall and fills the width it is given', (
+    testWidgets('alone it is a Clay row at least 72 tall, as wide as given', (
       tester,
     ) async {
       await tester.pumpWidget(host(_row(title: 'Dishes', subtitle: 'Carlos')));
 
       expect(tester.getSize(_key('kitchen')).width, hostWidth);
       expect(tester.getSize(_key('kitchen')).height, AppSizes.rowTall);
+      final clay = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: _key('kitchen'),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      final decoration = clay.decoration as BoxDecoration;
+      expect(decoration.boxShadow, AppShadows.clay);
+      expect(
+        decoration.borderRadius,
+        const BorderRadius.all(Radius.circular(AppRadius.row)),
+      );
+    });
+
+    testWidgets('in a Clay group it paints no surface and is 64 tall', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          AppClay(
+            child: _row(title: 'Dishes', subtitle: 'Carlos'),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(_key('kitchen')).height, AppSizes.row);
+      expect(tester.getRect(_tile).left, tester.getRect(_key('kitchen')).left);
     });
 
     testWidgets('the keys are built from the task id', (tester) async {
@@ -117,6 +157,7 @@ void main() {
   group('look', () {
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
+      final colors = theme.extension<AppColors>()!;
 
       testWidgets('title is ink and subtitle muted ($name)', (tester) async {
         await tester.pumpWidget(
@@ -145,7 +186,40 @@ void main() {
         );
       });
 
-      testWidgets('the bar is calm at every age: never a danger color '
+      /// The painted color on the ring at [turn] of a clock face: 0 at the
+      /// top, clockwise.
+      Future<Color> ringAt(WidgetTester tester, double turn) {
+        final tile = tester.getRect(_tile);
+        final box = tester.getRect(find.byKey(hostBoundaryKey));
+        const radius = AppSizes.rowTile / 2 - AppSizes.ringStroke / 2;
+        final angle = 2 * pi * turn;
+        final point =
+            tile.center +
+            Offset(sin(angle) * radius, -cos(angle) * radius) -
+            box.topLeft;
+        return paintedColorAt(tester, hostBoundaryKey, point);
+      }
+
+      testWidgets('the ring fills the share of its age ($name)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          host(_row(), theme: theme, background: scheme.surface),
+        );
+
+        expect(
+          await ringAt(tester, 0.5),
+          isSameColorAs(colors.mintInk),
+          reason: 'three days fill 60 percent: half way is mint',
+        );
+        expect(
+          await ringAt(tester, 0.75),
+          isSameColorAs(scheme.surfaceContainerHigh),
+          reason: 'three quarters is the track',
+        );
+      });
+
+      testWidgets('the ring is mint, ember once stale, never a danger color '
           '($name)', (tester) async {
         for (final age in [0, 1, 3, 9, 60]) {
           await tester.pumpWidget(
@@ -155,50 +229,32 @@ void main() {
               background: scheme.surface,
             ),
           );
-          final bar = tester.getRect(_bar);
-          final box = tester.getRect(find.byKey(hostBoundaryKey));
-          final y = bar.center.dy - box.top;
+          final pixel = await ringAt(tester, 0.1);
 
-          for (final x in [bar.left + 3, bar.right - 3]) {
-            final pixel = await paintedColorAt(
-              tester,
-              hostBoundaryKey,
-              Offset(x - box.left, y),
-            );
-            expect(pixel, isNot(isSameColorAs(scheme.error)), reason: '$age');
-            expect(
-              pixel,
-              isNot(isSameColorAs(scheme.errorContainer)),
-              reason: '$age',
-            );
-          }
+          expect(pixel, isNot(isSameColorAs(scheme.error)), reason: '$age');
+          expect(
+            pixel,
+            isSameColorAs(age > 6 ? colors.emberInk : colors.mintInk),
+            reason: '$age',
+          );
         }
       });
 
-      testWidgets('the bar fills the share of its age ($name)', (tester) async {
+      testWidgets('the ring starts at the top in right to left too ($name)', (
+        tester,
+      ) async {
         await tester.pumpWidget(
-          host(_row(), theme: theme, background: scheme.surface),
+          host(
+            _row(),
+            theme: theme,
+            background: scheme.surface,
+            direction: TextDirection.rtl,
+          ),
         );
-        final bar = tester.getRect(_bar);
-        final box = tester.getRect(find.byKey(hostBoundaryKey));
-        final y = bar.center.dy - box.top;
-        final left = bar.left - box.left;
 
+        expect(await ringAt(tester, 0.5), isSameColorAs(colors.mintInk));
         expect(
-          await paintedColorAt(
-            tester,
-            hostBoundaryKey,
-            Offset(left + bar.width * 0.6 - 4, y),
-          ),
-          isSameColorAs(theme.extension<AppColors>()!.mintInk),
-          reason: 'three days is 60 percent, still mint',
-        );
-        expect(
-          await paintedColorAt(
-            tester,
-            hostBoundaryKey,
-            Offset(left + bar.width * 0.6 + 4, y),
-          ),
+          await ringAt(tester, 0.75),
           isSameColorAs(scheme.surfaceContainerHigh),
         );
       });
@@ -206,22 +262,14 @@ void main() {
   });
 
   group('log button', () {
-    testWidgets('is a 44 square plate with a 48 hit area and a plus', (
-      tester,
-    ) async {
+    testWidgets('is a round secondary 48 button with a check', (tester) async {
       await tester.pumpWidget(host(_row()));
+      final button = tester.widget<AppButton>(_log);
 
-      expect(_drawn(tester).size, const Size.square(AppSizes.minDrawn));
-      expect(tester.getSize(_log).height, greaterThanOrEqualTo(48));
-      final icon = tester.widget<AppIcon>(
-        find.descendant(of: _log, matching: find.byType(AppIcon)),
-      );
-      expect(icon.icon, AppIcons.add);
-      expect(icon.size, AppSizes.glyphLg);
-      final shape =
-          tester.widget<OutlinedButton>(_log).style!.shape!.resolve({})!
-              as RoundedRectangleBorder;
-      expect(shape.borderRadius, BorderRadius.circular(AppRadius.row));
+      expect(button.round, isTrue);
+      expect(button.icon, AppIcons.check);
+      expect(button.variant, AppButtonVariant.secondary);
+      expect(_drawn(tester).size, const Size.square(AppSizes.floatButton));
     });
 
     testWidgets('a tap calls onLogAgain once, a tap on the row does not', (
@@ -231,12 +279,12 @@ void main() {
       await tester.pumpWidget(host(_row(onLogAgain: () => logged++)));
 
       await tester.tap(find.text('Clean the kitchen'));
-      await tester.tap(_bar);
-      await tester.pump();
+      await tester.tap(_tile);
+      await tester.pumpAndSettle();
       expect(logged, 0);
 
       await tester.tap(_log);
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(logged, 1);
     });
 
@@ -249,87 +297,25 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(logged, 2);
     });
-
-    for (final (name, theme) in themes) {
-      testWidgets('keyboard focus draws a 2 px ink ring outside ($name)', (
-        tester,
-      ) async {
-        final scheme = theme.colorScheme;
-        await tester.pumpWidget(
-          host(
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: _row(),
-            ),
-            theme: theme,
-            background: scheme.surface,
-          ),
-        );
-        final box = tester.getRect(find.byKey(hostBoundaryKey));
-        final drawn = _drawn(tester);
-        final probe = Offset(
-          drawn.left - box.left - 1,
-          drawn.center.dy - box.top,
-        );
-        expect(
-          await paintedColorAt(tester, hostBoundaryKey, probe),
-          isSameColorAs(scheme.surface),
-          reason: 'no ring before focus',
-        );
-
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-
-        expect(
-          await paintedColorAt(tester, hostBoundaryKey, probe),
-          isSameColorAs(scheme.onSurface),
-        );
-      });
-    }
   });
 
   group('right to left', () {
-    testWidgets('the button is at the start (left) and the texts at the '
-        'right', (tester) async {
-      await tester.pumpWidget(host(_row(), direction: TextDirection.rtl));
-      final row = tester.getRect(_key('kitchen'));
-
-      expect(tester.getRect(_log).left, row.left);
-      expect(tester.getRect(find.text('Clean the kitchen')).right, row.right);
-      expect(tester.getRect(_bar).right, row.right);
-    });
-
-    testWidgets('the bar still fills from the start edge, the right', (
+    testWidgets('the button is at the left and the tile at the right', (
       tester,
     ) async {
-      final scheme = CompappTheme.light.colorScheme;
-      await tester.pumpWidget(
-        host(_row(), direction: TextDirection.rtl, background: scheme.surface),
-      );
-      final bar = tester.getRect(_bar);
-      final box = tester.getRect(find.byKey(hostBoundaryKey));
-      final y = bar.center.dy - box.top;
+      await tester.pumpWidget(host(_row(), direction: TextDirection.rtl));
+      final row = tester.getRect(_key('kitchen'));
+      final tile = tester.getRect(_tile);
 
+      expect(_drawn(tester).left - row.left, _inset);
+      expect(row.right - tile.right, _inset);
       expect(
-        await paintedColorAt(
-          tester,
-          hostBoundaryKey,
-          Offset(bar.right - box.left - 4, y),
-        ),
-        isSameColorAs(CompappTheme.light.extension<AppColors>()!.mintInk),
-      );
-      expect(
-        await paintedColorAt(
-          tester,
-          hostBoundaryKey,
-          Offset(bar.left - box.left + 4, y),
-        ),
-        isSameColorAs(scheme.surfaceContainerHigh),
+        tester.getRect(find.text('Clean the kitchen')).right,
+        tile.left - _inset,
       );
     });
   });
@@ -349,7 +335,7 @@ void main() {
         'Clean the kitchen\nCarlos · 3 days ago · Kitchen',
       );
       expect(
-        tester.getSemantics(_log),
+        tester.getSemantics(find.bySemanticsLabel(_logLabel)),
         isSemantics(
           label: _logLabel,
           isButton: true,
@@ -362,7 +348,7 @@ void main() {
       expect(semanticsLabels(tester), [
         'Clean the kitchen\nCarlos · 3 days ago · Kitchen',
         _logLabel,
-      ], reason: 'the bar and the plus add nothing');
+      ], reason: 'the tile, the ring and the check add nothing');
       handle.dispose();
     });
 
@@ -392,7 +378,7 @@ void main() {
       await tester.pumpWidget(host(_row(onLogAgain: () => logged++)));
 
       tester.semantics.tap(find.semantics.byLabel(_logLabel));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(logged, 1);
       handle.dispose();
@@ -402,42 +388,30 @@ void main() {
   group('contrast', () {
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
-      final away = theme.colorScheme.onSurfaceVariant;
-      final backgrounds = {
-        'page': scheme.surface,
-        'card': scheme.surfaceContainerLowest,
-      };
+      final colors = theme.extension<AppColors>()!;
 
-      test('text reaches 4.5:1 on the page and on a card ($name)', () {
+      test('text reaches 4.5:1 on Clay ($name)', () {
         expectContrast(
           {
-            for (final background in backgrounds.entries) ...{
-              'title/${background.key}': (scheme.onSurface, background.value),
-              'subtitle/${background.key}': (
-                scheme.onSurfaceVariant,
-                background.value,
-              ),
-            },
+            'title': (scheme.onSurface, scheme.surfaceContainerLowest),
+            'subtitle': (
+              scheme.onSurfaceVariant,
+              scheme.surfaceContainerLowest,
+            ),
           },
           minimum: 4.5,
           reason: name,
         );
       });
 
-      test('the bar, the plus and the button border reach 3:1 ($name)', () {
+      test('the ring and the glyph reach 3:1 ($name)', () {
         expectContrast(
           {
-            for (final background in backgrounds.entries) ...{
-              'bar primary/${background.key}': (
-                scheme.primary,
-                background.value,
-              ),
-              'bar away/${background.key}': (away, background.value),
-              'border/${background.key}': (scheme.outline, background.value),
-            },
-            'plus/button': (scheme.onSurface, scheme.surfaceContainerLowest),
-            'bar primary/track': (scheme.primary, scheme.surfaceContainerHigh),
-            'bar away/track': (away, scheme.surfaceContainerHigh),
+            'mint/track': (colors.mintInk, scheme.surfaceContainerHigh),
+            'ember/track': (colors.emberInk, scheme.surfaceContainerHigh),
+            'mint/clay': (colors.mintInk, scheme.surfaceContainerLowest),
+            'ember/clay': (colors.emberInk, scheme.surfaceContainerLowest),
+            'glyph/clay': (scheme.onSurface, scheme.surfaceContainerLowest),
           },
           minimum: 3,
           reason: name,
@@ -458,7 +432,7 @@ void main() {
       label: 'Registrar de nuevo: Limpiar la cocina',
     );
 
-    testWidgets('wraps and grows at 1.5 and 2.0, the button keeps its size', (
+    testWidgets('wraps and grows at 1.5 and 2.0, tile and button keep size', (
       tester,
     ) async {
       await tester.pumpWidget(host(longRow()));
@@ -470,7 +444,6 @@ void main() {
         final row = tester.getRect(_key('kitchen'));
         final title = tester.getRect(find.text(longTitle));
         final subtitle = tester.getRect(find.text(longSubtitle));
-        final bar = tester.getRect(_bar);
 
         expect(tester.takeException(), isNull, reason: reason);
         expect(row.height, greaterThanOrEqualTo(AppSizes.rowTall));
@@ -484,27 +457,22 @@ void main() {
           greaterThanOrEqualTo(2 * 22 * scale - 1),
           reason: '$reason: the long title wrapped over two lines or more',
         );
-        expect(_drawn(tester).size, const Size.square(AppSizes.minDrawn));
-        for (final (label, box) in [
-          ('title', title),
-          ('subtitle', subtitle),
-          ('bar', bar),
-        ]) {
+        expect(_drawn(tester).size, const Size.square(AppSizes.floatButton));
+        expect(tester.getSize(_tile), const Size.square(AppSizes.rowTile));
+        for (final (label, box) in [('title', title), ('subtitle', subtitle)]) {
           expect(
             box.right,
             lessThanOrEqualTo(tester.getRect(_log).left),
             reason: '$reason: $label stays clear of the button',
           );
-          expect(box.left, greaterThanOrEqualTo(row.left), reason: reason);
+          expect(
+            box.left,
+            greaterThanOrEqualTo(tester.getRect(_tile).right),
+            reason: reason,
+          );
         }
         expect(
-          bar.top,
-          greaterThanOrEqualTo(subtitle.bottom),
-          reason: '$reason: the bar stays under the texts',
-        );
-        expect(bar.height, AppSizes.freshnessBar, reason: reason);
-        expect(
-          bar.bottom,
+          subtitle.bottom,
           lessThanOrEqualTo(row.bottom),
           reason: '$reason: nothing is cut below',
         );

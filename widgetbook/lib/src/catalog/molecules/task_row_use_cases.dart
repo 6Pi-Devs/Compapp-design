@@ -11,8 +11,9 @@ import 'package:widgetbook/widgetbook.dart';
 const _rowWidth = 320.0;
 
 /// One use case per freshness step of the Molecules board: done today,
-/// yesterday, three days ago and nine days ago. The bar is the same as the
-/// one of the AppFreshnessBar atom, under the texts that say the age.
+/// yesterday, three days ago and nine days ago. The ring around the tile
+/// fills the share of the AppFreshnessBar atom for that age. Each row stands
+/// alone, so it is the Clay row of the Tasks artboard.
 WidgetbookComponent buildTaskRow() {
   return WidgetbookComponent(
     name: 'TaskRow',
@@ -35,7 +36,12 @@ WidgetbookComponent buildTaskRow() {
               child: SizedBox(
                 width: _rowWidth,
                 child: TaskRow(
-                  task: TaskView(id: 'kitchen', title: title, ageDays: daysAgo),
+                  task: TaskView(
+                    id: 'kitchen',
+                    title: title,
+                    ageDays: daysAgo,
+                    icon: AppIcons.dishwasher,
+                  ),
                   subtitle: context.sample(
                     en: 'Carlos · ${_age(daysAgo, es: false)} · Kitchen',
                     es: 'Carlos · ${_age(daysAgo, es: true)} · Cocina',
@@ -63,7 +69,7 @@ String _age(int daysAgo, {required bool es}) => switch (daysAgo) {
 const _maxAgeDays = 30;
 
 /// Every prop of [TaskRow] as a knob. The age is the number of days the app
-/// counted, so the freshness bar follows it; the subtitle is typed by hand
+/// counted, so the freshness ring follows it; the subtitle is typed by hand
 /// because the design system does not write the age text. The callback is
 /// plumbing: the story owns it.
 WidgetbookUseCase _playground() {
@@ -73,6 +79,11 @@ WidgetbookUseCase _playground() {
       final title = context.textKnob(
         'title',
         context.sample(en: 'Clean the kitchen', es: 'Limpiar la cocina'),
+      );
+      final icon = context.enumKnob(
+        'icon',
+        AppIcons.values,
+        initial: AppIcons.dishwasher,
       );
       final ageDays = context.knobs.int
           .slider(
@@ -104,7 +115,12 @@ WidgetbookUseCase _playground() {
         child: SizedBox(
           width: _rowWidth,
           child: TaskRow(
-            task: TaskView(id: 'playground', title: title, ageDays: ageDays),
+            task: TaskView(
+              id: 'playground',
+              title: title,
+              ageDays: ageDays,
+              icon: icon,
+            ),
             subtitle: subtitle,
             logAgainSemanticLabel: typedLabel.isEmpty
                 ? sampleLabel
