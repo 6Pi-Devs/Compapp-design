@@ -219,6 +219,9 @@
         "Atoms/AppTextField/password-error",
         "Atoms/AppTextField/password-error-focus",
         "Atoms/AppTextField/password-disabled"
+      ],
+      "notes": [
+        "Glasshouse (Compapp-design#58): the field sits on Clay (ClayDecoration: the clay fill and its soft violet shadow, sunken when disabled) with radius.row (26), and keeps its outline boundary (3:1) from the input decoration theme, where the Tasks artboard draws a 1.5 line border. It gets no press feedback: the artboards give it none, and a field that shrinks under the finger would move the caret it places."
       ]
     },
     {
@@ -247,6 +250,9 @@
         "Atoms/AppCodeInput/digits-partial",
         "Atoms/AppCodeInput/digits-filled",
         "Atoms/AppCodeInput/digits-error"
+      ],
+      "notes": [
+        "Glasshouse (Compapp-design#58): each cell is Clay (ClayDecoration, radius.row), sunken while it waits for its character, with the outline boundary of the control (or the 2 px active and error border) in place of the Clay hairline. No press feedback, as for AppTextField."
       ]
     },
     {
