@@ -68,6 +68,10 @@ List<String> _labels(WidgetTester tester) => [
       scheme.onSurface,
     ),
     AppBadgeTone.soft => (scheme.primaryContainer, scheme.onSurface),
+    AppBadgeTone.ember => (
+      theme.extension<AppColors>()!.ember,
+      theme.extension<AppColors>()!.onLight,
+    ),
   };
 }
 
@@ -102,12 +106,62 @@ void main() {
       }
     }
 
-    testWidgets('defaults: a count is primary, a label is soft', (
-      tester,
-    ) async {
-      expect(const AppBadge.count(1).tone, AppBadgeTone.primary);
+    testWidgets('defaults: a count is ember, a label is soft', (tester) async {
+      expect(const AppBadge.count(1).tone, AppBadgeTone.ember);
       expect(const AppBadge.label('Yours').tone, AppBadgeTone.soft);
     });
+
+    for (final (name, theme) in themes) {
+      testWidgets('an ember count is ringed in white outside its shape, the '
+          'other tones and the label are not ($name)', (tester) async {
+        ShapeBorder shapeOf() =>
+            (tester
+                        .widget<DecoratedBox>(
+                          find.descendant(
+                            of: find.byType(AppBadge),
+                            matching: find.byType(DecoratedBox),
+                          ),
+                        )
+                        .decoration
+                    as ShapeDecoration)
+                .shape;
+
+        await tester.pumpWidget(_host(const AppBadge.count(3), theme: theme));
+        expect(
+          shapeOf(),
+          const StadiumBorder(
+            side: BorderSide(
+              color: Color(0xFFFFFFFF),
+              width: 2,
+              strokeAlign: BorderSide.strokeAlignOutside,
+            ),
+          ),
+        );
+        final ringed = tester.getSize(find.byType(AppBadge));
+        await tester.pumpWidget(
+          _host(
+            const AppBadge.count(3, tone: AppBadgeTone.primary),
+            theme: theme,
+          ),
+        );
+        expect(
+          ringed,
+          tester.getSize(find.byType(AppBadge)),
+          reason: 'the ring paints outside and does not grow the badge',
+        );
+
+        for (final tone in [
+          AppBadgeTone.primary,
+          AppBadgeTone.busy,
+          AppBadgeTone.soft,
+        ]) {
+          await tester.pumpWidget(
+            _host(AppBadge.count(3, tone: tone), theme: theme),
+          );
+          expect(shapeOf(), const StadiumBorder(), reason: tone.name);
+        }
+      });
+    }
   });
 
   group('count', () {
@@ -149,7 +203,7 @@ void main() {
                   )
                   .decoration
               as ShapeDecoration;
-      expect(decoration.shape, const StadiumBorder());
+      expect(decoration.shape, isA<StadiumBorder>());
 
       for (final (count, digits) in const [(3, 1), (42, 2), (100, 3)]) {
         await tester.pumpWidget(_host(AppBadge.count(count)));

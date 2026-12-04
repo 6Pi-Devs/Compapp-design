@@ -78,7 +78,10 @@
       "states": ["default"],
       "semantics": "Decorative and excluded from semantics unless semanticLabel is non-empty, then an image with that label in its own node",
       "key": "none",
-      "stories": ["Atoms/AppIcon/gallery-default"]
+      "stories": ["Atoms/AppIcon/gallery-default"],
+      "notes": [
+        "Compapp-design#59 adds the glyphs the Glasshouse artboards use and the set lacked: nudge (a ringing bell, Items), ask (a loudspeaker, ask who is home on the Dashboard) and play (start an item, Items). bell, dryer, check and back (left) were already in the set and keep their v1 drawing. The gallery use case lists every value of AppIcons."
+      ]
     },
     {
       "id": "app-chip",
@@ -213,16 +216,17 @@
       "path": "atoms/app_pebble.dart",
       "props": [
         { "name": "initials", "type": "String", "required": true },
-        { "name": "joinOrder", "type": "int", "required": true, "default": "stable join sequence, not a list index; picks the color through AppColors.lightAt, wrapping after four" },
+        { "name": "joinOrder", "type": "int", "required": true, "default": "stable join sequence, not a list index; picks the member light through AppColors.lightAt, wrapping after four" },
         { "name": "semanticLabel", "type": "String", "required": true },
         { "name": "size", "type": "AppPebbleSize", "required": false, "default": "s44" },
         { "name": "status", "type": "AppPebbleStatus", "required": false, "default": "home; away draws its badge only from s44 up" },
         { "name": "isYou", "type": "bool", "required": false, "default": "false" },
-        { "name": "isAdmin", "type": "bool", "required": false, "default": "false; the key badge is drawn only from s44 up" }
+        { "name": "isAdmin", "type": "bool", "required": false, "default": "false; the key badge is drawn only from s44 up" },
+        { "name": "floating", "type": "bool", "required": false, "default": "false; the idle float, off under reduce motion" }
       ],
-      "variants": ["s28", "s36", "s44", "s56", "s72"],
+      "variants": ["s28", "s32", "s36", "s44", "s48", "s56", "s72", "s88"],
       "states": ["home", "away", "invited", "you", "admin"],
-      "semantics": "One image node named by semanticLabel (required, not empty), which holds the whole description (name, you, admin, away); the initials, the badges and the outline are excluded. A node of its own under a parent that does not merge; under a parent that merges its children (a MergeSemantics row) its label joins the row's. Status and role are drawn as shapes: moon badge (away), dashed outline without fill (invited), key badge (admin), inset dark ring (you). The away and admin badges are drawn only from s44 up: on s28 and s36 they are left out, so say them in semanticLabel and in the text next to the pebble. The away badge hangs at the bottom trailing corner and the admin key at the top trailing corner (the board puts the key at the bottom too, where it would cover the status badge). The pebble is always a square: exactly its side at text scale 1, growing continuously with larger text. Two initials up to MW fit at every size; wider pairs (WW) grow s28 and s36 by a pixel or two. From s44 up the side reserves room for the badge squares in every state, so pebbles of a size stay equal. On s44+ a badge may cover the tip of an accent or a descender on two-letter initials; capitals are never covered",
+      "semantics": "One image node named by semanticLabel (required, not empty), which holds the whole description (name, you, admin, away); the initials, the badges and the outline are excluded. A node of its own under a parent that does not merge; under a parent that merges its children (a MergeSemantics row) its label joins the row's. The orb never names a person by colour alone: the initials are always drawn, in ink on every member light. Status and role are drawn as shapes: moon badge (away), dashed outline without fill or light (invited), key badge (admin), inset dark ring (you). The away and admin badges are drawn only from s44 up: on s28, s32 and s36 they are left out, so say them in semanticLabel and in the text next to the orb. The away badge hangs at the bottom trailing corner and the admin key at the top trailing corner (the board puts the key at the bottom too, where it would cover the status badge). The orb is a circle in a square box: exactly its side at text scale 1, growing continuously with larger text. Two initials up to MW fit at every size; wider pairs (WW) grow the smallest sizes by a pixel or two. From s44 up the side reserves room for the badge circles in every state, so orbs of a size stay equal. On s44+ a badge may cover the tip of an accent or a descender on two-letter initials; capitals are never covered. The idle float moves the paint, not the layout, and is off under reduce motion",
       "key": "pebble.<accountId>, pebble.badge.away, pebble.badge.admin",
       "stories": [
         "Atoms/AppPebble/s28-home",
@@ -230,6 +234,11 @@
         "Atoms/AppPebble/s28-invited",
         "Atoms/AppPebble/s28-you",
         "Atoms/AppPebble/s28-admin",
+        "Atoms/AppPebble/s32-home",
+        "Atoms/AppPebble/s32-away",
+        "Atoms/AppPebble/s32-invited",
+        "Atoms/AppPebble/s32-you",
+        "Atoms/AppPebble/s32-admin",
         "Atoms/AppPebble/s36-home",
         "Atoms/AppPebble/s36-away",
         "Atoms/AppPebble/s36-invited",
@@ -240,6 +249,11 @@
         "Atoms/AppPebble/s44-invited",
         "Atoms/AppPebble/s44-you",
         "Atoms/AppPebble/s44-admin",
+        "Atoms/AppPebble/s48-home",
+        "Atoms/AppPebble/s48-away",
+        "Atoms/AppPebble/s48-invited",
+        "Atoms/AppPebble/s48-you",
+        "Atoms/AppPebble/s48-admin",
         "Atoms/AppPebble/s56-home",
         "Atoms/AppPebble/s56-away",
         "Atoms/AppPebble/s56-invited",
@@ -249,7 +263,20 @@
         "Atoms/AppPebble/s72-away",
         "Atoms/AppPebble/s72-invited",
         "Atoms/AppPebble/s72-you",
-        "Atoms/AppPebble/s72-admin"
+        "Atoms/AppPebble/s72-admin",
+        "Atoms/AppPebble/s88-home",
+        "Atoms/AppPebble/s88-away",
+        "Atoms/AppPebble/s88-invited",
+        "Atoms/AppPebble/s88-you",
+        "Atoms/AppPebble/s88-admin"
+      ],
+      "notes": [
+        "Glasshouse (Compapp-design#59): the pebble is a member orb, a circle painted with the Light material (LightDecoration: the radial highlight, a 2 px white ring and the glow of the member light). The artboards draw the small orbs with a softer glow (0 6 16 at 40%); the orb uses the elevation.light token so every Light surface glows alike, and the CI goldens skip shadows either way.",
+        "Initials stay Figtree (Compapp-design#50), where the artboards draw them in Unbounded: Unbounded is too wide for two initials at these sizes.",
+        "s32, s48 and s88 are the orb sizes of the artboards (Items and Calendar, the Account header). s28 to s72 stay for the existing layouts. s32 uses font.pebble-xs (12 px, as on the artboards) for one or two initials; s48 and s88 have font.orb-md and font.orb-lg.",
+        "Each fixed use case shows one person: home, away, you and admin use join orders 0 to 3, so every size shows the four member lights (rose, azure, amber, teal). Invited has no light.",
+        "The away and admin badges are circles now, cut out by a ring in the card colour; they hang at the corners of the orb's square box, so they sit just off the circle.",
+        "floating is the idle float of the system page (3 px over 4 to 5 s, by member light so neighbours do not move in step). It is opt in, so lists stay still, and no fixed use case uses it: a golden is a still frame."
       ]
     },
     {
@@ -263,13 +290,16 @@
       ],
       "variants": ["dot"],
       "states": ["home", "away", "busy", "unread"],
-      "semantics": "Decorative and excluded from semantics: the dot has no label. It always sits next to the text that names the status and is never the only cue (home and busy differ only by hue), so it must never stand alone",
+      "semantics": "Decorative and excluded from semantics: the dot has no label. It always sits next to the text that names the status and is never the only cue (home and busy differ only by hue), so it must never stand alone. Home is mint, busy ember, unread primary and away a hollow ink-muted ring",
       "key": "none",
       "stories": [
         "Atoms/AppStatusDot/dot-home",
         "Atoms/AppStatusDot/dot-away",
         "Atoms/AppStatusDot/dot-busy",
         "Atoms/AppStatusDot/dot-unread"
+      ],
+      "notes": [
+        "Glasshouse (Compapp-design#59): mint for home or free, ember for in use, late or waiting. The dot uses the ink tones of the signals (mint-ink, ember-ink), which keep 3:1 on clay, air and clay-sunken in both themes; the bright mint and ember fills are under 2:1 on clay."
       ]
     },
     {
@@ -281,23 +311,29 @@
       "props": [
         { "name": "count", "type": "int?", "required": false, "default": "AppBadge.count: the number, 99+ beyond 99" },
         { "name": "label", "type": "String?", "required": false, "default": "AppBadge.label: a short text" },
-        { "name": "tone", "type": "AppBadgeTone", "required": false, "default": "primary for count, soft for label" },
+        { "name": "tone", "type": "AppBadgeTone", "required": false, "default": "ember for count, soft for label" },
         { "name": "semanticLabel", "type": "String?", "required": false, "default": "replaces the visible text for assistive technology" }
       ],
       "variants": ["count", "overflow", "label"],
-      "states": ["primary", "busy", "soft"],
-      "semantics": "The visible number or label is read as it is. With semanticLabel the badge is one labeled node (\"3 unread\") and its text is excluded. Like any semantic child it merges into a parent that merges its children (a MergeSemantics row reads the row label and the badge label as one); under a parent that does not merge it is a node of its own. Text reaches 4.5:1 on every fill; the fill carries no meaning. Callers hide the badge at 0",
+      "states": ["primary", "busy", "soft", "ember"],
+      "semantics": "The visible number or label is read as it is. With semanticLabel the badge is one labeled node (\"3 unread\") and its text is excluded. Like any semantic child it merges into a parent that merges its children (a MergeSemantics row reads the row label and the badge label as one); under a parent that does not merge it is a node of its own. Text reaches 4.5:1 on every fill (ink on ember in both themes); the fill carries no meaning. Callers hide the badge at 0",
       "key": "none",
       "stories": [
         "Atoms/AppBadge/count-primary",
         "Atoms/AppBadge/count-busy",
         "Atoms/AppBadge/count-soft",
+        "Atoms/AppBadge/count-ember",
         "Atoms/AppBadge/overflow-primary",
         "Atoms/AppBadge/overflow-busy",
         "Atoms/AppBadge/overflow-soft",
+        "Atoms/AppBadge/overflow-ember",
         "Atoms/AppBadge/label-primary",
         "Atoms/AppBadge/label-busy",
-        "Atoms/AppBadge/label-soft"
+        "Atoms/AppBadge/label-soft",
+        "Atoms/AppBadge/label-ember"
+      ],
+      "notes": [
+        "Glasshouse (Compapp-design#59): a count is ember with ink text by default, the badge of the activity bell. An ember count has a 2 px white ring (the white of the Light material) painted outside its stadium with BorderSide.strokeAlignOutside, so it cuts the badge out of the icon it hangs on without changing its 18 px layout size; a parent that clips needs 2 px of room. The other tones and the label keep no ring."
       ]
     },
     {
@@ -323,6 +359,9 @@
         "Atoms/AppProgressRing/indeterminate-primary",
         "Atoms/AppProgressRing/determinate-busy",
         "Atoms/AppProgressRing/determinate-primary"
+      ],
+      "notes": [
+        "Glasshouse (Compapp-design#59): the primary ring is iris on a soft iris track, as the Material progress indicators of CompappTheme; busy stays ember-ink on ember-soft. It stays the inline ring; the full-screen loader is Compapp-design#69."
       ]
     },
     {
@@ -337,13 +376,16 @@
       ],
       "variants": ["bar"],
       "states": ["fresh", "recent", "fading", "stale"],
-      "semantics": "Image named by semanticLabel with container: true when the label is non-empty (a node of its own under a parent that does not merge; it merges into a merging parent like any semantic child), else decorative and excluded because the age text beside it carries the meaning. It always sits beside that text in a fixed-width column and is never the only cue: the track is the sunken surface, so the end of the bar is not visible. The fill is 100, 85, 60 or 25 percent and no danger color is used",
+      "semantics": "Image named by semanticLabel with container: true when the label is non-empty (a node of its own under a parent that does not merge; it merges into a merging parent like any semantic child), else decorative and excluded because the age text beside it carries the meaning. It always sits beside that text in a fixed-width column and is never the only cue: the track is the sunken surface, so the end of the bar is not visible. The fill is 100, 85, 60 or 25 percent, mint until stale and ember once stale, and no danger color is used",
       "key": "none",
       "stories": [
         "Atoms/AppFreshnessBar/bar-fresh",
         "Atoms/AppFreshnessBar/bar-recent",
         "Atoms/AppFreshnessBar/bar-fading",
         "Atoms/AppFreshnessBar/bar-stale"
+      ],
+      "notes": [
+        "Glasshouse (Compapp-design#59): the scale runs from mint (done) to ember (waiting), switching at the stale step where the v1 bar switched from primary to ink-muted. Both are the ink tones of the signals (mint-ink, ember-ink), which keep 3:1 on the track and on every surface in both themes. The artboards draw no freshness bar: the Tasks artboard shows waiting chores as bubbles (Compapp-design#63)."
       ]
     },
     {

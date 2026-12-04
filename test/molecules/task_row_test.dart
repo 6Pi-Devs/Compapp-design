@@ -190,8 +190,8 @@ void main() {
             hostBoundaryKey,
             Offset(left + bar.width * 0.6 - 4, y),
           ),
-          isSameColorAs(scheme.primary),
-          reason: 'three days is 60 percent',
+          isSameColorAs(theme.extension<AppColors>()!.mintInk),
+          reason: 'three days is 60 percent, still mint',
         );
         expect(
           await paintedColorAt(
@@ -321,7 +321,7 @@ void main() {
           hostBoundaryKey,
           Offset(bar.right - box.left - 4, y),
         ),
-        isSameColorAs(scheme.primary),
+        isSameColorAs(CompappTheme.light.extension<AppColors>()!.mintInk),
       );
       expect(
         await paintedColorAt(

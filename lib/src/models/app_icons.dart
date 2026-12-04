@@ -46,6 +46,20 @@ enum AppIcons {
   ),
   bell('M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0'),
 
+  /// A ringing bell: nudge whoever is using an item (Items artboard).
+  nudge(
+    'M7 16v-4.5a5 5 0 0 1 10 0V16l1.5 2h-13zM3.5 8a8 8 0 0 1 2-3.5 '
+    'M20.5 8a8 8 0 0 0-2-3.5',
+  ),
+
+  /// A loudspeaker: ask who is home (Dashboard artboard). Sound is not a
+  /// reading direction, so it is not mirrored.
+  ask('M4 10v4h3l7 4V6l-7 4zM17.5 9.5a3.5 3.5 0 0 1 0 5'),
+
+  /// A play triangle: start an item (Items artboard). Media controls keep
+  /// their direction in right-to-left, as Material's do.
+  play('M8 5.5v13l10.5-6.5z'),
+
   /// Presence "home" (a sun), not navigation.
   home(
     'M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12ZM12 2.5v2M12 19.5v2 '
