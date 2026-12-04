@@ -154,6 +154,14 @@ abstract final class AppSizes {
   /// Glyph inside the tile of a large item beacon (`size.beacon-lg-glyph`).
   static const double beaconLgGlyph = 28;
 
+  /// How far the surface of a liquid fill rises and falls around its level
+  /// (`size.liquid-wave-amplitude`).
+  static const double liquidWaveAmplitude = 4;
+
+  /// Length of one wave on the surface of a liquid fill
+  /// (`size.liquid-wave-length`).
+  static const double liquidWaveLength = 84;
+
   /// Border of a room tile, solid or dashed (`size.border-room`).
   static const double borderRoom = 1.5;
 
@@ -243,6 +251,8 @@ abstract final class AppSizes {
     'size.beacon': beacon,
     'size.beacon-lg': beaconLg,
     'size.beacon-lg-glyph': beaconLgGlyph,
+    'size.liquid-wave-amplitude': liquidWaveAmplitude,
+    'size.liquid-wave-length': liquidWaveLength,
     'size.border-room': borderRoom,
     'size.border-control': borderControl,
     'size.ribbon': ribbon,

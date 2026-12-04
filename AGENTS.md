@@ -55,7 +55,7 @@ The durations, curves and springs are the `motion.*` and `spring.*` tokens ([Tok
 
 ### Rollout status
 
-Done on `main`: the palette (light and provisional night), the Unbounded and Figtree type scale, the radii, glow shadows and sizes, the motion and spring tokens, the accessibility plumbing (`AccessibilityPreferences`, `AppAccessibilityScope`), `AppAirBackground`, the Glass, Clay and Light materials (`AppGlass` and `AppGlassGroup`, painted by `GlassSurface`; `AppClay`, `AppLight`, painted by `ClayDecoration` and `LightDecoration`), `CompappTheme` with its component themes, which give the Material widgets the app uses without a wrapper the Glasshouse look, and the member lights and signals ([#59](https://github.com/6Pi-Devs/Compapp-design/issues/59)): `AppPebble` is a member orb painted with Light, `AppStatusDot`, `AppBadge`, `AppFreshnessBar` and `AppProgressRing` follow the mint, ember and iris signals, and `AppIcons` has the glyphs of the artboards. Every other component already reads the Glasshouse colours and type through the tokens, but keeps the v1 shapes, surfaces and motion until its issue lands:
+Done on `main`: the palette (light and provisional night), the Unbounded and Figtree type scale, the radii, glow shadows and sizes, the motion and spring tokens, the accessibility plumbing (`AccessibilityPreferences`, `AppAccessibilityScope`), `AppAirBackground`, the Glass, Clay and Light materials (`AppGlass` and `AppGlassGroup`, painted by `GlassSurface`; `AppClay`, `AppLight`, painted by `ClayDecoration` and `LightDecoration`), `CompappTheme` with its component themes, which give the Material widgets the app uses without a wrapper the Glasshouse look, and the member lights and signals ([#59](https://github.com/6Pi-Devs/Compapp-design/issues/59)): `AppPebble` is a member orb painted with Light, `AppStatusDot`, `AppBadge`, `AppFreshnessBar` and `AppProgressRing` follow the mint, ember and iris signals, and `AppIcons` has the glyphs of the artboards, and the liquid fill ([#63](https://github.com/6Pi-Devs/Compapp-design/issues/63)): `AppLiquidFill`, drawn by `LiquidFillPainter`, rises, idles as a wave and drains, ready for the liquid timer tile of [#64](https://github.com/6Pi-Devs/Compapp-design/issues/64). Every other component already reads the Glasshouse colours and type through the tokens, but keeps the v1 shapes, surfaces and motion until its issue lands:
 
 | Still in the v1 look | Re-skinned by |
 |----------------------|---------------|
@@ -109,7 +109,7 @@ lib/
     tokens/               AppColors, AppSpacing, AppRadius, AppShadows, AppMotion (with AppSpring, ReducedMotion), AppMaterials, AppSizes, AppStateLayers, AppOpacity, AppProgress, AppDecor, AppTypography (AppPalette is internal)
     theme/                CompappTheme.light / dark, with the internal ControlThemes and SurfaceThemes
     models/               view models and shared enums (MemberView, RoomView, AppIcons)
-    foundation/           internal building blocks shared by components, not components (EqualPair, HeaderBody, DashedBorder, DashedOutlinePainter, AccessibilityPreferences, SpringMotion, PressFeedback, GlassSurface, ClayDecoration, LightDecoration)
+    foundation/           internal building blocks shared by components, not components (EqualPair, HeaderBody, DashedBorder, DashedOutlinePainter, AccessibilityPreferences, SpringMotion, PressFeedback, GlassSurface, ClayDecoration, LightDecoration, LiquidFillPainter)
     accessibility/        AppAccessibilityScope: public, the app feeds the accessibility settings Flutter does not report
     atoms/                single-purpose controls (AppButton, AppPebble, AppChip)
     molecules/            atoms composed into a unit (MemberRow, RoomTile)
@@ -150,6 +150,8 @@ Imports under `lib/` are `package:compapp_design/...`. Tests may import `test/he
 It is internal: the barrel does not export it, so an app cannot reach it, and it is not in `components.json` (it has no widget to catalog, no story and no golden of its own). `test/manifest_test.dart` skips it on purpose and fails if `components.json` lists a file in it or any `export` under `lib/` points into it. What it draws is covered by the tests of the components that use it and by its own tests in `test/foundation/`. A piece moves here when a second component needs the same code, not before, and the pieces of one family move together: `DashedOutlinePainter` has one user (`AppEmptyState`), but it draws through the same `paintDashedOutline` as `DashedBorder`, which three components use.
 
 The materials are the one kind of piece that starts here: Glass (`GlassSurface`), Clay (`ClayDecoration`) and Light (`LightDecoration`) are painted by many components at every level (a field and a code cell are atoms, a row a molecule, a dialog and the Glass fallback above), and an atom may not import another atom, so each is written once here. Screens compose them too (the Account details group), so each also has a public atom that wraps it, `AppGlass`, `AppClay` and `AppLight`, with its story, goldens and manifest entry. A component paints a material through its decoration, never by copying its values. `GlassSurface` is the only widget that builds a `BackdropFilter` (`test/foundation/glass_surface_test.dart` fails on any other); `AppGlassGroup`, the public atom a screen puts once above its glass, shares its backdrop through a `BackdropGroup` and holds the budget of three surfaces (`GlassGroupRegistry`).
+
+The liquid fill starts here the same way: `LiquidFillPainter` draws a liquid from its level, its phase and its colour (two sine paths clipped to a rounded box) and holds no clock, so it is written and tested on its own. The public atom `AppLiquidFill` owns the tickers around it (rise, idle wave, drain, the reduce motion fallback, `TickerMode`) and carries the story, the goldens and the manifest entry; the liquid timer tile ([#64](https://github.com/6Pi-Devs/Compapp-design/issues/64)) composes the atom, never the painter.
 
 ### Accessibility settings
 
@@ -387,6 +389,7 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `size.row`, `row-tall` | `AppSizes.row` (64), `rowTall` (72), both grow with their text: least height of a list row, `MemberRow`, and of one with a bar under its texts, `TaskRow` |
 | `size.beacon` | `AppSizes.beacon` (34): glyph tile or breathing ring of `ItemBeacon` |
 | `size.beacon-lg`, `beacon-lg-glyph` | `AppSizes.beaconLg` (56), `beaconLgGlyph` (28): glyph tile or ring of a large `ItemBeacon`, and the glyph inside it |
+| `size.liquid-wave-amplitude`, `liquid-wave-length` | `AppSizes.liquidWaveAmplitude` (4), `liquidWaveLength` (84): how far the surface of `AppLiquidFill` rises and falls around its level, and the length of one wave (half a dashboard tile, as on the artboards) |
 | `size.border-room` | `AppSizes.borderRoom` (1.5): border of a `RoomTile`, solid or dashed |
 | `size.border-control` | `AppSizes.borderControl` (1.5): ink border of an outlined control, the secondary `AppButton` |
 | `size.ribbon` | `AppSizes.ribbon` (28, grows with its text): least height of an `EventRibbon` |
@@ -401,6 +404,7 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `state-layer.*` | `AppStateLayers`: ink opacity over a fill when pressed (primary 12%, surface 8%, danger 16%) and the spinner track (35%). The surface ink of `pressed-secondary` is reused for the hover and focus of a snackbar action over its own soft primary |
 | `opacity.disabled-inverse-label` | `AppOpacity.disabledInverseLabel` (65%): a label on the inverse surface, such as a snackbar action, when its control is disabled. It keeps 4.5:1 in both themes |
 | `decor.room-edge` | `AppDecor.roomEdge` (35%): glow ring of a home `RoomTile` and edge of an occupied one, a share of the mint or ember-ink color. Decoration only, it carries no meaning |
+| `decor.liquid-back` | `AppDecor.liquidBack` (45%): the back wave of `AppLiquidFill`, behind the front one, as a share of the liquid's colour |
 
 ### Component themes
 

@@ -218,6 +218,8 @@
     "beacon": { "$type": "dimension", "$value": "34px", "$description": "side of the glyph tile or of the breathing ring of an item beacon" },
     "beacon-lg": { "$type": "dimension", "$value": "56px", "$description": "side of the glyph tile or of the breathing ring of a large item beacon, the dashboard size" },
     "beacon-lg-glyph": { "$type": "dimension", "$value": "28px", "$description": "glyph inside the tile of a large item beacon" },
+    "liquid-wave-amplitude": { "$type": "dimension", "$value": "4px", "$description": "how far the surface of a liquid fill rises and falls around its level" },
+    "liquid-wave-length": { "$type": "dimension", "$value": "84px", "$description": "length of one wave on the surface of a liquid fill, half a dashboard tile as on the artboards" },
     "border-room": { "$type": "dimension", "$value": "1.5px", "$description": "border of a room tile, solid or dashed" },
     "border-control": { "$type": "dimension", "$value": "1.5px", "$description": "ink border of an outlined control: the secondary button" },
     "ribbon": { "$type": "dimension", "$value": "28px", "$description": "least height of an event ribbon, it grows with its text" },
@@ -245,7 +247,8 @@
     "freshness-stale": { "$type": "number", "$value": 0.25, "$description": "fill of a task done a week or more ago" }
   },
   "decor": {
-    "room-edge": { "$type": "number", "$value": 0.35, "$description": "glow ring of a room whose owner is home and edge of an occupied room, as a share of their color" }
+    "room-edge": { "$type": "number", "$value": 0.35, "$description": "glow ring of a room whose owner is home and edge of an occupied room, as a share of their color" },
+    "liquid-back": { "$type": "number", "$value": 0.45, "$description": "back wave of a liquid fill, behind the front one, as a share of the liquid's colour" }
   },
   "opacity": {
     "disabled-inverse-label": { "$type": "number", "$value": 0.65, "$description": "label drawn on the inverse surface, such as a snackbar action, when its control is disabled; 4.5:1 in both themes" }
