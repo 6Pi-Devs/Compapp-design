@@ -1,10 +1,22 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _host(Widget child, {ThemeData? theme, double width = 360}) {
+Widget _host(
+  Widget child, {
+  ThemeData? theme,
+  double width = 360,
+  bool disableAnimations = false,
+}) {
   return MaterialApp(
     theme: theme ?? CompappTheme.light,
+    builder: (context, app) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(disableAnimations: disableAnimations),
+      child: app!,
+    ),
     home: Scaffold(
       body: Center(
         child: SizedBox(width: width, child: child),
@@ -14,11 +26,11 @@ Widget _host(Widget child, {ThemeData? theme, double width = 360}) {
 }
 
 Finder get _paint => find.descendant(
-  of: find.byType(Switch),
+  of: find.byType(AppSwitch),
   matching: find.byWidgetPredicate(
     (widget) =>
         widget is CustomPaint &&
-        widget.painter.runtimeType.toString().contains('Switch'),
+        widget.painter.runtimeType.toString() == '_TrackPainter',
   ),
 );
 
@@ -27,11 +39,11 @@ List<(RRect, Paint)> _drawn(WidgetTester tester) {
   final drawn = <(RRect, Paint)>[];
   expect(
     tester.renderObject(_paint),
-    paints..something((method, arguments) {
+    paints..everything((method, arguments) {
       if (method == #drawRRect) {
         drawn.add((arguments[0] as RRect, arguments[1] as Paint));
       }
-      return method == #restore;
+      return true;
     }),
   );
   return drawn;
@@ -198,7 +210,7 @@ void main() {
 
       expect(
         tester.getTopLeft(find.text('All day')).dx,
-        greaterThan(tester.getTopRight(find.byType(Switch)).dx - 1),
+        greaterThan(tester.getTopRight(_paint).dx - 1),
       );
     });
   });
@@ -210,7 +222,7 @@ void main() {
         _host(AppSwitch(value: false, onChanged: calls.add, label: 'All day')),
       );
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(_paint);
 
       expect(calls, [true]);
     });
@@ -232,9 +244,23 @@ void main() {
       );
 
       await tester.tap(find.text('All day'));
-      await tester.tap(find.byType(Switch));
+      await tester.tap(_paint);
 
-      expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Enter and Space toggle the focused switch', (tester) async {
+      final calls = <bool>[];
+      await tester.pumpWidget(
+        _host(AppSwitch(value: false, onChanged: calls.add, label: 'All day')),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+
+      expect(calls, [true, true]);
     });
   });
 
@@ -291,5 +317,94 @@ void main() {
       expect(calls, [true]);
       handle.dispose();
     });
+  });
+
+  group('motion', () {
+    /// The left edge of the thumb, the third shape the track draws.
+    double thumbLeft(WidgetTester tester) => _drawn(tester)[2].$1.left;
+
+    Future<List<double>> toggle(
+      WidgetTester tester, {
+      required bool disableAnimations,
+    }) async {
+      await tester.pumpWidget(
+        _host(
+          AppSwitch(value: false, onChanged: (_) {}, label: 'All day'),
+          disableAnimations: disableAnimations,
+        ),
+      );
+      await tester.pumpWidget(
+        _host(
+          AppSwitch(value: true, onChanged: (_) {}, label: 'All day'),
+          disableAnimations: disableAnimations,
+        ),
+      );
+      final frames = <double>[];
+      for (var i = 0; i < 100; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        frames.add(thumbLeft(tester));
+      }
+      await tester.pumpAndSettle();
+      return frames;
+    }
+
+    testWidgets('the thumb springs to the other end past it and settles', (
+      tester,
+    ) async {
+      final frames = await toggle(tester, disableAnimations: false);
+      // 52 wide, a 24 thumb inset by 4: it rests at 4 off and 24 on.
+      expect(frames.reduce((a, b) => a > b ? a : b), greaterThan(24));
+      expect(thumbLeft(tester), closeTo(24, 0.01));
+    });
+
+    testWidgets('with reduce motion the thumb fades across, never between', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          AppSwitch(value: false, onChanged: (_) {}, label: 'All day'),
+          disableAnimations: true,
+        ),
+      );
+      await tester.pumpWidget(
+        _host(
+          AppSwitch(value: true, onChanged: (_) {}, label: 'All day'),
+          disableAnimations: true,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 75));
+
+      final drawn = _drawn(tester);
+      expect(drawn, hasLength(4), reason: 'both thumbs while they fade');
+      expect(drawn[2].$1.left, 4);
+      expect(drawn[3].$1.left, 24);
+      expect(drawn[2].$2.color.a, inExclusiveRange(0, 1));
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_drawn(tester), hasLength(3));
+      expect(thumbLeft(tester), 24);
+    });
+  });
+
+  testWidgets('a press scales the switch and springs it back', (tester) async {
+    await tester.pumpWidget(
+      _host(AppSwitch(value: false, onChanged: (_) {}, label: 'All day')),
+    );
+    double scale() => tester
+        .widget<Transform>(
+          find.descendant(
+            of: find.byType(PressFeedback),
+            matching: find.byType(Transform),
+          ),
+        )
+        .transform
+        .storage[0];
+
+    final gesture = await tester.startGesture(tester.getCenter(_paint));
+    await tester.pumpAndSettle();
+    expect(scale(), closeTo(AppMotion.pressScale, 0.001));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(scale(), closeTo(1, 0.001));
   });
 }

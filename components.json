@@ -144,6 +144,9 @@
         "Atoms/AppChip/type-default",
         "Atoms/AppChip/type-selected",
         "Atoms/AppChip/type-disabled"
+      ],
+      "notes": [
+        "Glasshouse (Compapp-design#58): a pill (radius.pill) as before; selected is iris-soft with iris-deep text, the check and the primary border, and a press scales the chip and springs it back (PressFeedback). The suggestion chips on the Glass form of the Tasks artboard are TaskComposer, re-skinned in Compapp-design#62."
       ]
     },
     {
@@ -166,6 +169,9 @@
         "Atoms/AppSwitch/on-disabled",
         "Atoms/AppSwitch/off-default",
         "Atoms/AppSwitch/off-disabled"
+      ],
+      "notes": [
+        "Glasshouse (Compapp-design#58): the track and thumb are painted by the atom, in the colours of the SwitchThemeData of CompappTheme, because Material's Switch cannot run its thumb on a spring. The thumb slides on spring.toggle (300 / 0.7, with a small overshoot); with reduce motion it fades between the ends over the reduced 150 ms. The row keeps one toggled node, the tap on track and label, keyboard focus and Enter or Space; dragging the thumb, which the Material switch allowed, is gone, as on the artboards. A press scales the switch and springs it back."
       ]
     },
     {
