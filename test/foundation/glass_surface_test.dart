@@ -140,10 +140,10 @@ void main() {
       tester,
     ) async {
       await _pump(tester);
-      final middle = hostWidth / 2;
+      const middle = hostWidth / 2;
 
-      final justRight = await _paintedAt(tester, Offset(middle + 4, 80));
-      final farRight = await _paintedAt(tester, Offset(middle + 100, 80));
+      final justRight = await _paintedAt(tester, const Offset(middle + 4, 80));
+      final farRight = await _paintedAt(tester, const Offset(middle + 100, 80));
 
       expect(farRight, _expectedGlass(Colors.white, AppColors.light.glass));
       expect(
@@ -175,12 +175,7 @@ void main() {
     });
 
     testWidgets('is white at 10% at night', (tester) async {
-      await _pump(
-        tester,
-        left: Colors.black,
-        right: Colors.black,
-        theme: CompappTheme.dark,
-      );
+      await _pump(tester, right: Colors.black, theme: CompappTheme.dark);
 
       expect(
         await _paintedAt(tester, const Offset(hostWidth / 2, 80)),
@@ -311,7 +306,7 @@ void main() {
           .where((file) => !file.path.endsWith('glass_surface.dart'))
           .where(
             (file) =>
-                RegExp(r'BackdropFilter[(.]').hasMatch(file.readAsStringSync()),
+                RegExp('BackdropFilter[(.]').hasMatch(file.readAsStringSync()),
           )
           .map((file) => file.path),
     ];
