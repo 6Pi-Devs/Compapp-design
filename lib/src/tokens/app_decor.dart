@@ -31,6 +31,46 @@ abstract final class AppDecor {
   /// (`decor.skeleton-edge`).
   static const double skeletonEdge = 0.85;
 
+  /// Glow under the Glasshouse at its centre, as a share of iris-deep
+  /// (`decor.house-glow`). It is a radial gradient, never a blur.
+  static const double houseGlow = 0.22;
+
+  /// Top of the slab under the Glasshouse, as a share of clay
+  /// (`decor.house-slab`).
+  static const double houseSlab = 0.75;
+
+  /// Floor of a room and of the hall of the Glasshouse, as a share of clay
+  /// (`decor.house-floor`).
+  static const double houseFloor = 0.86;
+
+  /// Edge of every face and floor of the Glasshouse, as a share of the white
+  /// of glass (`decor.house-edge`).
+  static const double houseEdge = 0.95;
+
+  /// Top of the gradient of a glass wall of the Glasshouse, as a share of
+  /// clay (`decor.house-wall-top`).
+  static const double houseWallTop = 0.95;
+
+  /// Bottom of the gradient of a glass wall of the Glasshouse, as a share of
+  /// air-lilac (`decor.house-wall-bottom`).
+  static const double houseWallBottom = 0.55;
+
+  /// Shade of the front face of a box of the Glasshouse: iris over the colour
+  /// of its top, at this share (`decor.house-front`).
+  static const double houseFront = 0.35;
+
+  /// Shade of the side face of a box of the Glasshouse: iris over the colour
+  /// of its top, at this share (`decor.house-side`).
+  static const double houseSide = 0.18;
+
+  /// Pane of an unlit window of a bedroom of the Glasshouse, as a share of
+  /// ink (`decor.house-window`).
+  static const double houseWindow = 0.16;
+
+  /// Pane of a window of a common room of the Glasshouse, as a share of
+  /// air-sky (`decor.house-sky`).
+  static const double houseSky = 0.45;
+
   /// Every token by its JSON name, checked by the parity test.
   static const Map<String, double> values = {
     'room-edge': roomEdge,
@@ -41,5 +81,15 @@ abstract final class AppDecor {
     'house-shadow': houseShadow,
     'skeleton': skeleton,
     'skeleton-edge': skeletonEdge,
+    'house-glow': houseGlow,
+    'house-slab': houseSlab,
+    'house-floor': houseFloor,
+    'house-edge': houseEdge,
+    'house-wall-top': houseWallTop,
+    'house-wall-bottom': houseWallBottom,
+    'house-front': houseFront,
+    'house-side': houseSide,
+    'house-window': houseWindow,
+    'house-sky': houseSky,
   };
 }
