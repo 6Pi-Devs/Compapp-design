@@ -1,6 +1,8 @@
 import 'dart:ui' show Tristate;
 
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
+import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -30,7 +32,9 @@ Widget _host(
 /// The Material of the button itself, without its tap target padding.
 Finder _surface(AppButtonVariant variant) {
   final type = switch (variant) {
-    AppButtonVariant.primary || AppButtonVariant.danger => FilledButton,
+    AppButtonVariant.primary ||
+    AppButtonVariant.danger ||
+    AppButtonVariant.glass => FilledButton,
     AppButtonVariant.secondary => OutlinedButton,
     AppButtonVariant.ghost => TextButton,
   };
@@ -89,32 +93,32 @@ void main() {
         expect(_fill(tester, AppButtonVariant.primary), scheme.primary);
       });
 
-      testWidgets(
-        'secondary is a surface fill with an outline border ($name)',
-        (tester) async {
-          await tester.pumpWidget(
-            _host(
-              AppButton(
-                label: 'Draw again',
-                variant: AppButtonVariant.secondary,
-                onPressed: () {},
-              ),
-              theme: theme,
+      testWidgets('secondary is a surface fill with an ink border ($name)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            AppButton(
+              label: 'Draw again',
+              variant: AppButtonVariant.secondary,
+              onPressed: () {},
             ),
-          );
+            theme: theme,
+          ),
+        );
 
-          expect(
-            _fill(tester, AppButtonVariant.secondary),
-            scheme.surfaceContainerLowest,
-          );
-          final shape =
-              tester
-                      .widget<Material>(_surface(AppButtonVariant.secondary))
-                      .shape!
-                  as RoundedRectangleBorder;
-          expect(shape.side.color, scheme.outline);
-        },
-      );
+        expect(
+          _fill(tester, AppButtonVariant.secondary),
+          scheme.surfaceContainerLowest,
+        );
+        final shape =
+            tester.widget<Material>(_surface(AppButtonVariant.secondary)).shape!
+                as RoundedRectangleBorder;
+        expect(
+          shape.side,
+          BorderSide(color: scheme.onSurface, width: AppSizes.borderControl),
+        );
+      });
 
       testWidgets('ghost has no fill ($name)', (tester) async {
         await tester.pumpWidget(
@@ -244,7 +248,9 @@ void main() {
           _host(AppButton(label: 'Go', variant: variant, onPressed: () {})),
         );
         final style = switch (variant) {
-          AppButtonVariant.primary || AppButtonVariant.danger =>
+          AppButtonVariant.primary ||
+          AppButtonVariant.danger ||
+          AppButtonVariant.glass =>
             tester.widget<FilledButton>(find.byType(FilledButton)).style!,
           AppButtonVariant.secondary =>
             tester.widget<OutlinedButton>(find.byType(OutlinedButton)).style!,
@@ -321,12 +327,14 @@ void main() {
         AppButtonVariant.secondary: scheme.onSurfaceVariant,
         AppButtonVariant.ghost: scheme.onSurfaceVariant,
         AppButtonVariant.danger: scheme.error,
+        AppButtonVariant.glass: scheme.onSurfaceVariant,
       };
       final disabledFill = {
         AppButtonVariant.primary: scheme.surfaceContainerHigh,
         AppButtonVariant.secondary: scheme.surfaceContainerLowest,
         AppButtonVariant.ghost: Colors.transparent,
         AppButtonVariant.danger: scheme.errorContainer,
+        AppButtonVariant.glass: Colors.transparent,
       };
       for (final variant in AppButtonVariant.values) {
         final controller = WidgetStatesController({WidgetState.pressed});
@@ -341,6 +349,9 @@ void main() {
             ),
           ),
         );
+        // Two filled variants in a row share the button: let its text style
+        // animate to the new one.
+        await tester.pumpAndSettle();
 
         expect(
           _fill(tester, variant),
@@ -1171,6 +1182,245 @@ void main() {
       );
 
       expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
+  group('Glasshouse', () {
+    final scheme = CompappTheme.light.colorScheme;
+    final colors = CompappTheme.light.extension<AppColors>()!;
+
+    List<BoxShadow>? glow(WidgetTester tester) {
+      final boxes = tester.widgetList<DecoratedBox>(
+        find.descendant(
+          of: find.byType(AppButton),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      for (final box in boxes) {
+        final decoration = box.decoration;
+        if (decoration is ShapeDecoration) return decoration.shadows;
+      }
+      return null;
+    }
+
+    Color? labelColor(WidgetTester tester) => tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.byType(AppButton),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .style
+        ?.color;
+
+    testWidgets('primary glows with the nav-active shadow', (tester) async {
+      await tester.pumpWidget(_host(AppButton(label: 'Go', onPressed: () {})));
+
+      expect(glow(tester), AppShadows.navActive);
+    });
+
+    testWidgets('a disabled primary does not glow', (tester) async {
+      await tester.pumpWidget(
+        _host(const AppButton(label: 'Go', onPressed: null)),
+      );
+
+      expect(glow(tester), isNull);
+    });
+
+    testWidgets('only primary glows', (tester) async {
+      for (final variant in AppButtonVariant.values) {
+        if (variant == AppButtonVariant.primary) continue;
+        await tester.pumpWidget(
+          _host(AppButton(label: 'Go', variant: variant, onPressed: () {})),
+        );
+
+        expect(glow(tester), isNull, reason: '$variant');
+      }
+    });
+
+    testWidgets('ghost text is iris-deep', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          AppButton(
+            label: 'Mark all as read',
+            variant: AppButtonVariant.ghost,
+            onPressed: () {},
+          ),
+        ),
+      );
+
+      expect(labelColor(tester), colors.irisDeep);
+    });
+
+    testWidgets('glass is a Glass layer under ink text', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          AppButton(
+            label: 'Later',
+            variant: AppButtonVariant.glass,
+            onPressed: () {},
+          ),
+        ),
+      );
+
+      expect(
+        find.descendant(
+          of: find.byType(AppButton),
+          matching: find.byType(GlassSurface),
+        ),
+        findsOneWidget,
+      );
+      expect(_fill(tester, AppButtonVariant.glass), Colors.transparent);
+      expect(labelColor(tester), scheme.onSurface);
+      expect(
+        tester.getSize(_surface(AppButtonVariant.glass)).height,
+        AppSizes.controlLg,
+      );
+      expect(
+        tester.getSize(find.byType(GlassSurface)),
+        tester.getSize(_surface(AppButtonVariant.glass)),
+        reason: 'the glass fills the drawn shape, not the tap target',
+      );
+    });
+
+    testWidgets('a pressed glass button lays the ink layer over the glass', (
+      tester,
+    ) async {
+      final controller = WidgetStatesController({WidgetState.pressed});
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(
+          AppButton(
+            label: 'Later',
+            variant: AppButtonVariant.glass,
+            onPressed: () {},
+            statesController: controller,
+          ),
+        ),
+      );
+
+      expect(
+        _fill(tester, AppButtonVariant.glass),
+        scheme.onSurface.withValues(alpha: AppStateLayers.pressedSecondary),
+      );
+    });
+  });
+
+  group('AppButton.icon', () {
+    Widget round({
+      AppButtonVariant variant = AppButtonVariant.glass,
+      VoidCallback? onPressed,
+      bool loading = false,
+    }) => AppButton.icon(
+      icon: AppIcons.back,
+      semanticLabel: 'Back',
+      variant: variant,
+      onPressed: onPressed,
+      loading: loading,
+    );
+
+    testWidgets('is a 48 circle in every variant', (tester) async {
+      for (final variant in AppButtonVariant.values) {
+        await tester.pumpWidget(
+          _host(round(variant: variant, onPressed: () {})),
+        );
+
+        expect(
+          tester.getSize(_surface(variant)),
+          const Size.square(AppSizes.floatButton),
+          reason: '$variant',
+        );
+        final shape =
+            tester.widget<Material>(_surface(variant)).shape!
+                as RoundedRectangleBorder;
+        expect(
+          shape.borderRadius,
+          BorderRadius.circular(AppRadius.pill),
+          reason: '$variant',
+        );
+      }
+    });
+
+    testWidgets('shows only its icon at the action glyph size', (tester) async {
+      await tester.pumpWidget(_host(round(onPressed: () {})));
+
+      expect(find.byType(Text), findsNothing);
+      final icon = tester.widget<AppIcon>(find.byType(AppIcon));
+      expect(icon.icon, AppIcons.back);
+      expect(icon.size, AppSizes.glyphAction);
+    });
+
+    testWidgets('is a button named by its semantic label', (tester) async {
+      final handle = tester.ensureSemantics();
+      var taps = 0;
+      await tester.pumpWidget(_host(round(onPressed: () => taps++)));
+
+      expect(
+        tester.getSemantics(find.byType(FilledButton)),
+        isSemantics(
+          label: 'Back',
+          isButton: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      await tester.tap(find.byType(AppButton));
+      expect(taps, 1);
+      handle.dispose();
+    });
+
+    testWidgets('the spinner replaces the icon while loading', (tester) async {
+      await tester.pumpWidget(_host(round(onPressed: () {}, loading: true)));
+
+      expect(find.byType(AppIcon), findsNothing);
+      expect(_spinner, findsOneWidget);
+    });
+  });
+
+  group('press feedback', () {
+    double scale(WidgetTester tester) => tester
+        .widget<Transform>(
+          find
+              .descendant(
+                of: find.byType(PressFeedback),
+                matching: find.byType(Transform),
+              )
+              .first,
+        )
+        .transform
+        .storage[0];
+
+    testWidgets('a press scales the button down and springs it back', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(AppButton(label: 'Go', onPressed: () {})));
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(AppButton)),
+      );
+      await tester.pumpAndSettle();
+      expect(scale(tester), closeTo(AppMotion.pressScale, 0.001));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(scale(tester), closeTo(1, 0.001));
+    });
+
+    testWidgets('a disabled or loading button does not react', (tester) async {
+      for (final button in [
+        const AppButton(label: 'Go', onPressed: null),
+        AppButton(label: 'Go', onPressed: () {}, loading: true),
+      ]) {
+        await tester.pumpWidget(_host(button));
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(AppButton)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(scale(tester), 1);
+        await gesture.up();
+      }
     });
   });
 }

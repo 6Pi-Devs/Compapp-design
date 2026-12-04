@@ -109,7 +109,7 @@ lib/
     tokens/               AppColors, AppSpacing, AppRadius, AppShadows, AppMotion (with AppSpring, ReducedMotion), AppMaterials, AppSizes, AppStateLayers, AppOpacity, AppProgress, AppDecor, AppTypography (AppPalette is internal)
     theme/                CompappTheme.light / dark, with the internal ControlThemes and SurfaceThemes
     models/               view models and shared enums (MemberView, RoomView, AppIcons)
-    foundation/           internal building blocks shared by components, not components (EqualPair, HeaderBody, DashedBorder, DashedOutlinePainter, AccessibilityPreferences, SpringMotion, GlassSurface, ClayDecoration, LightDecoration)
+    foundation/           internal building blocks shared by components, not components (EqualPair, HeaderBody, DashedBorder, DashedOutlinePainter, AccessibilityPreferences, SpringMotion, PressFeedback, GlassSurface, ClayDecoration, LightDecoration)
     accessibility/        AppAccessibilityScope: public, the app feeds the accessibility settings Flutter does not report
     atoms/                single-purpose controls (AppButton, AppPebble, AppChip)
     molecules/            atoms composed into a unit (MemberRow, RoomTile)
@@ -195,7 +195,7 @@ The analyzer enforces the Dart 3.13 shorthand. Write `const new(this.x)` for the
 | Strings | Labels, hints, errors and semantic labels arrive as `String` props. No literals in widgets. |
 | Semantics | Interactive widgets take a required `semanticLabel`, unless they render a visible text label passed in as a prop (that label names them). Icon-only widgets always require it. Decorative widgets are excluded from semantics. |
 | Keys | Stable `Key('<scope>.<thing>.<id>')` pattern, copied from the manifest, for example `Key('floorplan.room.<roomId>')`. The id comes from a prop, never from list position. |
-| Motion | Respect reduce motion, read through `AccessibilityPreferences` (see [Accessibility settings](#accessibility-settings)). Durations, curves and springs come from `AppMotion`, and so does each one's reduced equivalent (`<name>Reduced`, `AppSpring.reduced`): a component never invents one. A spring runs only through `SpringMotion.animateTo` (`lib/src/foundation/spring_motion.dart`), the one place that branches on reduce motion for springs; `test/foundation/spring_motion_test.dart` fails if a component names `SpringSimulation` or calls `animateWith`. |
+| Motion | Respect reduce motion, read through `AccessibilityPreferences` (see [Accessibility settings](#accessibility-settings)). Durations, curves and springs come from `AppMotion`, and so does each one's reduced equivalent (`<name>Reduced`, `AppSpring.reduced`): a component never invents one. A spring runs only through `SpringMotion.animateTo` (`lib/src/foundation/spring_motion.dart`), the one place that branches on reduce motion for springs; `test/foundation/spring_motion_test.dart` fails if a component names `SpringSimulation` or calls `animateWith`. The press of a control (`spring.press`: scale to 0.94 and back, an opacity dip with reduce motion) is written once in `PressFeedback` (`lib/src/foundation/press_feedback.dart`): a control wraps itself in it, never a copy. |
 | Calm | Danger colors only in destructive flows. Never show who is behind on a task. |
 | Text scale | Text grows with the system text scale and is never clamped, so layouts wrap and grow. The one exception is `AppNavBar`: its labels and badge counts stop growing at 1.3, as the labels of Material's `NavigationBar` do (`_kMaxLabelTextScaleFactor` in `flutter/lib/src/material/navigation_bar.dart`, which says a bottom bar loses its usability at larger sizes), because four columns of a phone cannot hold a word at 2.0. The semantics keep the full label. A new exception needs the same written reason here. |
 | Contrast and targets | Text contrast at least 4.5:1. The boundary of an interactive component (field border, switch off track outline, chip and outlined button border, empty code cell) is `colorScheme.outline` (ink-muted) so it keeps 3:1 against the page (WCAG 1.4.11); `outlineVariant` (line) is for decorative hairlines only. Hit area at least `AppSizes.minTarget` (48), drawn size at least `AppSizes.minDrawn` (44). |
@@ -388,6 +388,7 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `size.beacon` | `AppSizes.beacon` (34): glyph tile or breathing ring of `ItemBeacon` |
 | `size.beacon-lg`, `beacon-lg-glyph` | `AppSizes.beaconLg` (56), `beaconLgGlyph` (28): glyph tile or ring of a large `ItemBeacon`, and the glyph inside it |
 | `size.border-room` | `AppSizes.borderRoom` (1.5): border of a `RoomTile`, solid or dashed |
+| `size.border-control` | `AppSizes.borderControl` (1.5): ink border of an outlined control, the secondary `AppButton` |
 | `size.ribbon` | `AppSizes.ribbon` (28, grows with its text): least height of an `EventRibbon` |
 | `size.activity-tile` | `AppSizes.activityTile` (40): glyph tile of `ActivityRow` |
 | `size.presence-control` | `AppSizes.presenceControl` (68, grows with its text): least height of `PresenceSwitch` and `KnockButton` |
