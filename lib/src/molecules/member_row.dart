@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:compapp_design/src/atoms/app_pebble.dart';
 import 'package:compapp_design/src/atoms/app_status_dot.dart';
+import 'package:compapp_design/src/foundation/clay_row_surface.dart';
 import 'package:compapp_design/src/models/member_status.dart';
 import 'package:compapp_design/src/models/member_view.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
@@ -21,10 +22,15 @@ import 'package:flutter/rendering.dart';
 /// none while invited) and only appears beside a [trailing] text, which is
 /// what names the status for everyone: the dot is never the only cue.
 ///
-/// The row is at least `AppSizes.row` tall and grows with large text, and
+/// Standing alone in a list, the row is Clay (`radius.row`, 26) with 12 of
+/// padding, and the list spaces rows by `AppSpacing.sm` without dividers.
+/// Inside a Clay group (`AppClay`, the card of an organism) it paints no
+/// surface and has no padding at its sides: the group owns both, and its
+/// dividers.
+///
+/// Its content is at least `AppSizes.row` tall and grows with large text, and
 /// nothing is clamped. Beside the texts, the trailing text takes only the
-/// width it needs, hugs the end edge and wraps within a third of the row. The
-/// row has no divider or padding at its sides: the list around it owns both.
+/// width it needs, hugs the end edge and wraps within a third of the row.
 /// It reads in the text direction, so in right-to-left the pebble sits at the
 /// right and the trailing text at the left. In a parent that does not bound
 /// its width the row takes the width of its content on one line.
@@ -86,49 +92,53 @@ class MemberRow extends StatelessWidget {
         caption.height!;
     return MergeSemantics(
       key: Key('member.${member.id}'),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.row),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          child: _MemberRowLayout(
-            textDirection: Directionality.of(context),
-            // The label of the member is the spoken name of the row, so the
-            // pebble's own node is replaced by a plain one.
-            leading: Semantics(
-              label: member.semanticLabel,
-              child: ExcludeSemantics(child: pebble),
-            ),
-            body: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ExcludeSemantics(
-                  child: Text(
-                    name,
-                    style: AppTypography.label.copyWith(
-                      color: scheme.onSurface,
+      child: ClayRowSurface(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.row),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: _MemberRowLayout(
+              textDirection: Directionality.of(context),
+              // The label of the member is the spoken name of the row, so the
+              // pebble's own node is replaced by a plain one.
+              leading: Semantics(
+                label: member.semanticLabel,
+                child: ExcludeSemantics(child: pebble),
+              ),
+              body: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ExcludeSemantics(
+                    child: Text(
+                      name,
+                      style: AppTypography.label.copyWith(
+                        color: scheme.onSurface,
+                      ),
                     ),
                   ),
-                ),
-                if (hasSubtitle)
-                  Text(
-                    subtitle,
-                    style: AppTypography.caption.copyWith(
-                      color: scheme.onSurfaceVariant,
+                  if (hasSubtitle)
+                    Text(
+                      subtitle,
+                      style: AppTypography.caption.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
+              dot: hasTrailing && dot != null
+                  ? AppStatusDot(status: dot)
+                  : null,
+              dotLine: dotLine,
+              trailing: hasTrailing
+                  ? Text(
+                      trailing,
+                      style: AppTypography.caption.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    )
+                  : null,
             ),
-            dot: hasTrailing && dot != null ? AppStatusDot(status: dot) : null,
-            dotLine: dotLine,
-            trailing: hasTrailing
-                ? Text(
-                    trailing,
-                    style: AppTypography.caption.copyWith(
-                      color: scheme.onSurface,
-                    ),
-                  )
-                : null,
           ),
         ),
       ),
