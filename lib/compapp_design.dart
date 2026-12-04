@@ -1,6 +1,7 @@
 /// Compapp design system: tokens, atoms, molecules and organisms.
 library;
 
+export 'src/accessibility/app_accessibility_scope.dart';
 export 'src/atoms/app_badge.dart';
 export 'src/atoms/app_button.dart';
 export 'src/atoms/app_chip.dart';

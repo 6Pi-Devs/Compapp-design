@@ -1,5 +1,6 @@
 import 'package:alchemist/alchemist.dart';
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design_widgetbook/src/support/accessibility_settings_addon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,5 +94,39 @@ Future<void> pumpUseCase(
 
   view.physicalSize =
       Size(_hostWidth, contentHeight + AppSpacing.xl * 2) * ratio;
+  await tester.pump();
+}
+
+/// One of the settings [AccessibilitySettingsAddon] turns on.
+enum AccessibilitySetting { reduceMotion, reduceTransparency, highContrast }
+
+/// [child] with only [setting] on, the way the catalog's
+/// [AccessibilitySettingsAddon] turns it on, so a test sees what a person sees
+/// in the catalog with that setting.
+Widget withAccessibilitySetting(AccessibilitySetting setting, Widget child) {
+  final settings = (
+    reduceMotion: setting == AccessibilitySetting.reduceMotion,
+    reduceTransparency: setting == AccessibilitySetting.reduceTransparency,
+    highContrast: setting == AccessibilitySetting.highContrast,
+  );
+  return Builder(
+    builder: (context) =>
+        AccessibilitySettingsAddon().buildUseCase(context, child, settings),
+  );
+}
+
+/// Pumps [useCase] as [pumpUseCase] does, with only [setting] on.
+Future<void> pumpUseCaseWith(
+  WidgetTester tester,
+  WidgetbookUseCase useCase,
+  AccessibilitySetting setting, {
+  ThemeData? theme,
+}) async {
+  await tester.pumpWidget(
+    withAccessibilitySetting(
+      setting,
+      semanticsHost(useCase, theme ?? CompappTheme.light),
+    ),
+  );
   await tester.pump();
 }

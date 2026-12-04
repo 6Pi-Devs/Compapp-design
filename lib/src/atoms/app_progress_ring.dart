@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_motion.dart';
 import 'package:compapp_design/src/tokens/app_progress.dart';
@@ -18,7 +19,7 @@ enum AppRingTone { busy, primary }
 /// clockwise from the top, in every reading direction: a ring is a clock face,
 /// not a line of text. With no [value] it is "in use, no known end": a
 /// quarter-ish arc whose opacity breathes over `AppMotion.inUse`. The arc
-/// stands still, at full opacity, when `MediaQuery.disableAnimations` is on.
+/// stands still, at full opacity, when reduce motion is on.
 /// It only shows how far along something is. It never turns red, and it says
 /// nothing about who is behind.
 ///
@@ -168,7 +169,7 @@ class _RingState extends State<_Ring> with TickerProviderStateMixin {
 
   void _syncAnimation() {
     final animate =
-        widget.breathing && !MediaQuery.disableAnimationsOf(context);
+        widget.breathing && !AccessibilityPreferences.reduceMotionOf(context);
     if (!animate) {
       _controller?.dispose();
       _controller = null;
