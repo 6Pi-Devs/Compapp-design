@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsValidationResult;
 
 import 'package:compapp_design/src/atoms/app_icon.dart';
+import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
@@ -9,7 +10,9 @@ import 'package:flutter/material.dart';
 
 /// A labeled single-line text field on top of Material's `TextField`, which
 /// `CompappTheme` styles through its input decoration theme: 52 tall,
-/// `radius.row`, a 2 px primary border and a primary-soft ring when focused.
+/// `radius.row`, an outline boundary, a 2 px primary border and a
+/// primary-soft ring when focused. It sits on Clay (`ClayDecoration`), sunken
+/// when disabled.
 ///
 /// The [label] sits above the field and names it for assistive technology
 /// together with [hint]. [helperText] is shown below the field until
@@ -216,7 +219,18 @@ class _AppTextFieldState extends State<AppTextField> {
         _FocusRing(
           focused: enabled && _focusNode.hasFocus,
           color: hasError ? scheme.errorContainer : scheme.primaryContainer,
-          child: field,
+          // Clay under the field (sunken when disabled): its fill and the
+          // soft violet shadow. The field draws its own 3:1 boundary over it.
+          child: DecoratedBox(
+            decoration: ClayDecoration.of(
+              context,
+              borderRadius: const BorderRadius.all(
+                Radius.circular(AppRadius.row),
+              ),
+              sunken: !enabled,
+            ),
+            child: field,
+          ),
         ),
         if (hasError)
           _Message(widget.errorText!, color: scheme.error, liveRegion: true)
