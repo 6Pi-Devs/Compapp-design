@@ -821,33 +821,43 @@
         { "name": "semanticLabel", "type": "String", "required": true, "default": "spoken description with the dates the ribbon only draws by width" },
         { "name": "continuesBefore", "type": "bool", "required": false, "default": "false; flat start edge, mirrored in right-to-left" },
         { "name": "continuesAfter", "type": "bool", "required": false, "default": "false; flat end edge, mirrored in right-to-left" },
-        { "name": "compact", "type": "bool", "required": false, "default": "false; the glyph alone, for a cell too narrow for a title (about 44 wide). The title is one line with an ellipsis otherwise" }
+        { "name": "compact", "type": "bool", "required": false, "default": "false; the glyph alone, for a cell too narrow for a title (about 44 wide). The title is one line with an ellipsis otherwise" },
+        { "name": "caption", "type": "String?", "required": false, "default": "null draws the ribbon; a date line (\"Overnight guest · Sat 12 – Sun 13 Dec\") draws the event tile of a list. Never with compact" }
       ],
       "variants": ["visit", "overnight", "absence", "other"],
-      "states": ["single", "continues-before", "continues-after", "continues-both", "compact"],
+      "states": ["single", "continues-before", "continues-after", "continues-both", "compact", "tile"],
       "semantics": "One container node named by semanticLabel (\"Absence, Luis, until Fri 6 Nov\"), not interactive; the glyph and the visible title add nothing of their own, and the compact form says the same with no title. The kind is told by its glyph and title, never by color alone, and a flat edge is only a shape, so the label says that the event goes on",
       "key": "event.<eventId>",
+      "notes": [
+        "Glasshouse (Compapp-design#60): with a caption the ribbon is the event tile of the list under the Calendar artboard: the glyph (22, size.glyph-nav) on its kind's fill in a 48 circle (size.row-tile), the title (font.label) over the caption (font.caption, ink-muted), on a Clay row (radius.row) alone in a list and flat inside a Clay group (AppClay). At least 72 tall alone, 64 in a group; the title and the caption wrap.",
+        "Board gap: the artboard paints an absence in the soft member light of the person away, an overnight stay in peach and other in clay-sunken, and adds the member's orb at the end. The tile keeps the fills of the ribbon kinds (CalendarEventView has no member), so the list matches the strip and the legend; the member light of an absence comes with the ribbons of Compapp-design#68.",
+        "The ribbon form over the days (CalendarStrip, CalendarMonth) keeps its look: it is re-drawn by Compapp-design#62 and #68."
+      ],
       "stories": [
         "Molecules/EventRibbon/visit-single",
         "Molecules/EventRibbon/visit-continues-before",
         "Molecules/EventRibbon/visit-continues-after",
         "Molecules/EventRibbon/visit-continues-both",
         "Molecules/EventRibbon/visit-compact",
+        "Molecules/EventRibbon/visit-tile",
         "Molecules/EventRibbon/overnight-single",
         "Molecules/EventRibbon/overnight-continues-before",
         "Molecules/EventRibbon/overnight-continues-after",
         "Molecules/EventRibbon/overnight-continues-both",
         "Molecules/EventRibbon/overnight-compact",
+        "Molecules/EventRibbon/overnight-tile",
         "Molecules/EventRibbon/absence-single",
         "Molecules/EventRibbon/absence-continues-before",
         "Molecules/EventRibbon/absence-continues-after",
         "Molecules/EventRibbon/absence-continues-both",
         "Molecules/EventRibbon/absence-compact",
+        "Molecules/EventRibbon/absence-tile",
         "Molecules/EventRibbon/other-single",
         "Molecules/EventRibbon/other-continues-before",
         "Molecules/EventRibbon/other-continues-after",
         "Molecules/EventRibbon/other-continues-both",
-        "Molecules/EventRibbon/other-compact"
+        "Molecules/EventRibbon/other-compact",
+        "Molecules/EventRibbon/other-tile"
       ]
     },
     {
