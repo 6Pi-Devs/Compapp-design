@@ -2,8 +2,9 @@ import 'package:compapp_design/compapp_design.dart';
 import 'package:flutter/material.dart';
 
 /// The four lights of the Air mesh side by side, in the colours of the
-/// current theme, behind [child], which spans them with [padding] around it. A Glass surface
-/// over it shows each light, and its blur shows at every edge between two.
+/// current theme, behind [child], which spans them with [padding] around
+/// it. A Glass surface over it shows each light, and its blur shows at every
+/// edge between two.
 ///
 /// Golden scenarios are captured on their own, so a backdrop filter only has
 /// what the use case itself paints behind it to filter.
