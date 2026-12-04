@@ -28,6 +28,7 @@ void main() {
     test('copyWith replaces every field', () {
       const red = Color(0xFFFF0000);
       final copy = AppColors.light.copyWith(
+        air: red,
         airPeach: red,
         airLilac: red,
         airSky: red,

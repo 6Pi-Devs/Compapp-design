@@ -84,7 +84,7 @@ void main() {
     }
 
     test('the night set is the one of the page', () {
-      expect(p.air, const Color(0xFF0E0920), reason: 'night');
+      expect(c.air, const Color(0xFF0E0920), reason: 'night');
       expect(p.clay, const Color(0xFF1A1236), reason: 'night-raise');
       expect(p.ink, const Color(0xFFF4EFFF), reason: 'on-night');
       expect(p.inkMuted, const Color(0xFFB8ACDC), reason: 'on-night-muted');
@@ -115,7 +115,7 @@ List<Color> _codeCard(AppPalette p, AppColors c) => [
 ];
 
 List<Color> _air(AppPalette p, AppColors c) => [
-  p.air,
+  c.air,
   c.airPeach,
   c.airLilac,
   c.airSky,
