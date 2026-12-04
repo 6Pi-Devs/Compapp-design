@@ -804,6 +804,35 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<AppLight>(t).child, isNotNull),
     ),
   ],
+  'AppGlass': [
+    KnobCase(
+      'shape',
+      'pill',
+      (t) => expect(_widget<AppGlass>(t).shape, AppGlassShape.pill),
+    ),
+    KnobCase(
+      'reduce transparency look',
+      'true',
+      (t) => expect(find.byType(BackdropFilter), findsNothing),
+    ),
+    KnobCase(
+      'high contrast look',
+      'true',
+      (t) => expect(find.byType(BackdropFilter), findsNothing),
+    ),
+  ],
+  'AppGlassGroup': [
+    KnobCase(
+      'surfaces',
+      '1',
+      (t) => expect(find.byType(AppGlass), findsOneWidget),
+    ),
+    KnobCase(
+      'reduce transparency look',
+      'true',
+      (t) => expect(find.byType(BackdropFilter), findsNothing),
+    ),
+  ],
   'AppTopBar': [
     KnobCase(
       'form',

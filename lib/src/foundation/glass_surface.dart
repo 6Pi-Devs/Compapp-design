@@ -1,0 +1,214 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
+import 'package:compapp_design/src/foundation/clay_decoration.dart';
+import 'package:compapp_design/src/foundation/glass_group_registry.dart';
+import 'package:compapp_design/src/tokens/app_colors_context.dart';
+import 'package:compapp_design/src/tokens/app_materials.dart';
+import 'package:compapp_design/src/tokens/app_shadows.dart';
+import 'package:flutter/material.dart';
+
+/// Glass, the material of what floats (the nav bar, callouts, the presence
+/// switch, sheets), tier 1: the backdrop under [borderRadius] blurred by
+/// `material.glass-blur` and saturated by `material.glass-saturation`, a tint
+/// of `AppColors.glass` (white at 52%, 10% at night), the inner highlights of
+/// [AppShadows.glassInset], the bright edge of [AppShadows.glassBorder] and,
+/// outside the shape only, the shadow of [AppShadows.glass].
+///
+/// It is the only widget that builds a `BackdropFilter`. Under an
+/// `AppGlassGroup` it shares the backdrop of the group and counts towards its
+/// budget of three surfaces (see [GlassGroupRegistry]); without one it reads
+/// the backdrop on its own.
+///
+/// With reduce transparency or high contrast it is Clay ([ClayDecoration]):
+/// opaque, with a hairline and no blur.
+///
+/// It clips [child] to its corners and is a transparent `Material`, so the
+/// ink of a button inside shows on it. It adds no semantics.
+class GlassSurface extends StatefulWidget {
+  const new({required this.borderRadius, required this.child, super.key});
+
+  final BorderRadiusGeometry borderRadius;
+
+  final Widget child;
+
+  /// The backdrop filter of Glass, the CSS `blur(22px) saturate(1.7)`: the
+  /// blur first, then the saturation. One instance, so the surfaces of a
+  /// group carry equal filters and Impeller can filter their backdrop once.
+  static final ui.ImageFilter filter = ui.ImageFilter.compose(
+    outer: ColorFilter.matrix(saturation(AppMaterials.glassSaturation)),
+    inner: ui.ImageFilter.blur(
+      sigmaX: AppMaterials.glassBlur,
+      sigmaY: AppMaterials.glassBlur,
+    ),
+  );
+
+  /// The colour matrix of the CSS `saturate(amount)` filter function, as the
+  /// Filter Effects spec defines it for `feColorMatrix type="saturate"`.
+  static List<double> saturation(double amount) {
+    const r = _lumaRed;
+    const g = _lumaGreen;
+    const b = _lumaBlue;
+    final s = amount;
+    return [
+      r + (1 - r) * s, g - g * s, b - b * s, 0, 0, //
+      r - r * s, g + (1 - g) * s, b - b * s, 0, 0, //
+      r - r * s, g - g * s, b + (1 - b) * s, 0, 0, //
+      0, 0, 0, 1, 0, //
+    ];
+  }
+
+  /// The luma weights of `feColorMatrix type="saturate"`.
+  static const double _lumaRed = 0.213;
+  static const double _lumaGreen = 0.715;
+  static const double _lumaBlue = 0.072;
+
+  @override
+  State<GlassSurface> createState() => _GlassSurfaceState();
+}
+
+class _GlassSurfaceState extends State<GlassSurface> {
+  GlassGroupRegistry? _group;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final group = GlassGroupScope.maybeOf(context);
+    if (group == _group) return;
+    assert(
+      _group?.debugRemove(this) ?? true,
+      'a glass surface leaves its group',
+    );
+    _group = group;
+    assert(
+      group?.debugAdd(this) ?? true,
+      'a group holds at most ${GlassGroupRegistry.maxSurfaces} glass surfaces',
+    );
+  }
+
+  @override
+  void dispose() {
+    assert(
+      _group?.debugRemove(this) ?? true,
+      'a glass surface leaves its group',
+    );
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = widget.borderRadius.resolve(
+      Directionality.maybeOf(context),
+    );
+    final content = Material(
+      type: MaterialType.transparency,
+      child: widget.child,
+    );
+
+    if (AccessibilityPreferences.reduceTransparencyOf(context) ||
+        AccessibilityPreferences.highContrastOf(context)) {
+      return DecoratedBox(
+        decoration: ClayDecoration.of(context, borderRadius: borderRadius),
+        child: ClipRRect(borderRadius: borderRadius, child: content),
+      );
+    }
+
+    // The shadow lies outside the shape, so painting it on top changes no
+    // pixel of the glass and keeps it out of the backdrop the glass blurs.
+    return CustomPaint(
+      foregroundPainter: _GlassShadowPainter(borderRadius),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: BackdropFilter.grouped(
+          filter: GlassSurface.filter,
+          child: CustomPaint(
+            painter: _GlassFillPainter(
+              borderRadius: borderRadius,
+              tint: context.appColors.glass,
+            ),
+            child: content,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The shadow of Glass, painted outside the shape only, as a CSS
+/// `box-shadow` is: under the translucent tint it would darken the glass.
+class _GlassShadowPainter extends CustomPainter {
+  const new(this.borderRadius);
+
+  final BorderRadius borderRadius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shape = borderRadius.toRRect(Offset.zero & size);
+    var reach = 0.0;
+    for (final shadow in AppShadows.glass) {
+      reach = math.max(
+        reach,
+        shadow.offset.distance + shadow.spreadRadius + shadow.blurRadius * 2,
+      );
+    }
+    canvas
+      ..save()
+      ..clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(shape.outerRect.inflate(reach))
+          ..addRRect(shape),
+      );
+    for (final shadow in AppShadows.glass) {
+      canvas.drawRRect(
+        shape.shift(shadow.offset).inflate(shadow.spreadRadius),
+        shadow.toPaint(),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_GlassShadowPainter oldDelegate) =>
+      borderRadius != oldDelegate.borderRadius;
+}
+
+/// The tint of Glass, then its inner highlights inside the edge, then the
+/// edge.
+class _GlassFillPainter extends CustomPainter {
+  const new({required this.borderRadius, required this.tint});
+
+  final BorderRadius borderRadius;
+  final Color tint;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shape = borderRadius.toRRect(Offset.zero & size);
+    canvas.drawRRect(shape, Paint()..color = tint);
+
+    const edge = AppShadows.glassBorder;
+    final inside = shape.deflate(edge.width);
+    canvas
+      ..save()
+      ..clipRRect(inside);
+    for (final highlight in AppShadows.glassInset) {
+      // An inset shadow lights the band of the shape that its copy, moved by
+      // the offset, leaves uncovered.
+      canvas.drawPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(inside.outerRect.inflate(highlight.offset.distance))
+          ..addRRect(inside.shift(highlight.offset)),
+        highlight.toPaint(),
+      );
+    }
+    canvas
+      ..restore()
+      ..drawRRect(shape.deflate(edge.width / 2), edge.toPaint());
+  }
+
+  @override
+  bool shouldRepaint(_GlassFillPainter oldDelegate) =>
+      borderRadius != oldDelegate.borderRadius || tint != oldDelegate.tint;
+}
