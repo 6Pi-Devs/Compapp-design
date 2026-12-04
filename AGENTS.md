@@ -4,7 +4,7 @@ Rules for anyone writing code in this repo, human or AI agent. Read this before 
 
 ## Mission and golden rules
 
-`compapp_design` is the design system of [Compapp](https://github.com/6Pi-Devs/Compapp-app): design tokens, a Material 3 theme and reusable widgets, organized by atomic design and cataloged in Widgetbook. The look is "Living Floorplan", defined in the [Claude Design canvas](https://claude.ai/artifact/XRN3NJsKyxv3FgVhGgFPpo). The app consumes this package as a git dependency pinned to a release tag. Work is tracked in [Compapp-app#24](https://github.com/6Pi-Devs/Compapp-app/issues/24).
+`compapp_design` is the design system of [Compapp](https://github.com/6Pi-Devs/Compapp-app): design tokens, a Material 3 theme and reusable widgets, organized by atomic design and cataloged in Widgetbook. The look is **Design 2.0 · Glasshouse**, defined in the [Claude Design canvas](https://claude.ai/artifact/XRN3NJsKyxv3FgVhGgFPpo) (see [Design direction](#design-direction)). The app consumes this package as a git dependency pinned to a release tag. Work is tracked in [Compapp-app#225](https://github.com/6Pi-Devs/Compapp-app/issues/225).
 
 1. **Compose down, never up.** `tokens, models <- foundation <- atoms <- molecules <- organisms <- templates`. See [Import rules](#import-rules).
 2. **Components are pure presentation.** Props are plain data and callbacks. No app or feature types, no repositories, cubits, use cases, `GetIt` or l10n delegates.
@@ -16,6 +16,66 @@ Rules for anyone writing code in this repo, human or AI agent. Read this before 
 8. **Everything is in English**, including code, comments, docs, commits and PRs.
 9. **Tests ship with the code** in the same commit.
 10. **Never commit generated code** (`*.g.dart`, Widgetbook builds).
+
+## Design direction
+
+The official design of Compapp is **Design 2.0 · Glasshouse**, approved on 2026-12-04 in [Compapp-app#225](https://github.com/6Pi-Devs/Compapp-app/issues/225). The home is a glass model lit from inside by the people in it: each flatmate is a light, rooms glow where someone is, items fill with liquid while they run, chores swell while they wait.
+
+### Sources
+
+| Page of the [canvas](https://claude.ai/artifact/XRN3NJsKyxv3FgVhGgFPpo) | Use it for |
+|------|------------|
+| [Official · Design 2.0 Glasshouse](https://claude.ai/artifact/XRN3NJsKyxv3FgVhGgFPpo#page-g2) | The screens: Dashboard, Dashboard · loading, Items, Items · empty, Tasks, Calendar, Onboarding, Account |
+| [Official · 2.0 system & feasibility](https://claude.ai/artifact/XRN3NJsKyxv3FgVhGgFPpo#page-g2sys) | Tokens, the computed contrast table, type, shape and material, the motion spec, the feasibility of the signature widgets and the rollout |
+| Design system | The v1 component boards (Foundations, Atoms, Molecules, Organisms, Contracts). The Contracts board still defines the props, states and keys of the existing components (the manifest `notes` call it "the board"); their look comes from the two official pages |
+| Superseded · Redesign key screens (Lived-in), Archived · Previous direction (v1) | Archive. Nothing is implemented from them |
+
+The backlog, in rollout order (tokens and materials, then liquid tiles, code card, nav and calendar ribbons, then the Glasshouse behind a flag, then task bubbles, Air shader, night theme and glass tier 2), is in [Compapp-app#225](https://github.com/6Pi-Devs/Compapp-app/issues/225). A screen with no artboard follows these rules and the nearest artboard, and its issue says so.
+
+### Materials
+
+Every surface is one of four materials. A reviewer checks each new or re-skinned surface against this list.
+
+- **Air** is the ground (`AppAirBackground`, `color.air` and the four mesh lights). Only `ink` and `ink-muted` text sits on it directly; anything else people read goes on Clay. The one exception is the display numeral in `iris` (see `color.iris` under [Token to Flutter target](#token-to-flutter-target)).
+- **Glass** is for what floats: the nav bar, callouts, the presence switch and sheets. At most three glass surfaces per screen, none inside a scrolling list, a blur sigma of 22 or less, and never body text over busy content. Under reduce transparency or high contrast it becomes Clay (see [Accessibility settings](#accessibility-settings)).
+- **Clay** (`color.clay`, opaque) is for anything people read or scan in a list: rows, cards, forms.
+- **Light**: people and running things emit colour (the member lights, iris, ember, mint). A glow in that colour replaces the neutral drop shadow; a new component adds no grey shadow.
+- **Ember and mint** (late or waiting, free or done) always come with a word or an icon, never colour alone.
+
+### Motion
+
+The durations, curves and springs are the `motion.*` and `spring.*` tokens ([Tokens](#tokens)); these rules decide which one a change uses.
+
+- Anything a finger moves (press, drag, toggle, a sheet following the finger) runs on a spring through `SpringMotion.animateTo`.
+- Colour and opacity changes use a short eased duration, not a spring.
+- Ambient life (float, the Air drift, the liquid wave, the breathing "in use") is a slow loop.
+- One orchestrated moment per screen at most: a second entrance sequence on the same screen is a review finding.
+- Nothing loops faster than 2 seconds per cycle. The loading indicators are the one exception, with their own tokens from the motion spec (`motion.spin`, `loading-dash`, `shimmer`), and they stop once the content arrives.
+- Every motion has a reduced-motion equivalent taken from its token (`<name>Reduced`, `AppSpring.reduced`), as the Motion row of [Components](#rules) requires.
+
+### Rollout status
+
+Done on `main`: the palette (light and provisional night), the Unbounded and Figtree type scale, the motion and spring tokens, the accessibility plumbing (`AccessibilityPreferences`, `AppAccessibilityScope`) and `AppAirBackground`. Every component already reads the Glasshouse colours and type through the tokens, but keeps the v1 shapes, surfaces and motion until its issue lands:
+
+| Still in the v1 look | Re-skinned by |
+|----------------------|---------------|
+| Radii, shadows (the neutral `AppShadows.sheet`) and sizes | [#51](https://github.com/6Pi-Devs/Compapp-design/issues/51) |
+| No Clay, Light or Glass material yet | [#54](https://github.com/6Pi-Devs/Compapp-design/issues/54), [#55](https://github.com/6Pi-Devs/Compapp-design/issues/55) |
+| `CompappTheme` and the control themes | [#57](https://github.com/6Pi-Devs/Compapp-design/issues/57) |
+| `AppButton`, `AppChip`, `AppSwitch`, `AppTextField`, `AppCodeInput` | [#58](https://github.com/6Pi-Devs/Compapp-design/issues/58) |
+| `AppPebble`, `AppBadge`, `AppStatusDot`, `AppFreshnessBar`, `AppProgressRing`, `AppIcon` | [#59](https://github.com/6Pi-Devs/Compapp-design/issues/59) |
+| `MemberRow`, `RoomTile`, `TaskRow`, `ActivityRow`, `EventRibbon` | [#60](https://github.com/6Pi-Devs/Compapp-design/issues/60) |
+| `AppTopBar`, `SheetHeader`, `AppSnackbar`, `AppConfirmDialog`, `PresenceSwitch`, `KnockButton` | [#61](https://github.com/6Pi-Devs/Compapp-design/issues/61) |
+| `ActivityList`, `CalendarStrip`, `ItemSheet`, `PresencePanel`, `RoomDrawBoard`, `RoomEditor`, `TaskComposer`, `AppSheet`, `AppFormPage`, `AppHomeShell` | [#62](https://github.com/6Pi-Devs/Compapp-design/issues/62) |
+| `ItemBeacon` | [#64](https://github.com/6Pi-Devs/Compapp-design/issues/64) |
+| `CodeCard` | [#65](https://github.com/6Pi-Devs/Compapp-design/issues/65) |
+| `AppNavBar` | [#66](https://github.com/6Pi-Devs/Compapp-design/issues/66) |
+| `CalendarMonth` | [#67](https://github.com/6Pi-Devs/Compapp-design/issues/67), [#68](https://github.com/6Pi-Devs/Compapp-design/issues/68) |
+| `CalendarLegend` | No issue yet: it is not named in the backlog of [Compapp-app#225](https://github.com/6Pi-Devs/Compapp-app/issues/225) |
+| `AppEmptyState` | [#70](https://github.com/6Pi-Devs/Compapp-design/issues/70) |
+| `FloorplanMap`, the last v1 piece, replaced by the Glasshouse organisms | [#71](https://github.com/6Pi-Devs/Compapp-design/issues/71) to [#75](https://github.com/6Pi-Devs/Compapp-design/issues/75) |
+
+When an issue lands, its row leaves this table in the same PR.
 
 ## Commands
 
