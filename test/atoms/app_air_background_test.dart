@@ -44,7 +44,7 @@ Future<Color> _pixel(WidgetTester tester, Offset point) =>
 
 /// A neighbouring pool may reach the center of another with a trace of its
 /// light, so the match allows a few levels per channel.
-const _tolerance = 4 / 255;
+const double _tolerance = 4 / 255;
 
 void _expectColor(Color actual, Color expected) {
   for (final (a, e) in [
