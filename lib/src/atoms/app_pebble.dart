@@ -147,7 +147,8 @@ class AppPebble extends StatelessWidget {
     // from s44 up in every state, so equal pebbles stay equal), and the font's
     // whole ascent and descent must stay inside the ring band and a gap: the
     // line box can be shorter than the font's envelope, and accents and
-    // descenders live in the difference.
+    // descenders live in the difference. The width is rounded up to a whole
+    // pixel: the ink of an accented capital can pass its advance by a sliver.
     final textStyle = size.styleFor(initials);
     final textScaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
@@ -188,7 +189,7 @@ class AppPebble extends StatelessWidget {
     final side = math.max(
       math.max(size.side, badgeRoom),
       math.max(
-        textWidth + 2 * AppSpacing.xs,
+        (textWidth + 2 * AppSpacing.xs).ceilToDouble(),
         textHeight + 2 * (AppSpacing.xs + math.max(0, reach)),
       ),
     );

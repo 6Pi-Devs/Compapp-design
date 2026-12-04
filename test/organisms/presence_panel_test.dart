@@ -853,7 +853,8 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        host(_panel(view: _cooling), direction: TextDirection.rtl),
+        // Wide enough for the words beside the button.
+        host(_panel(view: _cooling), direction: TextDirection.rtl, width: 400),
       );
 
       final card = tester.getRect(_broadcastFinder);
@@ -924,7 +925,7 @@ void main() {
     _widgets('the words sit beside the button when they fit, at 1.0', (
       tester,
     ) async {
-      await tester.pumpWidget(host(_panel(view: _cooling)));
+      await tester.pumpWidget(host(_panel(view: _cooling), width: 400));
 
       final button = tester.getRect(_knock);
       final message = tester.getRect(_message);

@@ -1,11 +1,9 @@
-import 'dart:io';
-
 import 'package:compapp_design/compapp_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/bundled_fonts.dart';
 import '../helpers/contrast.dart';
 import '../helpers/painted_color.dart';
 
@@ -184,14 +182,14 @@ void main() {
       expect(style.fontFamily, AppTypography.badgeLabel.fontFamily);
     });
 
-    testWidgets('a count uses font.badge-count: 11, 600, 18 line', (
+    testWidgets('a count uses font.badge-count: 12, 600, 18 line', (
       tester,
     ) async {
       await tester.pumpWidget(_host(const AppBadge.count(3)));
 
       final style = painted(tester);
       expect(style.fontWeight, FontWeight.w600);
-      expect(style.fontSize, 11);
+      expect(style.fontSize, 12);
       expect(style.height! * style.fontSize!, closeTo(18, 1e-9));
       expect(style.fontFamily, AppTypography.badgeCount.fontFamily);
     });
@@ -361,19 +359,9 @@ void main() {
   });
 
   group('large text', () {
-    setUpAll(() async {
-      // The real glyphs: without the bundled fonts a test draws every glyph
-      // as a solid em square, which proves nothing about the fit.
-      final loader = FontLoader('packages/compapp_design/Instrument Sans');
-      for (final file in [
-        'InstrumentSans-Regular.ttf',
-        'InstrumentSans-SemiBold.ttf',
-      ]) {
-        final bytes = File('fonts/$file').readAsBytesSync();
-        loader.addFont(Future.value(ByteData.sublistView(bytes)));
-      }
-      await loader.load();
-    });
+    // The real glyphs: without the bundled fonts a test draws every glyph
+    // as a solid em square, which proves nothing about the fit.
+    setUpAll(loadBundledFonts);
 
     testWidgets('a single digit fits the 18 square minimum', (tester) async {
       await tester.pumpWidget(_host(const AppBadge.count(3)));

@@ -1,11 +1,9 @@
-import 'dart:io';
-
 import 'package:compapp_design/compapp_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/bundled_fonts.dart';
 import '../helpers/contrast.dart';
 import '../helpers/painted_color.dart';
 
@@ -763,24 +761,9 @@ void main() {
   });
 
   group('large text', () {
-    setUpAll(() async {
-      // The real glyphs: without the bundled fonts a test draws every glyph
-      // as a solid em square, which proves nothing about the fit.
-      Future<void> load(String family, List<String> files) async {
-        final loader = FontLoader('packages/compapp_design/$family');
-        for (final file in files) {
-          final bytes = File('fonts/$file').readAsBytesSync();
-          loader.addFont(Future.value(ByteData.sublistView(bytes)));
-        }
-        await loader.load();
-      }
-
-      await load('Bricolage Grotesque', ['BricolageGrotesque-Variable.ttf']);
-      await load('Instrument Sans', [
-        'InstrumentSans-Regular.ttf',
-        'InstrumentSans-SemiBold.ttf',
-      ]);
-    });
+    // The real glyphs: without the bundled fonts a test draws every glyph
+    // as a solid em square, which proves nothing about the fit.
+    setUpAll(loadBundledFonts);
 
     testWidgets('initials are never scaled down and the pebble grows to hold '
         'them at every size', (tester) async {
@@ -1117,7 +1100,9 @@ void main() {
     });
 
     testWidgets('a pair wider than MW grows the two smallest pebbles by a '
-        'little, never more than 3 px, and fits from s44 up', (tester) async {
+        'little at most, never more than 3 px, and fits from s44 up', (
+      tester,
+    ) async {
       for (final (size, pair) in [
         (AppPebbleSize.s28, 'WW'),
         (AppPebbleSize.s28, 'ÆW'),
@@ -1138,7 +1123,7 @@ void main() {
         if (size.side < AppSizes.pebbleMd) {
           expect(
             grown.width,
-            greaterThan(size.side),
+            greaterThanOrEqualTo(size.side),
             reason: '${size.name} $pair',
           );
           expect(

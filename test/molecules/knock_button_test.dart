@@ -78,8 +78,8 @@ void main() {
       );
     });
 
-    testWidgets('is at least 96 wide and 64 tall in both states, drawn and '
-        'hit', (tester) async {
+    testWidgets('is at least 96 wide and presence-control tall in both states, '
+        'drawn and hit', (tester) async {
       for (final cooldown in [null, _cooldown(left: 'Soon')]) {
         await tester.pumpWidget(
           host(
@@ -90,7 +90,11 @@ void main() {
           ),
         );
 
-        expect(_drawn(tester).size, const Size(96, 64), reason: '$cooldown');
+        expect(
+          _drawn(tester).size,
+          const Size(96, AppSizes.presenceControl),
+          reason: '$cooldown',
+        );
         expect(
           tester.getSize(_knock).height,
           greaterThanOrEqualTo(AppSizes.minTarget),

@@ -211,7 +211,7 @@ class _Face extends StatelessWidget {
     // whatever text style is around the switch (a line limit, an italic, an
     // underline), so the label never changes while the thumb slides.
     return DefaultTextStyle(
-      style: AppTypography.labelLg,
+      style: AppTypography.label,
       textAlign: TextAlign.center,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.sm),
@@ -225,7 +225,7 @@ class _Face extends StatelessWidget {
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: AppTypography.labelLg.copyWith(color: color),
+                style: AppTypography.label.copyWith(color: color),
               ),
             ),
           ],

@@ -217,7 +217,7 @@ void main() {
   });
 
   group('style', () {
-    testWidgets('the label is the label-lg token, 15/22 at weight 600', (
+    testWidgets('the label is the label token, 15/20 at weight 700', (
       tester,
     ) async {
       await tester.pumpWidget(_host(AppButton(label: 'Go', onPressed: () {})));
@@ -231,9 +231,9 @@ void main() {
           )
           .text
           .style!;
-      expect(style.fontSize, AppTypography.labelLg.fontSize);
-      expect(style.fontWeight, FontWeight.w600);
-      expect(style.height, AppTypography.labelLg.height);
+      expect(style.fontSize, AppTypography.label.fontSize);
+      expect(style.fontWeight, FontWeight.w700);
+      expect(style.height, AppTypography.label.height);
     });
 
     testWidgets('draws no ripple or ink overlay, only the pressed fill', (

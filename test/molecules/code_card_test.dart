@@ -80,7 +80,7 @@ void main() {
 
       final style = tester.widget<Text>(_value).style!;
       expect(style.fontSize, AppTypography.code.fontSize);
-      expect(style.letterSpacing, 4);
+      expect(style.letterSpacing, 3);
       expect(style.fontFamily, AppTypography.code.fontFamily);
       expect(style.fontFeatures, AppTypography.code.fontFeatures);
       expect(tester.widget<Text>(_value).data, _code);

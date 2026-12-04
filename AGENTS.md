@@ -62,7 +62,7 @@ tokens/compapp.tokens.json   source of truth for every token (DTCG-style JSON)
 components.json             machine-readable component manifest
 widgetbook/                 catalog app (path dependency on this package)
 tool/                       repo tooling such as next_version.dart, not part of the package API
-fonts/                      bundled Bricolage Grotesque and Instrument Sans, with OFL licenses
+fonts/                      bundled Unbounded and Figtree (variable fonts), with OFL licenses
 ```
 
 ### Import rules
@@ -242,14 +242,14 @@ To add or update a golden (a new atom, or an intentional visual change):
 - `tokens/compapp.tokens.json` (DTCG-style JSON: string values, `px` line heights, un-namespaced `$extensions`) is the source of truth. Edit it first. It does not claim strict compliance with a specific DTCG spec revision.
 - The Dart tokens in `lib/src/tokens/` are **hand-written**, not generated. The app consumes this package as a git dependency, and a git dependency never runs `build_runner`. Generated files would have to be committed, which is forbidden.
 - Every token class exposes a `values` map keyed by JSON token name (`AppSpacing.values`, `AppPalette.values`, `AppColors.values`, `AppTypography.values`, and so on). `test/tokens/parity_test.dart` loads the JSON and compares it with those maps in both directions: a token on one side only, or with a different value, fails CI. Add every new token to its class and to `values`, and to the JSON, in the same commit. A constant that is not added to `values` is invisible to the test.
-- `test/tokens/font_manifest_test.dart` checks that every family and weight `AppTypography` uses is declared in `pubspec.yaml`, so renaming a family there fails CI.
+- `test/tokens/font_manifest_test.dart` checks that `pubspec.yaml` declares exactly the families `AppTypography` uses, so renaming a family there fails CI.
 - Dark values live under `$extensions.mode.dark`, as on the canvas Contracts board.
 - Dark is the Glasshouse night set: `air` is night, `clay` night-raise, `ink` on-night, `ink-muted` on-night-muted, `iris` iris-bright. Every other night value is provisional until the night review ([#79](https://github.com/6Pi-Devs/Compapp-design/issues/79)) and says so in its `$description`. Member lights have no dark value: they are the same in both themes.
 - `test/tokens/glasshouse_contrast_test.dart` computes the "Text contrast, computed" table of the system page from the tokens: each text against the worst backdrop it can sit on (Air and its four mesh lights, Glass composited over each of them), the soft pairs, ink on the lights, and the night pairs. It fails under 4.5:1. A new text color or backdrop gets a row there.
-- Bricolage styles (display, headline, title, pebble-xl) set `fontVariations: [FontVariation.opticalSize(fontSize)]` and `fontWeight: w600`. `fontWeight` drives the variable font's `wght` axis, so never add `FontVariation.weight`: it would override `copyWith(fontWeight:)` and iOS Bold Text. Without `opsz` the font renders at its 96 default (display cut), so `opsz` equals the font size, clamped to the axis range 12 to 96, like `font-optical-sizing: auto` in browsers. The JSON records the rule under `font.$extensions.opticalSizing` and the parity test checks it.
-- Never `copyWith(fontSize:)` on a Bricolage style: it keeps the old `opsz`. Add a size token to the JSON and `AppTypography` instead.
+- Two families: Unbounded (wide, rounded, loud) only for numerals and short titles, never for sentences; Figtree for everything people read. Reading text is 12 px or larger; pebble initials are the one exception (an identity mark, with the name in the semantics).
+- Both are variable fonts, bundled as one file each, and `fontWeight` drives their `wght` axis. No style sets a font variation: an explicit `FontVariation.weight` would override `copyWith(fontWeight:)` and iOS Bold Text. `test/tokens/parity_test.dart` and `font_manifest_test.dart` fail on any variation, and the manifest test reads each file's `fvar` table to check that its `wght` range covers every weight `AppTypography` uses and that it has `tnum`.
 - Styles without tracking in the spec set `letterSpacing: 0`, so Material defaults do not leak in.
-- Fonts are bundled (Bricolage Grotesque as a variable font with `opsz`, `wdth` and `wght` axes; Instrument Sans as static 400 and 600 TTFs) and declared in `pubspec.yaml`. Text styles carry `package: 'compapp_design'` so a consuming app resolves them. Numbers are always tabular, so every style carries `FontFeature.tabularFigures()`.
+- Fonts are bundled (Unbounded, `wght` 200 to 900, and Figtree, `wght` 300 to 900, from the Google Fonts repository) and declared in `pubspec.yaml`. Text styles carry `package: 'compapp_design'` so a consuming app resolves them, and `ThemeData.fontFamily` is Figtree so the slots without a token never fall back to Roboto. Numbers are always tabular, so every style carries `FontFeature.tabularFigures()` and the digits of a timer or counter do not jump.
 - The fonts are SIL OFL. The app calls `CompappDesign.registerLicenses()` once in `main` so the license page lists them.
 - `AppPalette` (colors that have a Material slot) is internal and not exported. Widgets read those colors from `Theme.of(context).colorScheme`, the rest with `context.appColors`.
 
@@ -275,10 +275,12 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `color.mint`, `mint-ink`, `mint-soft` | `AppColors.mint` (free or done, a fill or glow with `on-light` text; the edge of a home `RoomTile`), `mintInk`, `mintSoft` |
 | `light.*` | `AppColors.lights` (rose, azure, amber, teal), `AppColors.lightAt(joinOrder)`: member lights, wrapping after four |
 | `color.on-light` | `AppColors.onLight`: initials and ring on a member light, text on mint or ember. Ink in both themes, because those fills stay bright at night |
-| `font.display`, `headline`, `title` | `TextTheme.displayMedium`, `headlineSmall`, `titleLarge` |
-| `font.body-lg`, `body`, `label`, `caption` | `TextTheme.bodyLarge`, `bodyMedium`, `labelLarge`, `bodySmall` |
-| `font.code` | `AppTypography.code` (Bricolage 600, 34, line 40, 4 px tracking, `opsz` 34): the code of `CodeCard`. No `TextTheme` slot |
-| `font.label-lg` | `AppTypography.labelLg` (15/22, 600). No `TextTheme` slot: the button themes use it for their label |
+| `font.numeral`, `display`, `headline`, `title` | `TextTheme.displayLarge` (Unbounded 800, 64/64, -3 tracking: the one huge number of a screen, the only iris text on Air), `displayMedium` (Unbounded 800, 30/36, -1), `headlineSmall` (Unbounded 800, 28/32, not on the specimen), `titleLarge` (Unbounded 700, 18/24) |
+| `font.body-lg`, `body`, `caption` | `TextTheme.bodyLarge` (Figtree 500, 17/24), `bodyMedium` (Figtree 500, 15/22, not on the specimen), `bodySmall` (Figtree 500, 13/18) |
+| `font.label`, `label-sm` | `TextTheme.labelLarge` (Figtree 700, 15/20: names, button labels, the button themes), `labelMedium` (Figtree 700, 14/18, not on the specimen: room names, chips, top bar actions) |
+| other `TextTheme` slots | No token: Material's geometry in Figtree (`ThemeData.fontFamily`) |
+| `font.code` | `AppTypography.code` (Unbounded 700, 26/32, 3 px tracking): the code of `CodeCard`. No `TextTheme` slot |
+| `font.code-input` | `AppTypography.codeInput` (Figtree 700, 28/32): one character per cell of `AppCodeInput`. Figtree, because six Unbounded digits do not fit the cells of a 360 px phone at text scale 2.0. No `TextTheme` slot |
 | `space.xs` to `xxl` | `AppSpacing.xs`, `sm`, `md`, `lg`, `xl`, `xxl` (4, 8, 16, 24, 32, 48) |
 | `radius.xs` to `lg`, `radius.pebble` | `AppRadius.xs`, `sm`, `md`, `lg`, `AppRadius.pebble(size)` |
 | `elevation.sheet` | `AppShadows.sheet` |
@@ -296,14 +298,14 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `size.spinner-md`, `spinner-lg` | `AppSizes.spinnerMd` (12), `spinnerLg` (13.5): the ring of a spinner, drawn in a glyph box |
 | `size.dash`, `dash-gap` | `AppSizes.dash` (4), `dashGap` (3): dash pattern of a 1 px dashed border, scaled by the border width |
 | `size.pebble-xs` to `pebble-xl` | `AppSizes.pebbleXs` to `pebbleXl` (28, 36, 44, 56, 72): sides of `AppPebble` |
-| `font.pebble-xs` to `pebble-xl`, `pebble-xs-pair` | `AppTypography.pebbleXs` to `pebbleXl` (600, 12, 14, 15, 20 Instrument Sans and 28 Bricolage; `pebbleXsPair` is 10 px, for two initials on the smallest pebble; line height equal to size, except 12 for the 15 px one so it clears the badges of a 44 px pebble): initials of `AppPebble` |
+| `font.pebble-xs` to `pebble-xl`, `pebble-xs-pair` | `AppTypography.pebbleXs` to `pebbleXl` (Figtree 700, 12, 14, 15, 20 and 28, since Unbounded is too wide for two initials; `pebbleXsPair` is 10 px, for two initials on the smallest pebble; line height equal to size, except 12 for the 15 px one so it clears the badges of a 44 px pebble): initials of `AppPebble` |
 | `size.pebble-badge`, `pebble-badge-glyph`, `pebble-badge-offset` | `AppSizes.pebbleBadge*`: away and admin badges (20 box, 11 glyph), drawn from s44 up, and how far they hang outside |
 | `size.border-dashed` | `AppSizes.borderDashed` (1.5): dashed outline of an invited pebble |
 | `size.dot`, `dot-unread` | `AppSizes.dot` (8), `dotUnread` (10): `AppStatusDot` |
 | `size.badge-count`, `badge-count-padding`, `badge-label-radius` | `AppSizes.badgeCount` (18, smallest side), `badgeCountPadding` (5), `badgeLabelRadius` (8): `AppBadge` |
-| `font.badge-count`, `badge-label` | `AppTypography.badgeCount` (11, 600, 18 line), `badgeLabel` (12, 600, 16 line): text of `AppBadge` |
+| `font.badge-count`, `badge-label` | `AppTypography.badgeCount` (12, 600, 18 line), `badgeLabel` (12, 600, 16 line): text of `AppBadge` |
 | `font.nav-label` | `AppTypography.navLabel` (600, 12/16): label under a navigation icon |
-| `font.ring-label` | `AppTypography.ringLabel` (600, 15, line height equal to size): label in the middle of `AppProgressRing` |
+| `font.ring-label` | `AppTypography.ringLabel` (700, 15, line height equal to size): label in the middle of `AppProgressRing` |
 | `size.ring`, `ring-stroke` | `AppSizes.ring` (56, grows with a large label), `ringStroke` (4): `AppProgressRing` |
 | `progress.ring-sweep`, `ring-breathe` | `AppProgress.ringSweep` (0.3 of the circle, the arc of an in-use ring), `ringBreatheOpacity` (0.4, lowest opacity while it breathes) |
 | `progress.freshness-*` | `AppProgress.freshnessFresh`, `Recent`, `Fading`, `Stale` (1, 0.85, 0.6, 0.25): how much of the freshness bar is filled. `maxAgeDays` (0, 2, 6) is the oldest age in calendar days of each tier |
@@ -314,7 +316,7 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `size.border-room` | `AppSizes.borderRoom` (1.5): border of a `RoomTile`, solid or dashed |
 | `size.ribbon` | `AppSizes.ribbon` (28, grows with its text): least height of an `EventRibbon` |
 | `size.activity-tile` | `AppSizes.activityTile` (40): glyph tile of `ActivityRow` |
-| `size.presence-control` | `AppSizes.presenceControl` (64, grows with its text): least height of `PresenceSwitch` and `KnockButton` |
+| `size.presence-control` | `AppSizes.presenceControl` (68, grows with its text): least height of `PresenceSwitch` and `KnockButton` |
 | `size.knock-width`, `knock-ring` | `AppSizes.knockWidth` (96, grows with its text), `knockRing` (24): least width of `KnockButton` and the ring it shows while it waits |
 | `size.dialog-max-width` | `AppSizes.dialogMaxWidth` (560): widest an `AppConfirmDialog` grows on a tablet or in landscape |
 | `size.border-emphasis`, `focus-ring` | `AppSizes.borderEmphasis` (2, selected, focus and error borders), `focusRing` (4, iris-soft ring around a focused field) |

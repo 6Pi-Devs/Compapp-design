@@ -323,7 +323,7 @@ class _AwayTray extends StatelessWidget {
                     Flexible(
                       child: Text(
                         heading,
-                        style: AppTypography.label.copyWith(
+                        style: AppTypography.labelSm.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
