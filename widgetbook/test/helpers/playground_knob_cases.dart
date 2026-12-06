@@ -224,6 +224,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<AppTextField>(t).readOnly, isTrue),
     ),
     KnobCase(
+      'titleLabel',
+      'true',
+      (t) => expect(_widget<AppTextField>(t).titleLabel, isTrue),
+    ),
+    KnobCase(
       'textInputAction',
       'done',
       (t) => expect(
@@ -776,6 +781,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
     ),
   ],
   'KnockButton': [
+    KnobCase(
+      'floating',
+      'false',
+      (t) => expect(_widget<KnockButton>(t).floating, isFalse),
+    ),
     KnobCase(
       'label',
       'Zed',

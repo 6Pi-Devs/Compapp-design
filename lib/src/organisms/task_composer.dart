@@ -1,6 +1,8 @@
 import 'package:compapp_design/src/atoms/app_button.dart';
 import 'package:compapp_design/src/atoms/app_chip.dart';
+import 'package:compapp_design/src/atoms/app_glass.dart';
 import 'package:compapp_design/src/atoms/app_text_field.dart';
+import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:compapp_design/src/models/task_composer_view.dart';
 import 'package:compapp_design/src/models/task_submission.dart';
 import 'package:compapp_design/src/models/task_suggestion.dart';
@@ -15,6 +17,13 @@ import 'package:flutter/semantics.dart';
 /// The form that logs what someone did: a field for the name of the task, the
 /// known tasks that match it, chips to tie it to a room or a thing, and the
 /// button that logs it.
+///
+/// It is a Glass form ([AppGlass], `radius.tile`, 32) with the label of the
+/// field as its title (the question, "What did you do?", in the Title style),
+/// the known tasks as iris-soft suggestion pills under the field, the chips,
+/// and the primary "Log it" pill at the end. It counts as one of the three
+/// glass surfaces of the screen (put it under the screen's `AppGlassGroup`)
+/// and with reduce transparency or high contrast it is Clay.
 ///
 /// It composes [AppTextField], [AppChip] and [AppButton] and takes plain data
 /// ([TaskComposerView]) and four callbacks: [onQuery] with the text as it is
@@ -165,7 +174,6 @@ class _TaskComposerState extends State<TaskComposer> {
               .contains(view.linked!.id),
       'The linked target is one of the rooms or items',
     );
-    final scheme = Theme.of(context).colorScheme;
     final suggestions = _distinct(view.suggestions);
     final hasTargets = view.rooms.isNotEmpty || view.items.isNotEmpty;
 
@@ -174,12 +182,7 @@ class _TaskComposerState extends State<TaskComposer> {
       container: true,
       explicitChildNodes: true,
       role: SemanticsRole.form,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLowest,
-          border: Border.all(color: scheme.outlineVariant),
-          borderRadius: BorderRadius.circular(AppRadius.tile),
-        ),
+      child: AppGlass(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
@@ -192,6 +195,7 @@ class _TaskComposerState extends State<TaskComposer> {
               AppTextField(
                 key: const Key('tasks.composer.field'),
                 label: view.label,
+                titleLabel: true,
                 controller: _controller,
                 hint: view.hint,
                 helperText: view.helperText,
@@ -215,14 +219,18 @@ class _TaskComposerState extends State<TaskComposer> {
                   view: view,
                   onLink: widget.onLink,
                 ),
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _controller,
-                builder: (context, value, _) => AppButton(
-                  key: const Key('tasks.composer.submit'),
-                  label: view.submitLabel,
-                  onPressed: _canSubmit(value.text) ? _submit : null,
-                  loading: view.submitting,
-                  loadingSemanticLabel: view.loadingLabel,
+              // The primary pill at the end of the form, its own width.
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _controller,
+                  builder: (context, value, _) => AppButton(
+                    key: const Key('tasks.composer.submit'),
+                    label: view.submitLabel,
+                    onPressed: _canSubmit(value.text) ? _submit : null,
+                    loading: view.submitting,
+                    loadingSemanticLabel: view.loadingLabel,
+                  ),
                 ),
               ),
             ],
@@ -253,7 +261,8 @@ class _TaskComposerState extends State<TaskComposer> {
 String _normalize(String name) =>
     name.trim().split(RegExp(r'\s+')).join(' ').toLowerCase();
 
-/// The list of known tasks that match what is typed, one button per task.
+/// The list of known tasks that match what is typed, one pill per task,
+/// wrapping onto more lines.
 class _Suggestions extends StatelessWidget {
   const new({
     required this.label,
@@ -269,43 +278,29 @@ class _Suggestions extends StatelessWidget {
   final ValueChanged<String> onPick;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      key: const Key('tasks.composer.suggestions'),
-      container: true,
-      explicitChildNodes: true,
-      role: SemanticsRole.list,
-      label: label,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(AppRadius.row),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < suggestions.length; i++) ...[
-              if (i > 0)
-                SizedBox(
-                  height: AppSizes.hairline,
-                  child: ColoredBox(color: scheme.outlineVariant),
-                ),
-              _Suggestion(
-                key: ValueKey(suggestions[i].id),
-                suggestion: suggestions[i],
-                onTap: enabled ? () => onPick(suggestions[i].id) : null,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+    key: const Key('tasks.composer.suggestions'),
+    container: true,
+    explicitChildNodes: true,
+    role: SemanticsRole.list,
+    label: label,
+    child: Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: [
+        for (final suggestion in suggestions)
+          _Suggestion(
+            key: ValueKey(suggestion.id),
+            suggestion: suggestion,
+            onTap: enabled ? () => onPick(suggestion.id) : null,
+          ),
+      ],
+    ),
+  );
 }
 
-/// One suggestion: its title and subtitle as one button.
+/// One suggestion: an iris-soft pill, at least 44 tall, with its title and,
+/// under it, its subtitle, as one button.
 class _Suggestion extends StatelessWidget {
   const new({required this.suggestion, required this.onTap, super.key});
 
@@ -317,35 +312,36 @@ class _Suggestion extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final subtitle = suggestion.subtitle;
     final enabled = onTap != null;
+    final ink = enabled ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
     return Semantics(
       container: true,
       explicitChildNodes: true,
       role: SemanticsRole.listItem,
-      child: TextButton(
-        key: Key('tasks.composer.suggestion.${suggestion.id}'),
-        onPressed: onTap,
-        style: ButtonStyle(
-          minimumSize: const WidgetStatePropertyAll(
-            Size.fromHeight(AppSizes.controlLg),
-          ),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm + AppSpacing.xs,
-              vertical: AppSpacing.sm,
+      child: PressFeedback(
+        enabled: enabled,
+        child: TextButton(
+          key: Key('tasks.composer.suggestion.${suggestion.id}'),
+          onPressed: onTap,
+          style: ButtonStyle(
+            minimumSize: const WidgetStatePropertyAll(
+              Size(AppSizes.minDrawn, AppSizes.minDrawn),
+            ),
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm + AppSpacing.xs,
+                vertical: AppSpacing.sm,
+              ),
+            ),
+            backgroundColor: WidgetStatePropertyAll(
+              enabled ? scheme.primaryContainer : scheme.surfaceContainerHigh,
+            ),
+            foregroundColor: WidgetStatePropertyAll(ink),
+            shape: const WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
+              ),
             ),
           ),
-          alignment: AlignmentDirectional.centerStart,
-          foregroundColor: WidgetStatePropertyAll(
-            enabled ? scheme.onSurface : scheme.onSurfaceVariant,
-          ),
-          shape: const WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(AppRadius.row)),
-            ),
-          ),
-        ),
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -353,9 +349,7 @@ class _Suggestion extends StatelessWidget {
               Text(
                 suggestion.title,
                 textAlign: TextAlign.start,
-                style: AppTypography.label.copyWith(
-                  color: enabled ? scheme.onSurface : scheme.onSurfaceVariant,
-                ),
+                style: AppTypography.label.copyWith(color: ink),
               ),
               if (subtitle != null && subtitle.isNotEmpty)
                 Text(
