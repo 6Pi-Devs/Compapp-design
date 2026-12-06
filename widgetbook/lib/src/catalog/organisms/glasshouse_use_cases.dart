@@ -9,6 +9,9 @@ import 'package:widgetbook/widgetbook.dart';
 /// the thirty rooms the API allows.
 const _maxPerKind = 6;
 
+/// The most rooms the playground has: every kind at its most.
+const int _maxRooms = _maxPerKind * 5;
+
 /// The most people and running items the playground puts in the house.
 const _maxPeople = 8;
 const _maxRunning = 4;
@@ -65,6 +68,11 @@ _Running _run(int thing, int by, {double? progress, bool overdue = false}) =>
 /// - twelve rooms: a full house;
 /// - every kind: a running item, an overdue one and one with no usual
 ///   duration, in a room people are in.
+///
+/// Each is also shown lived in with one room selected (the bathroom with
+/// Marta in it on the reference home, as on the artboard). The stories keep
+/// their selection in a [SeededState], so a tap on the house selects for
+/// real in the catalog.
 WidgetbookComponent buildGlasshouse() {
   return WidgetbookComponent(
     name: 'Glasshouse',
@@ -72,6 +80,7 @@ WidgetbookComponent buildGlasshouse() {
       _playground(),
       ..._home(
         'one-room',
+        selected: 0,
         [_bedroom],
         {
           0: (people: [0], running: []),
@@ -79,6 +88,7 @@ WidgetbookComponent buildGlasshouse() {
       ),
       ..._home(
         'four-rooms',
+        selected: 3,
         [_bedroom, _bedroom, _kitchen, _livingRoom],
         {
           2: (people: [], running: [_run(1, 1, progress: 0.4)]),
@@ -87,6 +97,7 @@ WidgetbookComponent buildGlasshouse() {
       ),
       ..._home(
         'reference',
+        selected: 3,
         [_bedroom, _bedroom, _bedroom, _bathroom, _kitchen, _livingRoom],
         {
           0: (people: [0], running: []),
@@ -100,6 +111,7 @@ WidgetbookComponent buildGlasshouse() {
       ),
       ..._home(
         'eight-rooms',
+        selected: 4,
         [
           _bedroom,
           _bedroom,
@@ -121,6 +133,7 @@ WidgetbookComponent buildGlasshouse() {
       ),
       ..._home(
         'twelve-rooms',
+        selected: 6,
         [
           ...List.filled(6, _bedroom),
           _kitchen,
@@ -141,6 +154,7 @@ WidgetbookComponent buildGlasshouse() {
       ),
       ..._home(
         'every-kind',
+        selected: 2,
         [_bedroom, _bathroom, _kitchen, _livingRoom, _other],
         {
           0: (people: [0], running: []),
@@ -155,14 +169,16 @@ WidgetbookComponent buildGlasshouse() {
   );
 }
 
-/// The two fixed use cases of a home of [kinds]: nobody home, and lived in
-/// as [life] says, room by index. Both are frozen: nothing floats or
-/// breathes, so the goldens hold still.
+/// The three fixed use cases of a home of [kinds]: nobody home, lived in as
+/// [life] says, room by index, and lived in with the room [selected]
+/// selected. They are frozen: nothing floats or breathes, so the goldens
+/// hold still.
 List<WidgetbookUseCase> _home(
   String variant,
   List<GlasshouseRoomKind> kinds,
-  Map<int, _Life> life,
-) {
+  Map<int, _Life> life, {
+  required int selected,
+}) {
   return [
     WidgetbookUseCase(
       name: '$variant-nobody-home',
@@ -172,33 +188,49 @@ List<WidgetbookUseCase> _home(
       name: '$variant-lived-in',
       builder: (context) => FrozenMotion(child: _house(context, kinds, life)),
     ),
+    WidgetbookUseCase(
+      name: '$variant-selected',
+      builder: (context) =>
+          FrozenMotion(child: _house(context, kinds, life, selected: selected)),
+    ),
   ];
 }
 
-/// The house in a column of [barStoryWidth], which it fills.
+/// The house in a column of [barStoryWidth], which it fills, with the room
+/// [selected] (by index) selected at first, or none. A tap selects for real
+/// while [selectable].
 Widget _house(
   BuildContext context,
   List<GlasshouseRoomKind> kinds,
-  Map<int, _Life> life,
-) {
+  Map<int, _Life> life, {
+  int? selected,
+  bool selectable = true,
+}) {
   final counts = <GlasshouseRoomKind, int>{};
+  final rooms = [
+    for (final (index, kind) in kinds.indexed)
+      _room(
+        context,
+        _roomId(index),
+        kind,
+        counts[kind] = (counts[kind] ?? 0) + 1,
+        life[index],
+      ),
+  ];
   return barFrame(
-    child: Glasshouse(
-      view: GlasshouseView(
-        rooms: [
-          for (final (index, kind) in kinds.indexed)
-            _room(
-              context,
-              'room-$index',
-              kind,
-              counts[kind] = (counts[kind] ?? 0) + 1,
-              life[index],
-            ),
-        ],
+    child: SeededState<String?>(
+      initial: selected == null || selected >= kinds.length
+          ? null
+          : _roomId(selected),
+      builder: (context, selectedRoomId, onSelect) => Glasshouse(
+        view: GlasshouseView(rooms: rooms, selectedRoomId: selectedRoomId),
+        onSelect: selectable ? onSelect : null,
       ),
     ),
   );
 }
+
+String _roomId(int index) => 'room-$index';
 
 /// The [number]th room of [kind], named as the app would, with [life] in it.
 GlasshouseRoom _room(
@@ -360,6 +392,17 @@ WidgetbookUseCase _playground() {
         label: 'overdue',
         description: 'The first running item is overdue',
       );
+      final selected = count(
+        'selected',
+        'The room selected at first, by creation order from 1; 0 is none',
+        0,
+        _maxRooms,
+      );
+      final selectable = context.knobs.boolean(
+        label: 'selectable',
+        description: 'A tap on the house selects a room (onSelect is set)',
+        initialValue: true,
+      );
       return _house(
         context,
         kinds,
@@ -370,6 +413,8 @@ WidgetbookUseCase _playground() {
           running: running,
           overdue: overdue,
         ),
+        selected: selected == 0 ? null : selected - 1,
+        selectable: selectable,
       );
     },
   );

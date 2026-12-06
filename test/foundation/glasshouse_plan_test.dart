@@ -1,8 +1,9 @@
 import 'dart:math' as math;
-import 'dart:ui' show Rect;
+import 'dart:ui' show Offset, Rect;
 
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/glasshouse_plan.dart';
+import 'package:compapp_design/src/foundation/isometric_projection.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const GlasshouseRoomKind _bedroom = GlasshouseRoomKind.bedroom;
@@ -246,6 +247,56 @@ void main() {
         expect(plan.crowded, kinds.length > GlasshousePlan.maxDrawnRooms);
         expect(plan.rooms, hasLength(kinds.length));
       }
+    });
+  });
+
+  group('GlasshousePlan.roomAt', () {
+    const projection = IsometricProjection(origin: Offset(120, 40), scale: 2);
+    const reach = 13.0;
+
+    test('finds every room at the centre of its floor, over every home', () {
+      for (final kinds in _homes.where((kinds) => kinds.length <= 12)) {
+        final plan = GlasshousePlan.pack(_home(kinds));
+        for (final placement in plan.rooms) {
+          final point = projection.project(placement.floor.center);
+          expect(
+            plan.roomAt(point, projection, reach: reach),
+            placement.roomId,
+            reason: '$kinds',
+          );
+        }
+      }
+    });
+
+    test('finds no room in the hall or off the house', () {
+      final plan = GlasshousePlan.pack(_home([_bedroom, _kitchen]));
+      final hall = projection.project(plan.hall!.center);
+      expect(plan.roomAt(hall, projection, reach: reach), isNull);
+      expect(
+        plan.roomAt(
+          projection.project(plan.bounds.topLeft - const Offset(40, 40)),
+          projection,
+          reach: reach,
+        ),
+        isNull,
+      );
+    });
+
+    test('the room in front wins where two are drawn on one spot', () {
+      // Two bedroom rows: the second row is behind the first.
+      final plan = GlasshousePlan.pack(_home(List.filled(5, _bedroom)));
+      final front = plan.placementOf('r0')!.floor;
+      final back = plan.placementOf('r4')!.floor;
+      expect(back.bottom, lessThan(front.top));
+      // A point of the front row's back edge, drawn halfway up its
+      // partitions, lands on the screen over the back row's floor.
+      final edge = Offset(front.left + 10, front.top + 1);
+      final point = projection.project(edge, height: reach / 2);
+      final behind = projection.unproject(point);
+      expect(back.contains(behind), isTrue);
+      expect(plan.roomAt(point, projection, reach: reach), 'r0');
+      // With no reach only the floor counts, and the back room is there.
+      expect(plan.roomAt(point, projection, reach: 0), 'r4');
     });
   });
 }
