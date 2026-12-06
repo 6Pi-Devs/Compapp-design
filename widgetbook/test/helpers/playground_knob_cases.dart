@@ -490,6 +490,36 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'Zed',
       (t) => expect(_widget<ItemBeacon>(t).semanticLabel, 'Zed'),
     ),
+    KnobCase(
+      'caption',
+      'Zed',
+      (t) => expect(_widget<ItemBeacon>(t).caption, 'Zed'),
+    ),
+    KnobCase(
+      'numeral',
+      'Zed',
+      (t) => expect(_widget<ItemBeacon>(t).numeral, 'Zed'),
+    ),
+    KnobCase(
+      'liquid',
+      'false',
+      (t) => expect(_widget<ItemBeacon>(t).level, isNull),
+    ),
+    KnobCase(
+      'level',
+      '0.25',
+      (t) => expect(_widget<ItemBeacon>(t).level, 0.25),
+    ),
+    KnobCase(
+      'holder',
+      'false',
+      (t) => expect(_widget<ItemBeacon>(t).holder, isNull),
+    ),
+    KnobCase(
+      'actionLabel',
+      'Zed',
+      (t) => expect(_widget<ItemBeacon>(t).actionLabel, 'Zed'),
+    ),
   ],
   'RoomTile': [
     KnobCase(

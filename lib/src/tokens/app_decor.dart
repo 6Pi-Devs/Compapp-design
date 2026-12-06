@@ -8,6 +8,10 @@ abstract final class AppDecor {
   /// liquid's colour (`decor.liquid-back`).
   static const double liquidBack = 0.45;
 
+  /// Liquid of someone else's item on Clay, as a share of the holder's light
+  /// (iris without a holder) over clay (`decor.liquid-tint`).
+  static const double liquidTint = 0.24;
+
   /// Fill of a face of the house loader, as a share of clay
   /// (`decor.wire-face`).
   static const double wireFace = 0.28;
@@ -93,6 +97,7 @@ abstract final class AppDecor {
   static const Map<String, double> values = {
     'room-edge': roomEdge,
     'liquid-back': liquidBack,
+    'liquid-tint': liquidTint,
     'wire-face': wireFace,
     'wire-floor': wireFloor,
     'scan-band': scanBand,

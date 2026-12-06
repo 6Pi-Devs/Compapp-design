@@ -151,12 +151,16 @@ abstract final class AppSizes {
   /// (`size.beacon`).
   static const double beacon = 34;
 
-  /// Side of the glyph tile or the breathing ring of a large item beacon, the
-  /// size of a dashboard grid (`size.beacon-lg`).
-  static const double beaconLg = 56;
+  /// Side of the glyph tile or the busy ring of the liquid timer tile, the
+  /// large item beacon (`size.beacon-lg`).
+  static const double beaconLg = 40;
 
-  /// Glyph inside the tile of a large item beacon (`size.beacon-lg-glyph`).
-  static const double beaconLgGlyph = 28;
+  /// Glyph inside the tile of the liquid timer tile (`size.beacon-lg-glyph`).
+  static const double beaconLgGlyph = 22;
+
+  /// Least height of the liquid timer tile, so the tiles of a grid row line
+  /// up; it grows with its text (`size.item-tile`).
+  static const double itemTile = 204;
 
   /// How far the surface of a liquid fill rises and falls around its level
   /// (`size.liquid-wave-amplitude`).
@@ -277,6 +281,7 @@ abstract final class AppSizes {
     'size.beacon': beacon,
     'size.beacon-lg': beaconLg,
     'size.beacon-lg-glyph': beaconLgGlyph,
+    'size.item-tile': itemTile,
     'size.liquid-wave-amplitude': liquidWaveAmplitude,
     'size.liquid-wave-length': liquidWaveLength,
     'size.border-room': borderRoom,

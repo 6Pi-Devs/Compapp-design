@@ -33,6 +33,8 @@ void main() {
       'white on iris': (p.onIris, [p.iris]),
       'on-iris-muted on iris': (c.onIrisMuted, [p.iris]),
       'white on iris-deep (liquid)': (p.onIris, [c.irisDeep]),
+      'on-iris-muted on iris-deep (liquid)': (c.onIrisMuted, [c.irisDeep]),
+      'ink on the liquid tint of a light': (p.ink, _tints(p, c)),
       'iris-deep on iris-soft': (c.irisDeep, [p.irisSoft]),
       'ember-ink on ember-soft': (c.emberInk, [c.emberSoft]),
       'ember-ink on the bubble edge': (c.emberInk, [_bubbleEdge]),
@@ -80,6 +82,14 @@ void main() {
       'on-night on night-raise (clay)': (p.ink, [p.clay]),
       'on-night-muted on night-raise (clay)': (p.inkMuted, [p.clay]),
       'on-night-muted on clay-sunken': (p.inkMuted, [p.claySunken]),
+      'ink on iris-deep (night liquid)': (p.onIris, [c.irisDeep]),
+      'on-iris-muted on iris-bright and iris-deep': (
+        c.onIrisMuted,
+        [p.iris, c.irisDeep],
+      ),
+      'on-night on the liquid tint of a light': (p.ink, _tints(p, c)),
+      'ember-ink on ember-soft (night)': (c.emberInk, [c.emberSoft]),
+      'mint-ink on mint-soft (night)': (c.mintInk, [c.mintSoft]),
     };
 
     for (final MapEntry(key: name, value: (text, backdrops)) in pairs.entries) {
@@ -156,3 +166,10 @@ double _contrast(Color a, Color b) {
   final lb = b.computeLuminance();
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
+
+/// The liquid of someone else's item: each member light, and iris for an item
+/// with no holder, at `decor.liquid-tint` over clay.
+List<Color> _tints(AppPalette p, AppColors c) => [
+  for (final light in [...c.lights, p.iris])
+    Color.lerp(p.clay, light, AppDecor.liquidTint)!,
+];
