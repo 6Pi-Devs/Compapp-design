@@ -1,6 +1,7 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
+import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
 import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
@@ -67,10 +68,20 @@ _Running _run(int thing, int by, {double? progress, bool overdue = false}) =>
 ///   first light) and an overdue item;
 /// - twelve rooms: a full house;
 /// - every kind: a running item, an overdue one and one with no usual
-///   duration, in a room people are in.
+///   duration, in a room people are in;
+/// - crowded: thirteen rooms, one more than the house draws, so the house
+///   collapses to the chips under the orbs of everyone in;
+/// - collapsed: the reference home in the collapsed layout the app asks
+///   for (its fallback with the Glasshouse flag off).
+///
+/// The stories stand on the phone of the artboard (390 by 844), so only the
+/// text scale, the rooms or the collapsed variant collapse the house: at
+/// text scale 2.0 every golden shows the collapsed layout.
 ///
 /// Each is also shown lived in with one room selected (the bathroom with
-/// Marta in it on the reference home, as on the artboard). The stories keep
+/// Marta in it on the reference home, as on the artboard), with its outline
+/// and its callout: a free room says "Free" and has the action "Use", an
+/// occupied one says who is in and shows their orb. The stories keep
 /// their selection in a [SeededState], so a tap on the house selects for
 /// real in the catalog.
 WidgetbookComponent buildGlasshouse() {
@@ -95,20 +106,7 @@ WidgetbookComponent buildGlasshouse() {
           3: (people: [0, 1, 2], running: []),
         },
       ),
-      ..._home(
-        'reference',
-        selected: 3,
-        [_bedroom, _bedroom, _bedroom, _bathroom, _kitchen, _livingRoom],
-        {
-          0: (people: [0], running: []),
-          1: (people: [1], running: []),
-          3: (people: [2], running: []),
-          4: (
-            people: [],
-            running: [_run(0, 1, progress: 0.6), _run(1, 0, progress: 0.35)],
-          ),
-        },
-      ),
+      ..._home('reference', selected: 3, _reference, _referenceLife),
       ..._home(
         'eight-rooms',
         selected: 4,
@@ -165,9 +163,60 @@ WidgetbookComponent buildGlasshouse() {
           4: (people: [], running: [_run(2, 1)]),
         },
       ),
+      ..._home(
+        'crowded',
+        selected: 12,
+        [
+          ...List.filled(6, _bedroom),
+          _kitchen,
+          _livingRoom,
+          _bathroom,
+          _bathroom,
+          _other,
+          _other,
+          _other,
+        ],
+        {
+          0: (people: [0], running: []),
+          2: (people: [1], running: []),
+          6: (people: [3], running: [_run(1, 3, progress: 0.8)]),
+          7: (people: [4, 5], running: []),
+          12: (people: [2], running: []),
+        },
+      ),
+      ..._home(
+        'collapsed',
+        selected: 3,
+        collapsed: true,
+        _reference,
+        _referenceLife,
+      ),
     ],
   );
 }
+
+/// The home of the Dashboard artboard: three bedrooms, a bathroom, a kitchen
+/// and a living room.
+const List<GlasshouseRoomKind> _reference = [
+  _bedroom,
+  _bedroom,
+  _bedroom,
+  _bathroom,
+  _kitchen,
+  _livingRoom,
+];
+
+/// The life of the artboard: Ana and Carlos in their bedrooms, Marta in the
+/// bathroom, the washer and the oven running in the kitchen.
+final Map<int, _Life> _referenceLife = {
+  0: (people: [0], running: []),
+  1: (people: [1], running: []),
+  3: (people: [2], running: []),
+  4: (
+    people: [],
+    running: [_run(0, 1, progress: 0.6), _run(1, 0, progress: 0.35)],
+  ),
+};
 
 /// The three fixed use cases of a home of [kinds]: nobody home, lived in as
 /// [life] says, room by index, and lived in with the room [selected]
@@ -178,33 +227,64 @@ List<WidgetbookUseCase> _home(
   List<GlasshouseRoomKind> kinds,
   Map<int, _Life> life, {
   required int selected,
+  bool collapsed = false,
 }) {
+  // The phone goes outside FrozenMotion, which copies the MediaQuery it
+  // finds: inside, the phone's copy would turn motion back on.
+  Widget story(BuildContext context, Map<int, _Life> life, int? selected) =>
+      _onPhone(
+        context,
+        FrozenMotion(
+          child: _house(
+            context,
+            kinds,
+            life,
+            selected: selected,
+            collapsed: collapsed,
+          ),
+        ),
+      );
   return [
     WidgetbookUseCase(
       name: '$variant-nobody-home',
-      builder: (context) => FrozenMotion(child: _house(context, kinds, {})),
+      builder: (context) => story(context, {}, null),
     ),
     WidgetbookUseCase(
       name: '$variant-lived-in',
-      builder: (context) => FrozenMotion(child: _house(context, kinds, life)),
+      builder: (context) => story(context, life, null),
     ),
     WidgetbookUseCase(
       name: '$variant-selected',
-      builder: (context) =>
-          FrozenMotion(child: _house(context, kinds, life, selected: selected)),
+      builder: (context) => story(context, life, selected),
     ),
   ];
 }
 
-/// The house in a column of [barStoryWidth], which it fills, with the room
-/// [selected] (by index) selected at first, or none. A tap selects for real
-/// while [selectable].
+/// The phone of the Dashboard artboard.
+const Size _phone = Size(390, 844);
+
+/// [child] on the phone of the artboard, whatever the size of the surface
+/// it is drawn on: the house collapses on a short screen, and a golden or a
+/// test surface is only as tall as the story.
+Widget _onPhone(BuildContext context, Widget child) => MediaQuery(
+  data: MediaQuery.of(context).copyWith(size: _phone),
+  child: child,
+);
+
+/// The house and its chips in a column of [barStoryWidth], which they fill,
+/// with the room [selected] (by index) selected at first, or none. A tap
+/// selects for real while [selectable]. [collapsed] asks for the collapsed
+/// layout, [freeLabel] is the free word of the chips, and the action of the
+/// callout ("Use", on a free room) is enabled while [actionEnabled].
 Widget _house(
   BuildContext context,
   List<GlasshouseRoomKind> kinds,
   Map<int, _Life> life, {
   int? selected,
   bool selectable = true,
+  bool collapsed = false,
+  String? freeLabel,
+  bool actionEnabled = true,
 }) {
   final counts = <GlasshouseRoomKind, int>{};
   final rooms = [
@@ -224,13 +304,18 @@ Widget _house(
           : _roomId(selected),
       builder: (context, selectedRoomId, onSelect) => Glasshouse(
         view: GlasshouseView(rooms: rooms, selectedRoomId: selectedRoomId),
+        freeLabel: freeLabel ?? _free(context),
         onSelect: selectable ? onSelect : null,
+        onAction: actionEnabled ? (_) {} : null,
+        collapsed: collapsed,
       ),
     ),
   );
 }
 
 String _roomId(int index) => 'room-$index';
+
+String _free(BuildContext context) => context.sample(en: 'free', es: 'libre');
 
 /// The [number]th room of [kind], named as the app would, with [life] in it.
 GlasshouseRoom _room(
@@ -271,12 +356,23 @@ GlasshouseRoom _room(
       _beacon(context, running),
   ];
   final here = occupants.map((member) => member.name).join(', ');
+  final state = occupants.isEmpty
+      ? context.sample(en: 'free', es: 'libre')
+      : context.sample(en: '$here here', es: '$here aquí');
   return GlasshouseRoom(
     room: RoomView(id: id, name: name),
     kind: kind,
-    semanticLabel: occupants.isEmpty
-        ? name
-        : context.sample(en: '$name, $here here', es: '$name, $here aquí'),
+    status: occupants.isEmpty
+        ? context.sample(en: 'Free', es: 'Libre')
+        : context.sample(en: '$here · 12 min', es: '$here · 12 min'),
+    actionLabel: occupants.isEmpty
+        ? context.sample(en: 'Use', es: 'Usar')
+        : null,
+    semanticLabel: [
+      name,
+      state,
+      for (final beacon in beacons) beacon.semanticLabel,
+    ].join(', '),
     glow: occupants.isNotEmpty,
     occupants: occupants,
     beacons: beacons,
@@ -403,18 +499,38 @@ WidgetbookUseCase _playground() {
         description: 'A tap on the house selects a room (onSelect is set)',
         initialValue: true,
       );
-      return _house(
-        context,
-        kinds,
-        _lifeOf(
-          kinds.length,
-          people: people,
-          together: together,
-          running: running,
-          overdue: overdue,
+      final freeLabel = context.textKnob(
+        'freeLabel',
+        _free(context),
+        description: 'The word a chip shows when nobody is in the room',
+      );
+      final collapsed = context.knobs.boolean(
+        label: 'collapsed',
+        description: 'Show the collapsed layout: the chips under the orbs',
+      );
+      final actionEnabled = context.knobs.boolean(
+        label: 'actionEnabled',
+        description: 'The action of the callout works (onAction is set)',
+        initialValue: true,
+      );
+      // The house and its chips can be taller than the preview.
+      return SingleChildScrollView(
+        child: _house(
+          context,
+          kinds,
+          _lifeOf(
+            kinds.length,
+            people: people,
+            together: together,
+            running: running,
+            overdue: overdue,
+          ),
+          selected: selected == 0 ? null : selected - 1,
+          selectable: selectable,
+          collapsed: collapsed,
+          freeLabel: freeLabel,
+          actionEnabled: actionEnabled,
         ),
-        selected: selected == 0 ? null : selected - 1,
-        selectable: selectable,
       );
     },
   );

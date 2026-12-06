@@ -248,6 +248,11 @@ abstract final class AppSizes {
   /// the artboard (`size.house-edge`). It scales with the house.
   static const double houseEdge = 0.7;
 
+  /// Least width of the Glass callout of a selected room of the Glasshouse
+  /// (`size.callout-width`). It grows with its content up to the width of the
+  /// house.
+  static const double calloutWidth = 188;
+
   /// Iris outline of the floor of the selected room of the Glasshouse, at the
   /// scale of the artboard (`size.house-outline`). It scales with the house.
   static const double houseOutline = 2.4;
@@ -325,6 +330,7 @@ abstract final class AppSizes {
     'size.house-loader-width': houseLoaderWidth,
     'size.house-shadow-blur': houseShadowBlur,
     'size.house-edge': houseEdge,
+    'size.callout-width': calloutWidth,
     'size.house-outline': houseOutline,
   };
 }
