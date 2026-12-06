@@ -229,11 +229,13 @@ List<WidgetbookUseCase> _home(
   required int selected,
   bool collapsed = false,
 }) {
+  // The phone goes outside FrozenMotion, which copies the MediaQuery it
+  // finds: inside, the phone's copy would turn motion back on.
   Widget story(BuildContext context, Map<int, _Life> life, int? selected) =>
-      FrozenMotion(
-        child: _onPhone(
-          context,
-          _house(
+      _onPhone(
+        context,
+        FrozenMotion(
+          child: _house(
             context,
             kinds,
             life,
