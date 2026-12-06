@@ -106,6 +106,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a rebuild that replaces its three surfaces does not count '
+      'the old and the new ones together', (tester) async {
+    Widget group({required bool wrapped}) => AppGlassGroup(
+      child: Column(
+        children: [
+          for (var i = 0; i < 3; i++)
+            if (wrapped)
+              Padding(padding: EdgeInsets.zero, child: _glass(i))
+            else
+              _glass(i),
+        ],
+      ),
+    );
+    await _pump(tester, [group(wrapped: false)]);
+    await _pump(tester, [group(wrapped: true)]);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(BackdropFilter), findsNWidgets(3));
+  });
+
   testWidgets('three surfaces in each of two groups are fine', (tester) async {
     await _pump(tester, [
       for (var group = 0; group < 2; group++)
