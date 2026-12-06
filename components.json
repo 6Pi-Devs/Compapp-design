@@ -1055,14 +1055,20 @@
         { "name": "visible", "type": "bool", "required": false, "default": "true; changing it plays the enter or the exit over motion.snackbar, at once under disableAnimations" }
       ],
       "variants": ["info", "error"],
-      "states": ["default", "with-action"],
-      "semantics": "A live region named by message (never empty), announced once when it appears; the glyph and the text are excluded. The action is a focusable button named by actionLabel after the message (44 drawn, 48 hit area, light focus ring, an overlay of the soft primary, a dimmer disabled state); an action wider than a quarter of the bar moves under the message, end-aligned, as Material does, so the message keeps its words whole at 2.0. The tone is a glyph (check or circled exclamation mark), never color alone and never a danger color. No timer: the app decides when to show and dismiss it by flipping visible. After the exit the bar takes no space and leaves the semantics and the focus order, and while it leaves the action cannot take focus",
+      "states": ["default", "with-action", "reduce-transparency"],
+      "semantics": "A live region named by message (never empty), announced once when it appears; the glyph and the text are excluded. The action is a focusable button named by actionLabel after the message (44 drawn, 48 hit area, iris-deep, the ink focus ring, an iris overlay, the muted ink when disabled); an action wider than a quarter of the bar moves under the message, end-aligned, as Material does, so the message keeps its words whole at 2.0. The tone is a glyph (check or circled exclamation mark), never color alone and never a danger color. No timer: the app decides when to show and dismiss it by flipping visible. After the exit the bar takes no space and leaves the semantics and the focus order, and while it leaves the action cannot take focus",
+      "notes": [
+        "Glasshouse (Compapp-design#61, the Tasks artboard): a floating Glass pill (GlassSurface) at least size.control-md (44) tall, the message in ink and font.label, the check in mint-ink for a confirmation and the alert in ink for a failure, the action in iris-deep. It counts towards the three glass surfaces of a screen while it shows. Reduce transparency or high contrast: Clay. The corner is half of control-md (22): a pill on one line and the same corner when the message wraps, so the pill never cuts into it. With an action beside the message the bar is 48 tall, the hit area of the action.",
+        "The Material SnackBar theme (SurfaceThemes) still draws the v1 inverse bar for a raw SnackBar; the app shows AppSnackbar inside its SnackBar content or on its own."
+      ],
       "key": "snackbar.<part> (message, icon, action)",
       "stories": [
         "Molecules/AppSnackbar/info-default",
         "Molecules/AppSnackbar/info-with-action",
+        "Molecules/AppSnackbar/info-reduce-transparency",
         "Molecules/AppSnackbar/error-default",
-        "Molecules/AppSnackbar/error-with-action"
+        "Molecules/AppSnackbar/error-with-action",
+        "Molecules/AppSnackbar/error-reduce-transparency"
       ]
     },
     {
@@ -1201,7 +1207,10 @@
       ],
       "variants": ["default", "destructive"],
       "states": ["default", "long-text"],
-      "semantics": "A route scope named by title; the title is a heading and the message follows it. The cancel button comes first in focus order and the confirm button after it, both named by their visible labels and both the md AppButton (44 drawn, 48 hit area). The confirm button is primary, or danger when destructive, so red only shows where something is lost. The buttons wrap onto two lines when text or large text leaves no room, and the dialog grows with its text. The static show(context, ...) helper opens it with showDialog and completes with true on confirm and false on cancel, barrier tap or back, popping with the Navigator so the package needs no router",
+      "semantics": "A route scope named by title; the title is a heading and the message follows it. The cancel button comes first in focus order and the confirm button after it, both named by their visible labels and both the md AppButton pills (44 drawn, 48 hit area), cancel secondary. The confirm button is primary, or danger when destructive, so red only shows where something is lost. The buttons wrap onto two lines when text or large text leaves no room, and the dialog grows with its text. The static show(context, ...) helper opens it with showDialog and completes with true on confirm and false on cancel, barrier tap or back, popping with the Navigator so the package needs no router",
+      "notes": [
+        "Glasshouse (Compapp-design#61): Clay (AppClay, radius.sheet 36), not Glass, so its text stays readable over anything; the Material Dialog around it is transparent with no elevation. The cancel button is the secondary pill instead of the v1 ghost one, so both actions are pills."
+      ],
       "key": "confirmDialog.<part> (title, message, cancel, confirm)",
       "stories": [
         "Molecules/AppConfirmDialog/default-default",

@@ -142,7 +142,10 @@ void main() {
         tester.widget<AppButton>(_confirm).variant,
         AppButtonVariant.primary,
       );
-      expect(tester.widget<AppButton>(_cancel).variant, AppButtonVariant.ghost);
+      expect(
+        tester.widget<AppButton>(_cancel).variant,
+        AppButtonVariant.secondary,
+      );
     });
 
     for (final (name, theme) in themes) {
@@ -170,7 +173,7 @@ void main() {
         expect(fill, theme.colorScheme.error, reason: name);
         expect(
           tester.widget<AppButton>(_cancel).variant,
-          AppButtonVariant.ghost,
+          AppButtonVariant.secondary,
           reason: 'cancel never turns red',
         );
       });
@@ -518,5 +521,31 @@ void main() {
       tester.getTopLeft(_cancel).dx,
       greaterThan(tester.getTopLeft(_confirm).dx),
     );
+  });
+
+  testWidgets('is Clay with the sheet corner, never Glass, and its buttons '
+      'are pills', (tester) async {
+    await tester.pumpWidget(_host(_dialog()));
+
+    final clay = tester.widget<AppClay>(find.byType(AppClay));
+    expect(clay.shape, AppClayShape.sheet);
+    expect(clay.sunken, isFalse);
+    expect(find.byType(BackdropFilter), findsNothing);
+    for (final button in [_cancel, _confirm]) {
+      final style = tester
+          .widget<ButtonStyleButton>(
+            find.descendant(
+              of: button,
+              matching: find.bySubtype<ButtonStyleButton>(),
+            ),
+          )
+          .style!;
+      expect(
+        style.shape!.resolve({}),
+        const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
+        ),
+      );
+    }
   });
 }
