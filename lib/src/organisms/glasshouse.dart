@@ -1,3 +1,9 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
+import 'package:compapp_design/src/atoms/app_button.dart';
+import 'package:compapp_design/src/atoms/app_glass.dart';
 import 'package:compapp_design/src/atoms/app_pebble.dart';
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/foundation/glasshouse_life.dart';
@@ -11,6 +17,8 @@ import 'package:compapp_design/src/foundation/glasshouse_plan.dart';
 import 'package:compapp_design/src/foundation/glasshouse_scene.dart';
 import 'package:compapp_design/src/foundation/glasshouse_static_painter.dart';
 import 'package:compapp_design/src/foundation/glasshouse_static_picture.dart';
+import 'package:compapp_design/src/foundation/spring_motion.dart';
+import 'package:compapp_design/src/models/glasshouse_room.dart';
 import 'package:compapp_design/src/models/glasshouse_view.dart';
 import 'package:compapp_design/src/models/member_view.dart';
 import 'package:compapp_design/src/molecules/room_chip.dart';
@@ -68,6 +76,18 @@ import 'package:flutter/scheduler.dart';
 /// wins where rooms overlap on the screen. A tap on the selected room or
 /// its chip, or on the house off every room, clears the selection (null).
 ///
+/// The selected room also gets a Glass callout: its name, its `status` in
+/// words ("Marta · 12 min") and one action, its `actionLabel`, reported
+/// through [onAction]; a room with no action shows the orb of its first
+/// occupant instead. Over the house it stands in the corner of the house
+/// nearest the room, where the diamond of the house leaves Air, as on the
+/// artboard; in the collapsed layout it sits under the chips. It pops in from 0.86 on `spring.pop` (380 / 0.6, about 450 ms)
+/// and plays it back when the selection is cleared; under reduce motion it
+/// fades over 150 ms with no scale, and under reduce transparency or high
+/// contrast it is Clay. It is one of the three glass surfaces of the
+/// Dashboard, with the nav bar and the presence switch: put it under the
+/// screen's `AppGlassGroup`.
+///
 /// The house collapses to the chips under a row of the orbs of everyone in
 /// (the collapsed layout, a first-class state, not an error) when:
 ///
@@ -89,6 +109,7 @@ class Glasshouse extends StatelessWidget {
     required this.view,
     required this.freeLabel,
     required this.onSelect,
+    required this.onAction,
     this.collapsed = false,
     super.key,
   });
@@ -102,6 +123,10 @@ class Glasshouse extends StatelessWidget {
   /// Called with the id of the room the person selects, or null when they
   /// clear the selection. Null makes the house and the chips not selectable.
   final ValueChanged<String?>? onSelect;
+
+  /// Called with the id of the selected room when the person taps the action
+  /// of its callout (its `actionLabel`). Null disables the action.
+  final ValueChanged<String>? onAction;
 
   /// Whether to show the collapsed layout whatever the size, the text scale
   /// and the number of rooms.
@@ -138,8 +163,15 @@ class Glasshouse extends StatelessWidget {
         key: const Key('glasshouse.collapsed'),
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.md,
-        children: [if (!orbs.isEmpty) orbs, chips],
+        children: [
+          if (!orbs.isEmpty) ...[orbs, const SizedBox(height: AppSpacing.md)],
+          chips,
+          _Callout(
+            room: view.selectedRoom,
+            onAction: onAction,
+            gap: AppSpacing.md,
+          ),
+        ],
       );
     }
     return Column(
@@ -147,7 +179,7 @@ class Glasshouse extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.md,
       children: [
-        _House(view: view, onSelect: onSelect),
+        _House(view: view, onSelect: onSelect, onAction: onAction),
         chips,
       ],
     );
@@ -224,10 +256,15 @@ class _Orbs extends StatelessWidget {
 /// The house itself: the static and the animated layers, and the taps on
 /// them.
 class _House extends StatefulWidget {
-  const new({required this.view, required this.onSelect});
+  const new({
+    required this.view,
+    required this.onSelect,
+    required this.onAction,
+  });
 
   final GlasshouseView view;
   final ValueChanged<String?>? onSelect;
+  final ValueChanged<String>? onAction;
 
   @override
   State<_House> createState() => _HouseState();
@@ -352,7 +389,7 @@ class _HouseState extends State<_House> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     if (_scene.isEmpty) return const SizedBox.shrink();
     final onSelect = widget.onSelect;
-    return ExcludeSemantics(
+    final house = ExcludeSemantics(
       child: AspectRatio(
         aspectRatio: _scene.aspectRatio,
         child: Stack(
@@ -391,6 +428,242 @@ class _HouseState extends State<_House> with SingleTickerProviderStateMixin {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+    return Stack(
+      children: [
+        house,
+        Positioned.fill(
+          child: _Callout(
+            room: widget.view.selectedRoom,
+            onAction: widget.onAction,
+            plan: _plan,
+            scene: _scene,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The Glass callout of the selected [room]: its name, its `status` and its
+/// one action, or the orb of its first occupant when it has no action.
+///
+/// It pops in from `motion.pop-from-scale` (0.86) on `spring.pop` when a
+/// room is selected, and plays it back when the selection is cleared; under
+/// reduce motion it fades over 150 ms with no scale. Over the house (with a
+/// [plan] and a [scene]) it stands in the corner of the house nearest its
+/// room; in the collapsed layout it sits in the flow, under the chips.
+class _Callout extends StatefulWidget {
+  const new({
+    required this.room,
+    required this.onAction,
+    this.plan,
+    this.scene,
+    this.gap = 0,
+  });
+
+  final GlasshouseRoom? room;
+  final ValueChanged<String>? onAction;
+  final GlasshousePlan? plan;
+  final GlasshouseScene? scene;
+
+  /// Space above the callout while it shows, in the flow.
+  final double gap;
+
+  @override
+  State<_Callout> createState() => _CalloutState();
+}
+
+class _CalloutState extends State<_Callout>
+    with SingleTickerProviderStateMixin {
+  late GlasshouseRoom? _shown = widget.room;
+
+  /// How far the callout has popped in, 0 to 1; the spring overshoots it.
+  late final AnimationController _pop = AnimationController.unbounded(
+    vsync: this,
+    value: widget.room == null ? 0 : 1,
+  );
+
+  @override
+  void didUpdateWidget(_Callout oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final room = widget.room;
+    if (room != null && room.id == _shown?.id) {
+      _shown = room;
+      if (oldWidget.room == null) unawaited(_popTo(1));
+    } else if (room != null) {
+      _shown = room;
+      _pop.value = 0;
+      unawaited(_popTo(1));
+    } else if (oldWidget.room != null) {
+      _popTo(0).whenCompleteOrCancel(() {
+        if (mounted && widget.room == null) setState(() => _shown = null);
+      });
+    }
+  }
+
+  /// Springs the callout to [target], then lands it exactly there: a
+  /// spring stops within its tolerance, and an opacity just under 1 would
+  /// keep a layer under the glass at rest.
+  TickerFuture _popTo(double target) {
+    final run = SpringMotion.animateTo(
+      context,
+      _pop,
+      target,
+      spring: AppMotion.popSpring,
+    );
+    unawaited(run.then((_) => _pop.value = target));
+    return run;
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final room = _shown;
+    if (room == null) return const SizedBox.shrink();
+    final reduced = AccessibilityPreferences.reduceMotionOf(context);
+    final card = AnimatedBuilder(
+      animation: _pop,
+      builder: (context, child) => Opacity(
+        opacity: _pop.value.clamp(0.0, 1.0),
+        child: Transform.scale(
+          scale: reduced
+              ? 1
+              : lerpDouble(AppMotion.popFromScale, 1, _pop.value),
+          child: child,
+        ),
+      ),
+      child: IgnorePointer(
+        ignoring: widget.room == null,
+        child: _CalloutCard(room: room, onAction: widget.onAction),
+      ),
+    );
+    final (plan, scene) = (widget.plan, widget.scene);
+    if (plan == null || scene == null) {
+      return Padding(
+        padding: EdgeInsets.only(top: widget.gap),
+        child: card,
+      );
+    }
+    final floor = plan.placementOf(room.id)?.floor;
+    if (floor == null) return const SizedBox.shrink();
+    return CustomSingleChildLayout(
+      delegate: _CalloutLayout(floor: floor, scene: scene),
+      child: card,
+    );
+  }
+}
+
+/// Places the callout over a house of [scene] in the corner of the house's
+/// box nearest the room of [floor] (plan units): left or right as the room's
+/// centre is, top or bottom as it is. The house is a diamond in its box, so
+/// its corners are Air, as on the artboard, and the glass stays off the busy
+/// drawing as far as it can.
+class _CalloutLayout extends SingleChildLayoutDelegate {
+  const new({required this.floor, required this.scene});
+
+  final Rect floor;
+  final GlasshouseScene scene;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final projection = scene.projectionFor(size, margin: AppSizes.houseEdge);
+    final centre = projection.project(floor.center);
+    final x = centre.dx < size.width / 2 ? 0.0 : size.width - childSize.width;
+    final y = centre.dy < size.height / 2
+        ? 0.0
+        : size.height - childSize.height;
+    return Offset(math.max(0, x), math.max(0, y));
+  }
+
+  @override
+  bool shouldRelayout(_CalloutLayout oldDelegate) =>
+      oldDelegate.floor != floor || oldDelegate.scene != scene;
+}
+
+/// The Glass of the callout: the name and status of [room], and its action
+/// or the orb of its first occupant.
+class _CalloutCard extends StatelessWidget {
+  const new({required this.room, required this.onAction});
+
+  final GlasshouseRoom room;
+  final ValueChanged<String>? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final status = room.status;
+    final actionLabel = room.actionLabel;
+    final occupant = room.occupants.firstOrNull;
+    final onAction = this.onAction;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: AppSizes.calloutWidth),
+      child: Semantics(
+        key: const Key('glasshouse.callout'),
+        container: true,
+        child: AppGlass(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.sm,
+              AppSpacing.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              spacing: AppSpacing.sm,
+              children: [
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        room.room.name,
+                        style: AppTypography.label.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      if (status != null)
+                        Text(
+                          status,
+                          style: AppTypography.caption.copyWith(
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (actionLabel != null)
+                  AppButton(
+                    key: const Key('glasshouse.callout.action'),
+                    label: actionLabel,
+                    size: AppButtonSize.md,
+                    onPressed: onAction == null
+                        ? null
+                        : () => onAction(room.id),
+                  )
+                else if (occupant != null)
+                  AppPebble(
+                    initials: occupant.initials,
+                    joinOrder: occupant.joinOrder,
+                    semanticLabel: occupant.semanticLabel,
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
