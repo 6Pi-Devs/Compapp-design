@@ -1,5 +1,7 @@
 import 'package:compapp_design/src/atoms/app_button.dart';
+import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/clay_group_scope.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:compapp_design/src/foundation/header_body.dart';
 import 'package:compapp_design/src/models/item_sheet_mode.dart';
 import 'package:compapp_design/src/models/item_sheet_view.dart';
@@ -7,7 +9,6 @@ import 'package:compapp_design/src/models/item_usage.dart';
 import 'package:compapp_design/src/molecules/member_row.dart';
 import 'package:compapp_design/src/molecules/sheet_header.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
-import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:flutter/material.dart';
@@ -17,15 +18,16 @@ import 'package:flutter/services.dart';
 /// it, the person using it, a line of explanation and the button that
 /// confirms.
 ///
-/// It composes [SheetHeader], [MemberRow] and [AppButton] on the sheet
-/// surface (the sheet fill, top corners and the sheet shadow), and takes plain
-/// data ([ItemSheetView]) and two callbacks: [onConfirm] when the button is
-/// pressed and [onClose] by the close button or the Escape key. The view says
-/// what is asked: [ItemSheetMode.start], [ItemSheetMode.finish],
+/// It composes [SheetHeader], [MemberRow] and [AppButton] on the Glass sheet
+/// (`GlassSurface`, `radius.sheet` 36 at the top corners; Clay under reduce
+/// transparency or high contrast), the person using the item on a Clay card,
+/// and takes plain data ([ItemSheetView]) and two callbacks: [onConfirm] when
+/// the button is pressed and [onClose] by the close button or the Escape key.
+/// The view says what is asked: [ItemSheetMode.start], [ItemSheetMode.finish],
 /// [ItemSheetMode.nudge] and [ItemSheetMode.remind] confirm it, and
 /// [ItemSheetMode.cooldown] shows the same button disabled while the message
-/// says how long is left. The app owns the words, the person using the item
-/// and the clock, and the route that shows the sheet.
+/// says how long is left. The app owns the words, the person using the item and
+/// the clock, and the route that shows the sheet.
 ///
 /// The sheet is modal and meant for `showModalBottomSheet(isScrollControlled:
 /// true, useSafeArea: true, backgroundColor: Colors.transparent, ...)`: the
@@ -157,13 +159,9 @@ class _ItemSheetState extends State<ItemSheet> {
         key: Key('itemSheet.${view.item.id}'),
         container: true,
         explicitChildNodes: true,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerLowest,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(AppRadius.sheet),
-            ),
-            boxShadow: AppShadows.sheet,
+        child: GlassSurface(
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadius.sheet),
           ),
           child: Scrollable(
             viewportBuilder: (context, position) => HeaderBody(
@@ -218,7 +216,8 @@ class _ItemSheetState extends State<ItemSheet> {
   }
 }
 
-/// The person using the item, on a sunken card.
+/// The person using the item, on a Clay card: what is read on the Glass sheet
+/// sits on Clay.
 class _Usage extends StatelessWidget {
   const new(this.usage);
 
@@ -227,9 +226,9 @@ class _Usage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(AppRadius.tile),
+      decoration: ClayDecoration.of(
+        context,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.tile)),
       ),
       child: ClayGroupScope(
         child: Padding(
