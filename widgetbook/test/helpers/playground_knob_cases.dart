@@ -520,6 +520,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'Zed',
       (t) => expect(_widget<ItemBeacon>(t).actionLabel, 'Zed'),
     ),
+    KnobCase(
+      'overdueLabel',
+      'Zed',
+      (t) => expect(_widget<ItemBeacon>(t).overdueLabel, 'Zed'),
+    ),
   ],
   'RoomTile': [
     KnobCase(

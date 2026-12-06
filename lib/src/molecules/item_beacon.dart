@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/atoms/app_liquid_fill.dart';
 import 'package:compapp_design/src/atoms/app_pebble.dart';
 import 'package:compapp_design/src/atoms/app_progress_ring.dart';
 import 'package:compapp_design/src/atoms/app_status_dot.dart';
+import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
@@ -11,6 +14,7 @@ import 'package:compapp_design/src/models/item_view.dart';
 import 'package:compapp_design/src/models/member_view.dart';
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_decor.dart';
+import 'package:compapp_design/src/tokens/app_motion.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
@@ -51,10 +55,16 @@ enum ItemBeaconSize { regular, large }
 /// - Others: Clay with the liquid in a soft tint of the [holder]'s light, the
 ///   [holder]'s orb, the [statusLabel] ("Carlos · 24 min left") under the name
 ///   and an outlined pill with the nudge glyph.
+/// - Overdue, when an [overdueLabel] is set on a running item: ember-soft
+///   with an ember border and no liquid, the [overdueLabel] ("Should have
+///   finished by now") in ember-ink under the status, and a wiggle of
+///   `AppMotion.wiggleAngle` over `AppMotion.wiggle`, once every
+///   `AppMotion.wiggleEvery`, that stops after `AppMotion.wiggleTimes`. Under
+///   reduce motion it does not wiggle; the colour and the words stay.
 ///
 /// The words always say the state: the liquid adds nothing a screen reader
-/// needs. [caption], [numeral], [level], [holder] and [actionLabel] are drawn
-/// by the tile only; the chip ignores them.
+/// needs. [caption], [numeral], [level], [holder], [actionLabel] and
+/// [overdueLabel] are drawn by the tile only; the chip ignores them.
 ///
 /// While [busy] (an action started from the beacon is running) the glyph
 /// sits in a primary ring, whatever the status, and the beacon keeps its
@@ -90,6 +100,7 @@ class ItemBeacon extends StatelessWidget {
     this.level,
     this.holder,
     this.actionLabel,
+    this.overdueLabel,
     super.key,
   }) : assert(semanticLabel != '', 'The beacon needs a spoken label'),
        assert(
@@ -141,6 +152,11 @@ class ItemBeacon extends StatelessWidget {
   /// "Nudge"). It shows what a tap does; the whole tile is the button. Null
   /// draws no pill.
   final String? actionLabel;
+
+  /// Tile only: set on a running item that should have finished, the words
+  /// that say so ("Should have finished by now"). It turns the tile ember and
+  /// wiggles it a few times. Ignored while the item is free.
+  final String? overdueLabel;
 
   static void _ignore() {}
 
@@ -281,12 +297,17 @@ class _LiquidTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final colors = context.appColors;
     final beacon = this.beacon;
-    final mine = beacon.status == ItemStatus.mine;
+    final overdueLabel = beacon.status == ItemStatus.free
+        ? null
+        : beacon.overdueLabel;
+    final overdue = overdueLabel != null;
+    final mine = beacon.status == ItemStatus.mine && !overdue;
     final ink = mine ? scheme.onPrimary : scheme.onSurface;
     final level = beacon.level;
     final holder = beacon.holder;
 
     final liquid = switch (beacon.status) {
+      _ when overdue => null,
       ItemStatus.free => null,
       ItemStatus.mine => colors.irisDeep,
       ItemStatus.others => Color.lerp(
@@ -389,11 +410,19 @@ class _LiquidTile extends StatelessWidget {
             style: AppTypography.label.copyWith(color: ink),
           ),
           if (!mine && line != null) line,
+          if (overdueLabel != null)
+            Text(
+              overdueLabel,
+              style: AppTypography.caption.copyWith(
+                color: colors.emberInk,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           const Spacer(),
           if (mine && line != null) line,
           if (actionLabel != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            _Pill(label: actionLabel, status: beacon.status),
+            _Pill(label: actionLabel, status: beacon.status, onIris: mine),
           ],
         ],
       ),
@@ -442,29 +471,135 @@ class _LiquidTile extends StatelessWidget {
       ignoring: beacon.busy,
       child: PressFeedback(
         enabled: !beacon.busy,
-        child: DecoratedBox(
-          decoration: mine
-              ? BoxDecoration(
-                  color: scheme.primary,
-                  borderRadius: _radius,
-                  boxShadow: AppShadows.navActive,
-                )
-              : ClayDecoration.of(context, borderRadius: _radius),
-          child: Stack(
-            children: [
-              if (liquid != null && level != null)
-                Positioned.fill(
-                  child: AppLiquidFill(
-                    level: level,
-                    color: liquid,
-                    staggerIndex: beacon.item.id.hashCode,
-                  ),
+        child: _Wiggle(
+          active: overdue,
+          child: DecoratedBox(
+            decoration: switch ((mine, overdue)) {
+              (_, true) => BoxDecoration(
+                color: colors.emberSoft,
+                borderRadius: _radius,
+                border: Border.all(
+                  color: colors.ember,
+                  width: AppSizes.borderControl,
                 ),
-              button,
-            ],
+              ),
+              (true, _) => const BoxDecoration(
+                borderRadius: _radius,
+                boxShadow: AppShadows.navActive,
+              ).copyWith(color: scheme.primary),
+              _ => ClayDecoration.of(context, borderRadius: _radius),
+            },
+            child: Stack(
+              children: [
+                if (liquid != null && level != null)
+                  Positioned.fill(
+                    child: AppLiquidFill(
+                      level: level,
+                      color: liquid,
+                      staggerIndex: beacon.item.id.hashCode,
+                    ),
+                  ),
+                button,
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Wiggles an overdue tile by `AppMotion.wiggleAngle` over
+/// `AppMotion.wiggle`, at once and then once every `AppMotion.wiggleEvery`,
+/// and stops after `AppMotion.wiggleTimes`. It does not wiggle under reduce
+/// motion, and its ticker follows `TickerMode`.
+class _Wiggle extends StatefulWidget {
+  const new({required this.active, required this.child});
+
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_Wiggle> createState() => _WiggleState();
+}
+
+class _WiggleState extends State<_Wiggle> with SingleTickerProviderStateMixin {
+  /// One cycle of `wiggleEvery`; the wiggle is its first `wiggle`.
+  late final AnimationController _cycle = AnimationController(
+    vsync: this,
+    duration: AppMotion.wiggleEvery,
+  )..addStatusListener(_onCycle);
+
+  /// Turns of the cycle in degrees: left, right, a smaller left, rest.
+  static final Animatable<double> _turn =
+      TweenSequence<double>([
+        TweenSequenceItem(tween: Tween(begin: 0, end: -1), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: -1, end: 1), weight: 2),
+        TweenSequenceItem(tween: Tween(begin: 1, end: -0.6), weight: 2),
+        TweenSequenceItem(tween: Tween(begin: -0.6, end: 0), weight: 1),
+      ]).chain(
+        CurveTween(
+          curve: Interval(
+            0,
+            AppMotion.wiggle.inMilliseconds /
+                AppMotion.wiggleEvery.inMilliseconds,
+            curve: AppMotion.wiggleCurve,
+          ),
+        ),
+      );
+
+  int _wiggles = 0;
+  bool _reduced = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = AccessibilityPreferences.reduceMotionOf(context);
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Wiggle oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.active && widget.active) _wiggles = 0;
+    _sync();
+  }
+
+  void _sync() {
+    if (!widget.active || _reduced) {
+      _cycle
+        ..stop()
+        ..value = 0;
+    } else if (!_cycle.isAnimating && _wiggles < AppMotion.wiggleTimes) {
+      _cycle.forward(from: 0);
+    }
+  }
+
+  void _onCycle(AnimationStatus status) {
+    if (!status.isCompleted) return;
+    _wiggles++;
+    if (_wiggles < AppMotion.wiggleTimes && widget.active && !_reduced) {
+      _cycle.forward(from: 0);
+    } else {
+      _cycle.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _cycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _cycle,
+      builder: (context, child) => Transform.rotate(
+        angle: _turn.evaluate(_cycle) * AppMotion.wiggleAngle * math.pi / 180,
+        child: child,
+      ),
+      child: widget.child,
     );
   }
 }
@@ -514,17 +649,27 @@ class _FreeChip extends StatelessWidget {
 /// tile is the button. Free is iris with a play glyph, mine a light pill on
 /// iris, others outlined in ink with the nudge glyph.
 class _Pill extends StatelessWidget {
-  const new({required this.label, required this.status});
+  const new({required this.label, required this.status, required this.onIris});
 
   final String label;
   final ItemStatus status;
 
+  /// The pill sits on the iris tile of the person's own running item. An
+  /// overdue item of theirs is ember, so its pill is outlined.
+  final bool onIris;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final outlined = status != ItemStatus.free && !onIris;
     final (fill, ink, glyph) = switch (status) {
       ItemStatus.free => (scheme.primary, scheme.onPrimary, AppIcons.play),
-      ItemStatus.mine => (scheme.onPrimary, scheme.primary, null),
+      ItemStatus.mine when onIris => (scheme.onPrimary, scheme.primary, null),
+      ItemStatus.mine => (
+        scheme.surfaceContainerLowest,
+        scheme.onSurface,
+        null,
+      ),
       ItemStatus.others => (
         scheme.surfaceContainerLowest,
         scheme.onSurface,
@@ -535,7 +680,7 @@ class _Pill extends StatelessWidget {
       decoration: BoxDecoration(
         color: fill,
         borderRadius: _LiquidTile._pillRadius,
-        border: status == ItemStatus.others
+        border: outlined
             ? Border.all(color: ink, width: AppSizes.borderControl)
             : null,
         boxShadow: status == ItemStatus.free ? AppShadows.navActive : null,

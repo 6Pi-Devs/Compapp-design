@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:compapp_design/compapp_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +28,7 @@ Widget _tile({
   double? level = 0.5,
   MemberView? holder = _carlos,
   String? actionLabel = 'Go',
+  String? overdueLabel,
   VoidCallback? onTap,
   VoidCallback? onLongPress,
   bool busy = false,
@@ -50,6 +53,7 @@ Widget _tile({
   level: level,
   holder: holder,
   actionLabel: actionLabel,
+  overdueLabel: overdueLabel,
 );
 
 Finder get _button => find.byType(TextButton);
@@ -192,6 +196,88 @@ void main() {
     });
   });
 
+  group('overdue', () {
+    const late = 'Should have finished by now';
+
+    double turn(WidgetTester tester) {
+      final rotations = tester.widgetList<Transform>(
+        find.ancestor(of: _button, matching: find.byType(Transform)),
+      );
+      return rotations
+          .map((t) => t.transform.getRotation().entry(1, 0).abs())
+          .fold(0, (a, b) => a > b ? a : b);
+    }
+
+    for (final status in [ItemStatus.mine, ItemStatus.others]) {
+      testWidgets('${status.name}: ember-soft with an ember border, the words '
+          'in ember-ink, no liquid', (tester) async {
+        await tester.pumpWidget(
+          hosted(_tile(status: status, overdueLabel: late)),
+        );
+
+        final surface = _surface(tester);
+        expect(surface.color, colors.emberSoft);
+        expect(
+          surface.border,
+          Border.all(color: colors.ember, width: AppSizes.borderControl),
+        );
+        expect(
+          tester.widget<Text>(find.text(late)).style!.color,
+          colors.emberInk,
+        );
+        expect(_liquid, findsNothing);
+      });
+    }
+
+    testWidgets('a free item ignores the words', (tester) async {
+      await tester.pumpWidget(
+        hosted(_tile(status: ItemStatus.free, overdueLabel: late)),
+      );
+
+      expect(find.text(late), findsNothing);
+      expect(_surface(tester).color, scheme.surfaceContainerLowest);
+    });
+
+    testWidgets('wiggles at once and every 6 s, and stops after three times', (
+      tester,
+    ) async {
+      await tester.pumpWidget(hosted(_tile(overdueLabel: late)));
+
+      var wiggles = 0;
+      var moving = false;
+      for (var ms = 0; ms < 30000; ms += 50) {
+        await tester.pump(const Duration(milliseconds: 50));
+        final now = turn(tester) > 0.001;
+        if (now && !moving) wiggles++;
+        moving = now;
+        expect(
+          turn(tester),
+          lessThanOrEqualTo(
+            math.sin(AppMotion.wiggleAngle * math.pi / 180) + 1e-6,
+          ),
+        );
+      }
+
+      expect(wiggles, AppMotion.wiggleTimes);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('does not wiggle under reduce motion', (tester) async {
+      await tester.pumpWidget(
+        AppAccessibilityScope(
+          reduceMotion: true,
+          child: hosted(_tile(overdueLabel: late)),
+        ),
+      );
+
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(turn(tester), 0);
+      }
+      expect(find.text(late), findsOneWidget);
+    });
+  });
+
   group('interaction', () {
     testWidgets('a tap and a long press reach their callbacks', (tester) async {
       var taps = 0;
@@ -329,6 +415,8 @@ void main() {
             'muted on iris': (colors.onIrisMuted, scheme.primary),
             'muted on the liquid': (colors.onIrisMuted, colors.irisDeep),
             'finish pill': (scheme.primary, scheme.onPrimary),
+            'overdue words': (colors.emberInk, colors.emberSoft),
+            'ink on overdue': (scheme.onSurface, colors.emberSoft),
             for (final light in colors.lights)
               'ink on the tint of $light': (
                 scheme.onSurface,

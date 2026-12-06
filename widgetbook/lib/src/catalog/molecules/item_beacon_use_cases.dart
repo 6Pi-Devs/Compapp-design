@@ -12,8 +12,9 @@ const double _tileWidth = 160;
 
 /// One use case per state and size: the oven free, the washer in use by the
 /// person and by someone else, the oven busy while an action runs, and the
-/// washer busy while in use, as the regular chip of a room (a check or a lock
-/// before the status) and as the liquid timer tile of the grid. The rings
+/// washer busy while in use, and Marta's dryer overdue, as the regular chip
+/// of a room (a check or a lock before the status) and as the liquid timer
+/// tile of the grid. The rings
 /// breathe and the liquid waves unless frozen, so the chips are frozen and
 /// the tiles have their tickers off: the wave stands at phase 0 and the level
 /// shows without the rise, so the goldens are deterministic.
@@ -37,6 +38,7 @@ List<WidgetbookUseCase> _sizeUseCases(String prefix, ItemBeaconSize size) {
     'busy': (context) => _free(context, size, busy: true),
     'busy-mine': (context) => _mine(context, size, busy: true),
     'busy-others': (context) => _others(context, size, busy: true),
+    'overdue': (context) => _overdue(context, size),
   };
   return [
     for (final MapEntry(key: state, value: beacon) in states.entries)
@@ -143,6 +145,42 @@ Widget _others(BuildContext context, ItemBeaconSize size, {bool busy = false}) {
   );
 }
 
+Widget _overdue(BuildContext context, ItemBeaconSize size) {
+  final large = size == ItemBeaconSize.large;
+  return ItemBeacon(
+    item: ItemView(
+      id: 'dryer',
+      name: context.sample(en: 'Dryer', es: 'Secadora'),
+      icon: AppIcons.dryer,
+    ),
+    status: ItemStatus.others,
+    statusLabel: large
+        ? 'Marta'
+        : context.sample(en: '1 h 5 min', es: '1 h 5 min'),
+    semanticLabel: context.sample(
+      en: 'Dryer, in use by Marta, should have finished by now',
+      es: 'Secadora, en uso por Marta, ya debería haber terminado',
+    ),
+    onTap: () {},
+    size: size,
+    level: 0,
+    holder: _marta,
+    actionLabel: context.sample(en: 'Nudge', es: 'Avisar'),
+    overdueLabel: context.sample(
+      en: 'Should have finished by now',
+      es: 'Ya debería haber terminado',
+    ),
+  );
+}
+
+const MemberView _marta = MemberView(
+  id: 'marta',
+  name: 'Marta',
+  initials: 'M',
+  joinOrder: 2,
+  semanticLabel: 'Marta',
+);
+
 MemberView _you(BuildContext context) => MemberView(
   id: 'ana',
   name: context.sample(en: 'Ana (you)', es: 'Ana (tú)'),
@@ -163,10 +201,11 @@ const MemberView _carlos = MemberView(
 /// Every prop of [ItemBeacon] as a knob: the item (its name and glyph), who
 /// has it, the status line, the spoken label, whether a long press is wired,
 /// the busy state with its announced label, the size, and the props of the
-/// tile (caption, numeral, liquid level, holder and pill). The callbacks are
-/// plumbing: the story owns them, and a long press is an "enabled" switch
-/// because null means no secondary action. A used chip or a busy one
-/// breathes and a tile's liquid waves unless the system reduces motion.
+/// tile (caption, numeral, liquid level, holder, pill and overdue words).
+/// The callbacks are plumbing: the story owns them, and a long press is an
+/// "enabled" switch because null means no secondary action. A used chip or a
+/// busy one breathes and a tile's liquid waves unless the system reduces
+/// motion.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
@@ -252,6 +291,11 @@ WidgetbookUseCase _playground() {
         context.sample(en: 'Start', es: 'Encender'),
         description: 'Tile only: the word of the pill, null draws none',
       );
+      final overdueLabel = context.textKnobOrNull(
+        'overdueLabel',
+        null,
+        description: 'Tile only: set on a running item that is overdue',
+      );
 
       final beacon = ItemBeacon(
         item: ItemView(id: 'playground', name: name, icon: icon),
@@ -270,6 +314,7 @@ WidgetbookUseCase _playground() {
         level: liquid ? level : null,
         holder: holder ? _carlos : null,
         actionLabel: actionLabel,
+        overdueLabel: overdueLabel,
       );
       return useCaseFrame(
         child: size == ItemBeaconSize.large
