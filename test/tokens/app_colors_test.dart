@@ -42,6 +42,10 @@ void main() {
         mint: red,
         mintInk: red,
         mintSoft: red,
+        foilSky: red,
+        foilButter: red,
+        foilPlate: red,
+        foilSheen: red,
         lights: const [red],
         onLight: red,
       );

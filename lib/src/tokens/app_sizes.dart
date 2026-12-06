@@ -183,6 +183,10 @@ abstract final class AppSizes {
   /// Side of the glyph tile of an activity row (`size.activity-tile`).
   static const double activityTile = 40;
 
+  /// Side of the round glyph tile beside the title of the code card
+  /// (`size.code-tile`).
+  static const double codeTile = 40;
+
   /// The v1 height of the presence controls (`size.presence-control`). No
   /// component uses it since #61; it stays until a breaking release.
   static const double presenceControl = 68;
@@ -288,6 +292,7 @@ abstract final class AppSizes {
     'size.border-control': borderControl,
     'size.ribbon': ribbon,
     'size.activity-tile': activityTile,
+    'size.code-tile': codeTile,
     'size.presence-control': presenceControl,
     'size.presence-switch': presenceSwitch,
     'size.nav-tab': navTab,
