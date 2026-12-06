@@ -278,6 +278,86 @@ void main() {
     });
   });
 
+  group('finish', () {
+    Color surfaceColor(WidgetTester tester) => _surface(tester).color!;
+
+    double chipOpacity(WidgetTester tester) => tester
+        .widget<Opacity>(
+          find
+              .ancestor(of: find.text('Free'), matching: find.byType(Opacity))
+              .first,
+        )
+        .opacity;
+
+    testWidgets('drains, then cools from iris to Clay while the chip springs '
+        'in', (tester) async {
+      await tester.pumpWidget(hosted(_tile(status: ItemStatus.mine)));
+      await tester.pump(AppMotion.liquidRise);
+      await tester.pumpWidget(hosted(_tile(status: ItemStatus.free)));
+
+      expect(surfaceColor(tester), scheme.primary);
+      final draining = tester.widget<AppLiquidFill>(_liquid);
+      expect((draining.running, draining.color), (false, colors.irisDeep));
+      expect(chipOpacity(tester), 0);
+
+      await tester.pump(AppMotion.liquidDrain);
+      expect(
+        surfaceColor(tester),
+        scheme.primary,
+        reason: 'the tile cools only once the liquid is gone',
+      );
+      expect(chipOpacity(tester), greaterThan(0.9));
+
+      await tester.pump(AppMotion.liquidCool ~/ 2);
+      expect(surfaceColor(tester), isNot(scheme.primary));
+      expect(surfaceColor(tester), isNot(scheme.surfaceContainerLowest));
+
+      await tester.pumpAndSettle();
+      expect(surfaceColor(tester), scheme.surfaceContainerLowest);
+      expect(_liquid, findsNothing);
+      expect(chipOpacity(tester), 1);
+    });
+
+    testWidgets('cross-fades in 150 ms under reduce motion', (tester) async {
+      Widget reduced(ItemStatus status) => AppAccessibilityScope(
+        reduceMotion: true,
+        child: hosted(_tile(status: status)),
+      );
+      await tester.pumpWidget(reduced(ItemStatus.mine));
+      await tester.pumpWidget(reduced(ItemStatus.free));
+
+      expect(surfaceColor(tester), scheme.primary);
+      await tester.pump(AppMotion.liquidCoolReduced.duration);
+      await tester.pump();
+      expect(surfaceColor(tester), scheme.surfaceContainerLowest);
+      expect(chipOpacity(tester), 1);
+      expect(
+        tester
+            .widget<Transform>(
+              find
+                  .ancestor(
+                    of: find.text('Free'),
+                    matching: find.byType(Transform),
+                  )
+                  .first,
+            )
+            .transform,
+        Matrix4.identity(),
+        reason: 'no scale under reduce motion',
+      );
+    });
+
+    testWidgets('someone else finishing is not a finish of yours', (
+      tester,
+    ) async {
+      await tester.pumpWidget(hosted(_tile()));
+      await tester.pumpWidget(hosted(_tile(status: ItemStatus.free)));
+
+      expect(surfaceColor(tester), scheme.surfaceContainerLowest);
+      expect(_liquid, findsNothing);
+    });
+  });
+
   group('interaction', () {
     testWidgets('a tap and a long press reach their callbacks', (tester) async {
       var taps = 0;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:compapp_design/src/atoms/app_icon.dart';
@@ -8,6 +9,7 @@ import 'package:compapp_design/src/atoms/app_status_dot.dart';
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
+import 'package:compapp_design/src/foundation/spring_motion.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/item_status.dart';
 import 'package:compapp_design/src/models/item_view.dart';
@@ -281,7 +283,14 @@ class ItemBeacon extends StatelessWidget {
 }
 
 /// The liquid timer tile, [ItemBeaconSize.large].
-class _LiquidTile extends StatelessWidget {
+///
+/// When the person's own item turns free (they finished it), the liquid
+/// drains (`AppMotion.liquidDrain`), then the tile cools from iris to Clay
+/// (`AppMotion.liquidCool`), while the free chip springs in
+/// (`AppMotion.appearSpring`). Under reduce motion the liquid fades and the
+/// tile cross-fades to Clay over `AppMotion.liquidCoolReduced`, and the chip
+/// fades in.
+class _LiquidTile extends StatefulWidget {
   const new(this.beacon);
 
   final ItemBeacon beacon;
@@ -293,10 +302,99 @@ class _LiquidTile extends StatelessWidget {
   static const double _padding = AppSpacing.sm + AppSpacing.xs;
 
   @override
+  State<_LiquidTile> createState() => _LiquidTileState();
+}
+
+class _LiquidTileState extends State<_LiquidTile>
+    with TickerProviderStateMixin {
+  static const BorderRadius _radius = _LiquidTile._radius;
+  static const double _padding = _LiquidTile._padding;
+
+  /// How much of the iris of a finished item is left: 1 when it finishes,
+  /// 0 once the tile is Clay.
+  late final AnimationController _cool = AnimationController(vsync: this)
+    ..addStatusListener((status) {
+      if (status.isDismissed && _drainColor != null) {
+        setState(() => _drainColor = null);
+      }
+    });
+
+  /// The free chip as it appears: 0 hidden, 1 in place. Unbounded, so the
+  /// spring overshoots.
+  late final AnimationController _chip = AnimationController.unbounded(
+    vsync: this,
+    value: 1,
+  );
+
+  /// The colour and level of the liquid of a finished item while it drains.
+  Color? _drainColor;
+  double _drainLevel = 0;
+
+  static bool _isMine(ItemBeacon beacon) =>
+      beacon.status == ItemStatus.mine && beacon.overdueLabel == null;
+
+  @override
+  void didUpdateWidget(_LiquidTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_isMine(oldWidget.beacon) && widget.beacon.status == ItemStatus.free) {
+      _finish(oldWidget.beacon.level);
+    }
+  }
+
+  void _finish(double? level) {
+    final reduced = AccessibilityPreferences.reduceMotionOf(context);
+    _drainColor = level == null ? null : context.appColors.irisDeep;
+    _drainLevel = level ?? 0;
+    _cool.value = 1;
+    if (reduced) {
+      _cool.animateBack(0, duration: AppMotion.liquidCoolReduced.duration);
+    } else {
+      final drain = AppMotion.liquidDrain.inMilliseconds;
+      final total = drain + AppMotion.liquidCool.inMilliseconds;
+      _cool.animateBack(
+        0,
+        duration: AppMotion.liquidDrain + AppMotion.liquidCool,
+        curve: Interval(drain / total, 1, curve: AppMotion.liquidCoolCurve),
+      );
+    }
+    _chip.value = 0;
+    unawaited(
+      SpringMotion.animateTo(context, _chip, 1, spring: AppMotion.appearSpring),
+    );
+  }
+
+  @override
+  void dispose() {
+    _chip.dispose();
+    _cool.dispose();
+    super.dispose();
+  }
+
+  Widget _appearing(Widget chip) {
+    final reduced = AccessibilityPreferences.reduceMotionOf(context);
+    return AnimatedBuilder(
+      animation: _chip,
+      builder: (context, child) {
+        final value = _chip.value;
+        return Opacity(
+          opacity: value.clamp(0.0, 1.0),
+          child: Transform.scale(
+            scale: reduced
+                ? 1
+                : AppMotion.popFromScale + (1 - AppMotion.popFromScale) * value,
+            child: child,
+          ),
+        );
+      },
+      child: chip,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final colors = context.appColors;
-    final beacon = this.beacon;
+    final beacon = widget.beacon;
     final overdueLabel = beacon.status == ItemStatus.free
         ? null
         : beacon.overdueLabel;
@@ -347,7 +445,7 @@ class _LiquidTile extends StatelessWidget {
     );
 
     final trailing = switch (beacon.status) {
-      ItemStatus.free => _FreeChip(beacon.statusLabel),
+      ItemStatus.free => _appearing(_FreeChip(beacon.statusLabel)),
       ItemStatus.mine || ItemStatus.others =>
         holder == null
             ? null
@@ -473,34 +571,49 @@ class _LiquidTile extends StatelessWidget {
         enabled: !beacon.busy,
         child: _Wiggle(
           active: overdue,
-          child: DecoratedBox(
-            decoration: switch ((mine, overdue)) {
-              (_, true) => BoxDecoration(
-                color: colors.emberSoft,
-                borderRadius: _radius,
-                border: Border.all(
-                  color: colors.ember,
-                  width: AppSizes.borderControl,
-                ),
-              ),
-              (true, _) => const BoxDecoration(
-                borderRadius: _radius,
-                boxShadow: AppShadows.navActive,
-              ).copyWith(color: scheme.primary),
-              _ => ClayDecoration.of(context, borderRadius: _radius),
-            },
-            child: Stack(
-              children: [
-                if (liquid != null && level != null)
-                  Positioned.fill(
-                    child: AppLiquidFill(
-                      level: level,
-                      color: liquid,
-                      staggerIndex: beacon.item.id.hashCode,
-                    ),
+          child: AnimatedBuilder(
+            animation: _cool,
+            builder: (context, child) => DecoratedBox(
+              decoration: switch ((mine, overdue)) {
+                (_, true) => BoxDecoration(
+                  color: colors.emberSoft,
+                  borderRadius: _radius,
+                  border: Border.all(
+                    color: colors.ember,
+                    width: AppSizes.borderControl,
                   ),
-                button,
-              ],
+                ),
+                (true, _) => const BoxDecoration(
+                  borderRadius: _radius,
+                  boxShadow: AppShadows.navActive,
+                ).copyWith(color: scheme.primary),
+                _ when _cool.value > 0 => BoxDecoration.lerp(
+                  ClayDecoration.of(context, borderRadius: _radius),
+                  BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: _radius,
+                    boxShadow: AppShadows.navActive,
+                  ),
+                  _cool.value,
+                )!,
+                _ => ClayDecoration.of(context, borderRadius: _radius),
+              },
+              child: Stack(
+                children: [
+                  if (liquid ?? _drainColor case final color?
+                      when level != null || liquid == null)
+                    Positioned.fill(
+                      child: AppLiquidFill(
+                        key: const ValueKey('liquid'),
+                        level: liquid == null ? _drainLevel : level!,
+                        color: color,
+                        running: liquid != null,
+                        staggerIndex: beacon.item.id.hashCode,
+                      ),
+                    ),
+                  button,
+                ],
+              ),
             ),
           ),
         ),
