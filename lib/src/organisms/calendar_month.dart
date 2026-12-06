@@ -1,11 +1,14 @@
+import 'package:compapp_design/src/atoms/app_button.dart';
 import 'package:compapp_design/src/foundation/calendar_event_style.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/equal_row.dart';
 import 'package:compapp_design/src/foundation/focus_last.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:compapp_design/src/foundation/widen.dart';
+import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/calendar_event_kind.dart';
 import 'package:compapp_design/src/models/calendar_month_day.dart';
+import 'package:compapp_design/src/models/calendar_month_title.dart';
 import 'package:compapp_design/src/models/calendar_month_view.dart';
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
@@ -16,13 +19,16 @@ import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:flutter/material.dart';
 
 /// A month on a Clay card: a row of weekdays, then one row per week, each day
-/// a disc with its number over a band of markers.
+/// a disc with its number over a band of markers. Over the card, when the view
+/// has a [CalendarMonthView.title], the name of the month and two round Glass
+/// buttons that move to the month before and after.
 ///
-/// It takes plain data ([CalendarMonthView]) and one callback, [onDayTap],
-/// with the date of the tapped day. Dates are `YYYY-MM-DD` strings in the
-/// home's time zone and are only compared as strings: the app owns the
-/// calendar, the first day of the week and the clock, the grid does no date
-/// maths. A null [onDayTap] disables the days.
+/// It takes plain data ([CalendarMonthView]) and three callbacks: [onDayTap],
+/// with the date of the tapped day, and [onPrevious] and [onNext]. A null
+/// [onPrevious] or [onNext] disables its button, a null [onDayTap] the days.
+/// Dates are `YYYY-MM-DD` strings in the home's time zone and are only
+/// compared as strings: the app owns the calendar, the first day of the week
+/// and the clock, the grid does no date maths.
 ///
 /// Today is an iris disc that glows. The selected day is the lens: a clay disc
 /// ringed in iris that glows, its number heavier in iris-deep; when it is also
@@ -42,21 +48,42 @@ import 'package:flutter/material.dart';
 /// neighbors, so the ring is never hidden. A press springs the cell through
 /// `PressFeedback`.
 ///
+/// The title is a heading: the name of the month and its subtitle are read
+/// together. Each button is named by its label and shows only an arrow, which
+/// points the other way in right-to-left. The buttons are Glass: they count
+/// towards the three glass surfaces of the screen's `AppGlassGroup`, so a
+/// month with a title belongs where it does not scroll inside a list.
+///
 /// It is a plain column that takes its height from its content and needs a
 /// bounded width. It grows with large text instead of clipping (a disc grows
 /// with its number), never clamps the text scale and mirrors in right-to-left
 /// (the first weekday at the right).
 class CalendarMonth extends StatelessWidget {
-  const new({required this.view, required this.onDayTap, super.key});
+  const new({
+    required this.view,
+    required this.onDayTap,
+    this.onPrevious,
+    this.onNext,
+    super.key,
+  });
 
   final CalendarMonthView view;
 
   /// Called with the date of the tapped day; null disables the days.
   final ValueChanged<String>? onDayTap;
 
+  /// Called by the button of the month before; null disables it. Only shown
+  /// with a [CalendarMonthView.title].
+  final VoidCallback? onPrevious;
+
+  /// Called by the button of the month after; null disables it. Only shown
+  /// with a [CalendarMonthView.title].
+  final VoidCallback? onNext;
+
   @override
   Widget build(BuildContext context) {
     final days = view.days;
+    final title = view.title;
     assert(view.weekdays.length == 7, 'A week has seven weekdays');
     assert(days.isNotEmpty && days.length % 7 == 0, 'The days are whole weeks');
     assert(_datesInOrder(days), 'The dates of the days are unique, in order');
@@ -69,29 +96,37 @@ class CalendarMonth extends StatelessWidget {
       key: const Key('calendar.month'),
       container: true,
       explicitChildNodes: true,
-      child: DecoratedBox(
-        decoration: ClayDecoration.of(
-          context,
-          borderRadius: BorderRadius.circular(AppRadius.tile),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm + AppSpacing.xs),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ExcludeSemantics(child: _Weekdays(weekdays: view.weekdays)),
-              for (var start = 0; start < days.length; start += 7)
-                _Week(
-                  key: Key('calendar.week.${days[start].date}'),
-                  days: days.sublist(start, start + 7),
-                  today: view.today,
-                  selected: view.selected,
-                  onDayTap: onDayTap,
-                ),
-            ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (title != null)
+            _Title(title: title, onPrevious: onPrevious, onNext: onNext),
+          DecoratedBox(
+            decoration: ClayDecoration.of(
+              context,
+              borderRadius: BorderRadius.circular(AppRadius.tile),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm + AppSpacing.xs),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ExcludeSemantics(child: _Weekdays(weekdays: view.weekdays)),
+                  for (var start = 0; start < days.length; start += 7)
+                    _Week(
+                      key: Key('calendar.week.${days[start].date}'),
+                      days: days.sublist(start, start + 7),
+                      today: view.today,
+                      selected: view.selected,
+                      onDayTap: onDayTap,
+                    ),
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -101,6 +136,78 @@ class CalendarMonth extends StatelessWidget {
       if (days[i - 1].date.compareTo(days[i].date) >= 0) return false;
     }
     return true;
+  }
+}
+
+/// The name of the month and its subtitle as a heading, then the round Glass
+/// buttons of the month before and after.
+class _Title extends StatelessWidget {
+  const new({
+    required this.title,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final CalendarMonthTitle title;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final subtitle = title.subtitle;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: AppSpacing.xs,
+        bottom: AppSpacing.sm + AppSpacing.xs,
+      ),
+      child: Row(
+        spacing: AppSpacing.sm,
+        children: [
+          Expanded(
+            child: MergeSemantics(
+              child: Semantics(
+                key: const Key('calendar.title'),
+                header: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title.title,
+                      style: AppTypography.display.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        style: AppTypography.label.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          AppButton.icon(
+            key: const Key('calendar.previous'),
+            icon: AppIcons.back,
+            semanticLabel: title.previousLabel,
+            onPressed: onPrevious,
+            variant: AppButtonVariant.glass,
+          ),
+          AppButton.icon(
+            key: const Key('calendar.next'),
+            icon: AppIcons.forward,
+            semanticLabel: title.nextLabel,
+            onPressed: onNext,
+            variant: AppButtonVariant.glass,
+          ),
+        ],
+      ),
+    );
   }
 }
 
