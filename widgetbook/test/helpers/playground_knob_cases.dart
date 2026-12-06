@@ -949,6 +949,16 @@ final playgroundKnobCases = <String, List<KnobCase>>{
     ),
     KnobCase('title', 'Zed', (t) => expect(_widget<AppTopBar>(t).title, 'Zed')),
     KnobCase(
+      'caption',
+      'Zed',
+      (t) => expect(_widget<AppTopBar>(t).caption, 'Zed'),
+    ),
+    KnobCase('actions', '1', (t) {
+      final bar = _widget<AppTopBar>(t);
+      expect(bar.variant, AppTopBarVariant.tab);
+      expect(bar.actions, hasLength(1));
+    }, also: {'form': 'tab'}),
+    KnobCase(
       'subtitle',
       'Zed',
       (t) => expect(_widget<AppTopBar>(t).subtitle, 'Zed'),
