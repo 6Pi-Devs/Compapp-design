@@ -1,5 +1,6 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
+import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
@@ -12,7 +13,8 @@ const double _tileWidth = 160;
 
 /// One use case per state and size: the oven free, the washer in use by the
 /// person and by someone else, the oven busy while an action runs, and the
-/// washer busy while in use, and Marta's dryer overdue, as the regular chip
+/// washer busy while in use, Marta's dryer overdue and an untracked dishwasher
+/// (a Glass row over the Air lights), as the regular chip
 /// of a room (a check or a lock before the status) and as the liquid timer
 /// tile of the grid. The rings
 /// breathe and the liquid waves unless frozen, so the chips are frozen and
@@ -39,24 +41,31 @@ List<WidgetbookUseCase> _sizeUseCases(String prefix, ItemBeaconSize size) {
     'busy-mine': (context) => _mine(context, size, busy: true),
     'busy-others': (context) => _others(context, size, busy: true),
     'overdue': (context) => _overdue(context, size),
+    'untracked': (context) => _untracked(context, size),
   };
   return [
     for (final MapEntry(key: state, value: beacon) in states.entries)
       WidgetbookUseCase(
         name: '$prefix-$state',
-        builder: (context) => useCaseFrame(
-          child: size == ItemBeaconSize.large
-              ? TickerMode(
-                  enabled: false,
-                  child: SizedBox(width: _tileWidth, child: beacon(context)),
-                )
-              : FrozenMotion(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: beacon(context),
-                  ),
-                ),
-        ),
+        builder: (context) =>
+            state == 'untracked' && size == ItemBeaconSize.large
+            ? barFrame(child: AirLightsBackdrop(child: beacon(context)))
+            : useCaseFrame(
+                child: size == ItemBeaconSize.large
+                    ? TickerMode(
+                        enabled: false,
+                        child: SizedBox(
+                          width: _tileWidth,
+                          child: beacon(context),
+                        ),
+                      )
+                    : FrozenMotion(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: beacon(context),
+                        ),
+                      ),
+              ),
       ),
   ];
 }
@@ -173,6 +182,24 @@ Widget _overdue(BuildContext context, ItemBeaconSize size) {
   );
 }
 
+Widget _untracked(BuildContext context, ItemBeaconSize size) {
+  final name = context.sample(en: 'Dishwasher', es: 'Lavavajillas');
+  final words = context.sample(
+    en: 'No usage tracking',
+    es: 'Sin seguimiento de uso',
+  );
+  return ItemBeacon(
+    item: ItemView(id: 'dishwasher', name: name, icon: AppIcons.dishwasher),
+    status: ItemStatus.free,
+    statusLabel: words,
+    semanticLabel: '$name, $words',
+    onTap: () {},
+    size: size,
+    tracked: false,
+    floating: true,
+  );
+}
+
 const MemberView _marta = MemberView(
   id: 'marta',
   name: 'Marta',
@@ -201,7 +228,8 @@ const MemberView _carlos = MemberView(
 /// Every prop of [ItemBeacon] as a knob: the item (its name and glyph), who
 /// has it, the status line, the spoken label, whether a long press is wired,
 /// the busy state with its announced label, the size, and the props of the
-/// tile (caption, numeral, liquid level, holder, pill and overdue words).
+/// tile (caption, numeral, liquid level, holder, pill, overdue words, and
+/// the untracked row and its material).
 /// The callbacks are plumbing: the story owns them, and a long press is an
 /// "enabled" switch because null means no secondary action. A used chip or a
 /// busy one breathes and a tile's liquid waves unless the system reduces
@@ -291,6 +319,15 @@ WidgetbookUseCase _playground() {
         context.sample(en: 'Start', es: 'Encender'),
         description: 'Tile only: the word of the pill, null draws none',
       );
+      final tracked = context.knobs.boolean(
+        label: 'tracked',
+        description: 'Tile only: off is the row of an untracked item',
+        initialValue: true,
+      );
+      final floating = context.knobs.boolean(
+        label: 'floating',
+        description: 'Untracked row only: on is Glass, off is Clay',
+      );
       final overdueLabel = context.textKnobOrNull(
         'overdueLabel',
         null,
@@ -315,6 +352,8 @@ WidgetbookUseCase _playground() {
         holder: holder ? _carlos : null,
         actionLabel: actionLabel,
         overdueLabel: overdueLabel,
+        tracked: tracked,
+        floating: floating,
       );
       return useCaseFrame(
         child: size == ItemBeaconSize.large

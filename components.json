@@ -731,10 +731,12 @@
         { "name": "level", "type": "double?", "required": false, "default": "null draws no liquid; tile only: how full the liquid of a running item is, 0 to 1, the remaining time over the usual duration (AppLiquidFill)" },
         { "name": "holder", "type": "MemberView?", "required": false, "default": "null; tile only: who has a running item, drawn as their s32 orb; the liquid of someone else's item is their light at decor.liquid-tint (24%) over clay, iris without a holder" },
         { "name": "actionLabel", "type": "String?", "required": false, "default": "null draws no pill; tile only: the word of the pill at the bottom (\"Start\" with a play glyph on iris, \"Finish\" light on iris, \"Nudge\" outlined with the nudge glyph). Drawn, not a button: the whole tile is the button" },
-        { "name": "overdueLabel", "type": "String?", "required": false, "default": "null; tile only, ignored while free: set on a running item that should have finished (\"Should have finished by now\"), drawn in ember-ink under the status on an ember-soft tile with an ember border and no liquid, which wiggles 2.5 degrees over motion.wiggle (600 ms) at once and every 6 s, and stops after 3 times (none under reduce motion)" }
+        { "name": "overdueLabel", "type": "String?", "required": false, "default": "null; tile only, ignored while free: set on a running item that should have finished (\"Should have finished by now\"), drawn in ember-ink under the status on an ember-soft tile with an ember border and no liquid, which wiggles 2.5 degrees over motion.wiggle (600 ms) at once and every 6 s, and stops after 3 times (none under reduce motion)" },
+        { "name": "tracked", "type": "bool", "required": false, "default": "true; tile only: false is the row of an item whose usage is not tracked (the fridge), the glyph tile, the name and statusLabel (\"No usage tracking\"), with radius.row and no status, liquid or pill" },
+        { "name": "floating", "type": "bool", "required": false, "default": "false: the untracked row is Clay, for a row that scrolls; true: Glass, for a row outside a scroll view, under the grid. Glass becomes Clay under reduce transparency or high contrast" }
       ],
       "variants": ["beacon", "beacon-large"],
-      "states": ["free", "mine", "others", "busy", "busy-mine", "busy-others", "overdue"],
+      "states": ["free", "mine", "others", "busy", "busy-mine", "busy-others", "overdue", "untracked"],
       "semantics": "One focusable button named by semanticLabel (\"Washer, in use by Carlos, 34 minutes\"; on a free tile the hint the app passes, \"Start Washer. Hold to choose for how long.\"), activated by tap, Enter and Space, with a long press action when onLongPress is set; the ring, the orb, the liquid, the pill, the glyphs and the visible texts add nothing of their own. While busy it is still that button with its focus, with busySemanticLabel as its value in a live region and no tap or long press action. Drawn at least 44 tall, hit area at least 48",
       "key": "item.beacon.<itemId>",
       "notes": [
@@ -742,7 +744,8 @@
         "The large size is the liquid timer tile of Compapp-design#64, as on the Items artboard and the In use now section of the Dashboard artboard: the 40 glyph tile (size.beacon-lg, a 22 glyph) and a mint chip or the holder's orb on top, the name, the status, and the pill at the bottom. It stays a size of ItemBeacon, with the same key and semantics, so the app keeps its keys and its one-tap start (the whole tile is one button, the pill shows what the tap does). Free and others are Clay; mine is iris with the iris glow (elevation.nav-active). The tile keeps the item, the number and the words visible in every state, so the liquid is redundant; the stories turn the tickers off, so the wave stands at phase 0. The large one grows with text and never clips; its hit area is far above 48.",
         "The tile differs from the artboard where the grid needs it: every tile of the grid has the same shape (the artboard's full-width and two-row iris tiles are a page layout the app may build from two tiles), the numeral is font.display (30/36) and not the 54 to 60 of the artboard, so three digits fit a 160 column at text scale 2.0, and the busy ring sits on a clay circle so it shows on the iris tile too.",
         "Overdue is calm: ember, never a danger colour, and always said in words (overdueLabel), never by colour alone. The chip of a room ignores overdueLabel, so the beacon-overdue story is the others chip: a room chip never says who is late. An overdue item of the person's own is ember too, with an outlined pill. The stories turn the tickers off, so the overdue tile stands at rest.",
-        "Finish: when the person's own item turns free, its liquid drains (motion.liquid-drain, 500 ms), then the tile cools from iris to Clay (motion.liquid-cool, 300 ms), while the free chip springs in from spring.pop's 0.86 on spring.appear (380 / 0.7). Reduce motion fades the liquid, cross-fades the tile in 150 ms and fades the chip in without a scale. Someone else's item turning free has no transition. It is motion only, so it has no story: widget tests cover it."
+        "Finish: when the person's own item turns free, its liquid drains (motion.liquid-drain, 500 ms), then the tile cools from iris to Clay (motion.liquid-cool, 300 ms), while the free chip springs in from spring.pop's 0.86 on spring.appear (380 / 0.7). Reduce motion fades the liquid, cross-fades the tile in 150 ms and fades the chip in without a scale. Someone else's item turning free has no transition. It is motion only, so it has no story: widget tests cover it.",
+        "Untracked: the row under the grid of the Items artboard (\"Fridge · No usage tracking\"). The Glass rule forbids Glass in a scrolling list and the beacon cannot see its scroll view, so the app says where it sits: floating (Glass) only outside the scroll view, Clay otherwise, which is also the budget of the screen's AppGlassGroup. It stays one button, so the app can open the item's sheet from it. The chip of a room ignores tracked and floating (the beacon-untracked story is a free chip)."
       ],
       "stories": [
         "Molecules/ItemBeacon/beacon-free",
@@ -752,13 +755,15 @@
         "Molecules/ItemBeacon/beacon-busy-mine",
         "Molecules/ItemBeacon/beacon-busy-others",
         "Molecules/ItemBeacon/beacon-overdue",
+        "Molecules/ItemBeacon/beacon-untracked",
         "Molecules/ItemBeacon/beacon-large-free",
         "Molecules/ItemBeacon/beacon-large-mine",
         "Molecules/ItemBeacon/beacon-large-others",
         "Molecules/ItemBeacon/beacon-large-busy",
         "Molecules/ItemBeacon/beacon-large-busy-mine",
         "Molecules/ItemBeacon/beacon-large-busy-others",
-        "Molecules/ItemBeacon/beacon-large-overdue"
+        "Molecules/ItemBeacon/beacon-large-overdue",
+        "Molecules/ItemBeacon/beacon-large-untracked"
       ]
     },
     {

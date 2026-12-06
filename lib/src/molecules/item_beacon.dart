@@ -8,6 +8,7 @@ import 'package:compapp_design/src/atoms/app_progress_ring.dart';
 import 'package:compapp_design/src/atoms/app_status_dot.dart';
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:compapp_design/src/foundation/spring_motion.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
@@ -64,9 +65,13 @@ enum ItemBeaconSize { regular, large }
 ///   `AppMotion.wiggleEvery`, that stops after `AppMotion.wiggleTimes`. Under
 ///   reduce motion it does not wiggle; the colour and the words stay.
 ///
+/// An untracked item ([tracked] false) is a row under the grid: Glass when it
+/// is [floating] outside a scroll view, Clay otherwise.
+///
 /// The words always say the state: the liquid adds nothing a screen reader
 /// needs. [caption], [numeral], [level], [holder], [actionLabel] and
-/// [overdueLabel] are drawn by the tile only; the chip ignores them.
+/// [overdueLabel], [tracked] and [floating] are drawn by the tile only; the
+/// chip ignores them.
 ///
 /// While [busy] (an action started from the beacon is running) the glyph
 /// sits in a primary ring, whatever the status, and the beacon keeps its
@@ -103,6 +108,8 @@ class ItemBeacon extends StatelessWidget {
     this.holder,
     this.actionLabel,
     this.overdueLabel,
+    this.tracked = true,
+    this.floating = false,
     super.key,
   }) : assert(semanticLabel != '', 'The beacon needs a spoken label'),
        assert(
@@ -160,11 +167,23 @@ class ItemBeacon extends StatelessWidget {
   /// wiggles it a few times. Ignored while the item is free.
   final String? overdueLabel;
 
+  /// Tile only: false for an item whose usage is not tracked (the fridge). It
+  /// is then a row, not a tile: its glyph, its name and the [statusLabel] ("No
+  /// usage tracking"), with no status, liquid or pill.
+  final bool tracked;
+
+  /// Untracked row only: true when it sits outside a scroll view, under the
+  /// grid, where it is Glass. False (the default) is Clay, for a row that
+  /// scrolls: Glass never sits inside a scrolling list.
+  final bool floating;
+
   static void _ignore() {}
 
   @override
   Widget build(BuildContext context) {
-    if (size == ItemBeaconSize.large) return _LiquidTile(this);
+    if (size == ItemBeaconSize.large) {
+      return tracked ? _LiquidTile(this) : _UntrackedRow(this);
+    }
     final scheme = Theme.of(context).colorScheme;
     final colors = context.appColors;
 
@@ -415,34 +434,7 @@ class _LiquidTileState extends State<_LiquidTile>
       ),
     };
 
-    final glyph = AppIcon(
-      beacon.item.icon,
-      size: AppSizes.beaconLgGlyph,
-      color: beacon.busy ? scheme.onSurface : ink,
-    );
-    final leading = SizedBox.square(
-      dimension: AppSizes.beaconLg,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: beacon.busy
-              ? scheme.surfaceContainerLowest
-              : (mine ? colors.irisDeep : scheme.surfaceContainerHigh),
-          shape: BoxShape.circle,
-        ),
-        child: beacon.busy
-            ? Stack(
-                alignment: Alignment.center,
-                children: [
-                  const AppProgressRing(
-                    semanticLabel: null,
-                    size: AppSizes.beaconLg,
-                  ),
-                  glyph,
-                ],
-              )
-            : Center(child: glyph),
-      ),
-    );
+    final leading = _GlyphTile(beacon, onIris: mine);
 
     final trailing = switch (beacon.status) {
       ItemStatus.free => _appearing(_FreeChip(beacon.statusLabel)),
@@ -526,42 +518,15 @@ class _LiquidTileState extends State<_LiquidTile>
       ),
     );
 
-    final button = TextButton(
-      key: Key('item.beacon.${beacon.item.id}'),
-      onPressed: beacon.busy ? ItemBeacon._ignore : beacon.onTap,
-      onLongPress: beacon.busy && beacon.onLongPress != null
-          ? ItemBeacon._ignore
-          : beacon.onLongPress,
-      style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(
-          Size(AppSizes.minTarget, AppSizes.minTarget),
+    final button = _TileButton(
+      beacon,
+      ink: ink,
+      radius: _radius,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: AppSizes.itemTile - 2 * _padding,
         ),
-        padding: const WidgetStatePropertyAll(EdgeInsets.all(_padding)),
-        shape: const WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: _radius),
-        ),
-        alignment: AlignmentDirectional.topStart,
-        foregroundColor: WidgetStatePropertyAll(ink),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        // A busy tile stays focusable but is inert: no ink and no click sound
-        // on Enter, Space or a switch-access activation.
-        overlayColor: beacon.busy
-            ? const WidgetStatePropertyAll(Colors.transparent)
-            : null,
-        splashFactory: beacon.busy ? NoSplash.splashFactory : null,
-        enableFeedback: beacon.busy ? false : null,
-      ),
-      child: Semantics(
-        label: beacon.semanticLabel,
-        value: beacon.busy ? beacon.busySemanticLabel : null,
-        liveRegion: beacon.busy,
-        excludeSemantics: true,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppSizes.itemTile - 2 * _padding,
-          ),
-          child: content,
-        ),
+        child: content,
       ),
     );
 
@@ -821,6 +786,163 @@ class _Pill extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The round glyph tile of a large beacon: sunken, or iris-deep on the iris
+/// tile. While busy, a primary ring on a clay circle, so it shows on iris too.
+class _GlyphTile extends StatelessWidget {
+  const new(this.beacon, {this.onIris = false});
+
+  final ItemBeacon beacon;
+  final bool onIris;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = context.appColors;
+    final busy = beacon.busy;
+    final glyph = AppIcon(
+      beacon.item.icon,
+      size: AppSizes.beaconLgGlyph,
+      color: onIris && !busy ? scheme.onPrimary : scheme.onSurface,
+    );
+    return SizedBox.square(
+      dimension: AppSizes.beaconLg,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: busy
+              ? scheme.surfaceContainerLowest
+              : (onIris ? colors.irisDeep : scheme.surfaceContainerHigh),
+          shape: BoxShape.circle,
+        ),
+        child: busy
+            ? Stack(
+                alignment: Alignment.center,
+                children: [
+                  const AppProgressRing(
+                    semanticLabel: null,
+                    size: AppSizes.beaconLg,
+                  ),
+                  glyph,
+                ],
+              )
+            : Center(child: glyph),
+      ),
+    );
+  }
+}
+
+/// The button of a large beacon, over its surface: transparent, named by the
+/// spoken label, and inert while busy.
+class _TileButton extends StatelessWidget {
+  const new(
+    this.beacon, {
+    required this.ink,
+    required this.radius,
+    required this.child,
+  });
+
+  final ItemBeacon beacon;
+  final Color ink;
+  final BorderRadius radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final busy = beacon.busy;
+    return TextButton(
+      key: Key('item.beacon.${beacon.item.id}'),
+      onPressed: busy ? ItemBeacon._ignore : beacon.onTap,
+      onLongPress: busy && beacon.onLongPress != null
+          ? ItemBeacon._ignore
+          : beacon.onLongPress,
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(
+          Size(AppSizes.minTarget, AppSizes.minTarget),
+        ),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.all(_LiquidTile._padding),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: radius),
+        ),
+        alignment: AlignmentDirectional.topStart,
+        foregroundColor: WidgetStatePropertyAll(ink),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        // A busy beacon stays focusable but is inert: no ink and no click
+        // sound on Enter, Space or a switch-access activation.
+        overlayColor: busy
+            ? const WidgetStatePropertyAll(Colors.transparent)
+            : null,
+        splashFactory: busy ? NoSplash.splashFactory : null,
+        enableFeedback: busy ? false : null,
+      ),
+      child: Semantics(
+        label: beacon.semanticLabel,
+        value: busy ? beacon.busySemanticLabel : null,
+        liveRegion: busy,
+        excludeSemantics: true,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// The row of an untracked item, under the grid: the glyph tile, the name
+/// and the [ItemBeacon.statusLabel], on Glass when it floats and on Clay
+/// otherwise, with `radius.row`.
+class _UntrackedRow extends StatelessWidget {
+  const new(this.beacon);
+
+  final ItemBeacon beacon;
+
+  static const _radius = BorderRadius.all(Radius.circular(AppRadius.row));
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final button = _TileButton(
+      beacon,
+      ink: scheme.onSurface,
+      radius: _radius,
+      child: Row(
+        spacing: _LiquidTile._padding,
+        children: [
+          _GlyphTile(beacon),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  beacon.item.name,
+                  style: AppTypography.label.copyWith(color: scheme.onSurface),
+                ),
+                Text(
+                  beacon.statusLabel,
+                  style: AppTypography.caption.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return IgnorePointer(
+      ignoring: beacon.busy,
+      child: PressFeedback(
+        enabled: !beacon.busy,
+        child: beacon.floating
+            ? GlassSurface(borderRadius: _radius, child: button)
+            : DecoratedBox(
+                decoration: ClayDecoration.of(context, borderRadius: _radius),
+                child: button,
+              ),
       ),
     );
   }
