@@ -48,34 +48,34 @@ void main() {
     });
 
     test('clearing the selection fades the outline out', () {
-      final outline = GlasshouseOutlineMotion('a');
-      outline.select(null, Duration.zero);
+      final outline = GlasshouseOutlineMotion('a')..select(null, Duration.zero);
       expect(outline.selected, isNull);
       expect(_at(outline, Duration.zero), {'a': 1});
       expect(_at(outline, AppMotion.roomOutline), isEmpty);
     });
 
     test('a change midway fades on from where the outline was', () {
-      final outline = GlasshouseOutlineMotion(null)..curve = Curves.linear;
-      outline.select('a', Duration.zero);
       final quarter = AppMotion.roomOutline ~/ 4;
-      outline.select(null, quarter);
+      final outline = GlasshouseOutlineMotion(null)
+        ..curve = Curves.linear
+        ..select('a', Duration.zero)
+        ..select(null, quarter);
       expect(_at(outline, quarter)['a'], closeTo(0.25, 0.01));
       expect(_at(outline, quarter * 3)['a'], closeTo(0.125, 0.01));
       expect(_at(outline, quarter + AppMotion.roomOutline), isEmpty);
     });
 
     test('selecting the same room again changes nothing', () {
-      final outline = GlasshouseOutlineMotion('a');
-      outline.select('a', const Duration(seconds: 3));
+      final outline = GlasshouseOutlineMotion('a')
+        ..select('a', const Duration(seconds: 3));
       expect(outline.settledAt(const Duration(seconds: 3)), isTrue);
       expect(_at(outline, const Duration(seconds: 3)), {'a': 1});
     });
 
     test('under reduce motion it takes the length it is given', () {
       final outline = GlasshouseOutlineMotion(null)
-        ..length = AppMotion.roomOutlineReduced.duration;
-      outline.select('a', Duration.zero);
+        ..length = AppMotion.roomOutlineReduced.duration
+        ..select('a', Duration.zero);
       final length = AppMotion.roomOutlineReduced.duration;
       expect(outline.settledAt(length - _ms), isFalse);
       expect(outline.settledAt(length), isTrue);
