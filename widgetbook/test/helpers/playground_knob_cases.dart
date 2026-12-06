@@ -848,6 +848,28 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'true',
       (t) => expect(_widget<CodeCard>(t).copied, isTrue),
     ),
+    KnobCase('hint', 'Zed', (t) => expect(_widget<CodeCard>(t).hint, 'Zed')),
+    KnobCase(
+      'regenerateLabel',
+      'Zed',
+      (t) => expect(_widget<CodeCard>(t).regenerateLabel, 'Zed'),
+    ),
+    KnobCase(
+      'regenerateEnabled',
+      'false',
+      (t) => expect(_widget<CodeCard>(t).onRegenerate, isNull),
+    ),
+    KnobCase(
+      'sheenDriven',
+      'true',
+      (t) => expect(_widget<CodeCard>(t).sheenPosition, isNotNull),
+    ),
+    KnobCase(
+      'sheenPosition',
+      '0.5',
+      (t) => expect(_widget<CodeCard>(t).sheenPosition?.value, 0.5),
+      also: {'sheenDriven': 'true'},
+    ),
   ],
   'AppFreshnessBar': [
     KnobCase(

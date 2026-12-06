@@ -586,15 +586,19 @@ void main() {
           'copyLabel': '',
           'copiedLabel': '',
           'shareLabel': '',
+          'hint': '',
+          'regenerateLabel': '',
         },
       );
 
       final card = tester.widget<CodeCard>(find.byType(CodeCard));
-      expect(card.code, '4829 1736');
+      expect(card.code, 'K7M4 QX2P');
       expect(card.label, 'Your personal code');
-      expect(card.copyLabel, 'Copy');
+      expect(card.copyLabel, 'Copy code');
       expect(card.copiedLabel, 'Copied');
-      expect(card.shareLabel, 'Share');
+      expect(card.shareLabel, 'Share code');
+      expect(card.hint, isNull, reason: 'an empty hint leaves it out');
+      expect(card.regenerateLabel, isNull);
     });
 
     testWidgets('an item beacon falls back to the sample spoken label', (
