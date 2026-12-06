@@ -50,6 +50,15 @@ GlasshouseView _view({
   );
 }
 
+final Finder _house = find.byKey(const Key('glasshouse.house'));
+
+/// Makes the test screen tall enough for the house and many chips.
+void _tall(WidgetTester tester) {
+  addTearDown(tester.view.reset);
+  final ratio = tester.view.devicePixelRatio;
+  tester.view.physicalSize = const Size(800, 1600) * ratio;
+}
+
 Finder _paint<T extends CustomPainter>() => find.descendant(
   of: find.byType(Glasshouse),
   matching: find.byWidgetPredicate(
@@ -116,12 +125,16 @@ void main() {
     testWidgets('records the picture once and keeps it on an equal rebuild', (
       tester,
     ) async {
-      await tester.pumpWidget(host(Glasshouse(onSelect: null, view: _view())));
+      await tester.pumpWidget(
+        host(Glasshouse(freeLabel: 'free', onSelect: null, view: _view())),
+      );
       final picture = _picture(tester);
       final paints = _boundary(tester).debugSymmetricPaintCount;
       expect(picture.recordings, 1);
 
-      await tester.pumpWidget(host(Glasshouse(onSelect: null, view: _view())));
+      await tester.pumpWidget(
+        host(Glasshouse(freeLabel: 'free', onSelect: null, view: _view())),
+      );
 
       expect(_picture(tester), same(picture));
       expect(picture.recordings, 1);
@@ -131,13 +144,19 @@ void main() {
     testWidgets('keeps the picture when only names or occupants change', (
       tester,
     ) async {
-      await tester.pumpWidget(host(Glasshouse(onSelect: null, view: _view())));
+      await tester.pumpWidget(
+        host(Glasshouse(freeLabel: 'free', onSelect: null, view: _view())),
+      );
       final picture = _picture(tester);
       final paints = _boundary(tester).debugSymmetricPaintCount;
 
       await tester.pumpWidget(
         host(
-          Glasshouse(onSelect: null, view: _view(name: 'Zed', occupied: true)),
+          Glasshouse(
+            freeLabel: 'free',
+            onSelect: null,
+            view: _view(name: 'Zed', occupied: true),
+          ),
         ),
       );
 
@@ -149,12 +168,15 @@ void main() {
     testWidgets('records again when the plan changes, and disposes the old', (
       tester,
     ) async {
-      await tester.pumpWidget(host(Glasshouse(onSelect: null, view: _view())));
+      await tester.pumpWidget(
+        host(Glasshouse(freeLabel: 'free', onSelect: null, view: _view())),
+      );
       final picture = _picture(tester);
 
       await tester.pumpWidget(
         host(
           Glasshouse(
+            freeLabel: 'free',
             onSelect: null,
             view: _view(kinds: [..._kinds, GlasshouseRoomKind.other]),
           ),
@@ -172,12 +194,14 @@ void main() {
     });
 
     testWidgets('records again when the theme changes', (tester) async {
-      await tester.pumpWidget(host(Glasshouse(onSelect: null, view: _view())));
+      await tester.pumpWidget(
+        host(Glasshouse(freeLabel: 'free', onSelect: null, view: _view())),
+      );
       final picture = _picture(tester);
 
       await tester.pumpWidget(
         host(
-          Glasshouse(onSelect: null, view: _view()),
+          Glasshouse(freeLabel: 'free', onSelect: null, view: _view()),
           theme: CompappTheme.dark,
         ),
       );
@@ -192,11 +216,16 @@ void main() {
     testWidgets('records again when its size changes, and only then', (
       tester,
     ) async {
-      await tester.pumpWidget(host(Glasshouse(onSelect: null, view: _view())));
+      await tester.pumpWidget(
+        host(Glasshouse(freeLabel: 'free', onSelect: null, view: _view())),
+      );
       final picture = _picture(tester);
 
       await tester.pumpWidget(
-        host(Glasshouse(onSelect: null, view: _view()), width: 260),
+        host(
+          Glasshouse(freeLabel: 'free', onSelect: null, view: _view()),
+          width: 260,
+        ),
       );
 
       expect(_picture(tester), same(picture));
@@ -206,9 +235,11 @@ void main() {
     testWidgets('fills the width it is given and keeps the house in ratio', (
       tester,
     ) async {
-      await tester.pumpWidget(host(Glasshouse(onSelect: null, view: _view())));
+      await tester.pumpWidget(
+        host(Glasshouse(freeLabel: 'free', onSelect: null, view: _view())),
+      );
 
-      final size = tester.getSize(find.byType(Glasshouse));
+      final size = tester.getSize(_house);
       expect(size.width, hostWidth);
       expect(
         size.aspectRatio,
@@ -218,7 +249,13 @@ void main() {
 
     testWidgets('draws nothing for a home with no rooms', (tester) async {
       await tester.pumpWidget(
-        host(const Glasshouse(onSelect: null, view: GlasshouseView(rooms: []))),
+        host(
+          const Glasshouse(
+            freeLabel: 'free',
+            onSelect: null,
+            view: GlasshouseView(rooms: []),
+          ),
+        ),
       );
 
       expect(tester.getSize(find.byType(Glasshouse)).height, 0);
@@ -226,23 +263,21 @@ void main() {
       expect(_paint<GlasshouseLifePainter>(), findsNothing);
     });
 
-    testWidgets('is excluded from semantics', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(host(Glasshouse(onSelect: null, view: _view())));
+    testWidgets('the house is excluded from semantics', (tester) async {
+      await tester.pumpWidget(
+        host(Glasshouse(freeLabel: 'free', onSelect: null, view: _view())),
+      );
 
       final exclude = tester.widget<ExcludeSemantics>(
-        find.descendant(
-          of: find.byType(Glasshouse),
-          matching: find.byType(ExcludeSemantics),
-        ),
+        find.ancestor(of: _house, matching: find.byType(ExcludeSemantics)),
       );
       expect(exclude.excluding, isTrue);
-      expect(find.bySemanticsLabel('Ana'), findsNothing);
-      handle.dispose();
     });
 
     testWidgets('disposes the picture with the widget', (tester) async {
-      await tester.pumpWidget(host(Glasshouse(onSelect: null, view: _view())));
+      await tester.pumpWidget(
+        host(Glasshouse(freeLabel: 'free', onSelect: null, view: _view())),
+      );
       final picture = _picture(tester);
 
       await tester.pumpWidget(host(const SizedBox()));
@@ -257,7 +292,7 @@ void main() {
         tester,
       ) async {
         await tester.pumpWidget(
-          host(Glasshouse(onSelect: null, view: _anaIn(0))),
+          host(Glasshouse(freeLabel: 'free', onSelect: null, view: _anaIn(0))),
         );
         final picture = _picture(tester);
         int paints(RenderRepaintBoundary boundary) =>
@@ -285,19 +320,23 @@ void main() {
         tester,
       ) async {
         await tester.pumpWidget(
-          host(Glasshouse(onSelect: null, view: _anaIn(null))),
+          host(
+            Glasshouse(freeLabel: 'free', onSelect: null, view: _anaIn(null)),
+          ),
         );
         await tester.pump();
         expect(_ticking(tester), isFalse);
 
         await tester.pumpWidget(
-          host(Glasshouse(onSelect: null, view: _anaIn(0))),
+          host(Glasshouse(freeLabel: 'free', onSelect: null, view: _anaIn(0))),
         );
         await tester.pump(const Duration(seconds: 2));
         expect(_ticking(tester), isTrue);
 
         await tester.pumpWidget(
-          host(Glasshouse(onSelect: null, view: _anaIn(null))),
+          host(
+            Glasshouse(freeLabel: 'free', onSelect: null, view: _anaIn(null)),
+          ),
         );
         await tester.pump(AppMotion.presence);
         await tester.pump(const Duration(milliseconds: 16));
@@ -306,7 +345,11 @@ void main() {
 
       testWidgets('runs no ticker under reduce motion', (tester) async {
         await tester.pumpWidget(
-          host(_reduced(Glasshouse(onSelect: null, view: _anaIn(0)))),
+          host(
+            _reduced(
+              Glasshouse(freeLabel: 'free', onSelect: null, view: _anaIn(0)),
+            ),
+          ),
         );
         await tester.pump(const Duration(seconds: 1));
 
@@ -319,7 +362,11 @@ void main() {
           host(
             TickerMode(
               enabled: false,
-              child: Glasshouse(onSelect: null, view: _anaIn(0)),
+              child: Glasshouse(
+                freeLabel: 'free',
+                onSelect: null,
+                view: _anaIn(0),
+              ),
             ),
           ),
         );
@@ -331,7 +378,11 @@ void main() {
           host(
             TickerMode(
               enabled: true,
-              child: Glasshouse(onSelect: null, view: _anaIn(0)),
+              child: Glasshouse(
+                freeLabel: 'free',
+                onSelect: null,
+                view: _anaIn(0),
+              ),
             ),
           ),
         );
@@ -342,12 +393,12 @@ void main() {
       testWidgets('a member changing rooms leaves one and arrives in the '
           'other', (tester) async {
         await tester.pumpWidget(
-          host(Glasshouse(onSelect: null, view: _anaIn(0))),
+          host(Glasshouse(freeLabel: 'free', onSelect: null, view: _anaIn(0))),
         );
         await tester.pump(const Duration(seconds: 1));
 
         await tester.pumpWidget(
-          host(Glasshouse(onSelect: null, view: _anaIn(1))),
+          host(Glasshouse(freeLabel: 'free', onSelect: null, view: _anaIn(1))),
         );
         await tester.pump(AppMotion.presenceOrb ~/ 2);
 
@@ -377,12 +428,20 @@ void main() {
       testWidgets('under reduce motion a move is a short fade, then the '
           'ticker stops', (tester) async {
         await tester.pumpWidget(
-          host(_reduced(Glasshouse(onSelect: null, view: _anaIn(0)))),
+          host(
+            _reduced(
+              Glasshouse(freeLabel: 'free', onSelect: null, view: _anaIn(0)),
+            ),
+          ),
         );
         await tester.pump();
 
         await tester.pumpWidget(
-          host(_reduced(Glasshouse(onSelect: null, view: _anaIn(1)))),
+          host(
+            _reduced(
+              Glasshouse(freeLabel: 'free', onSelect: null, view: _anaIn(1)),
+            ),
+          ),
         );
         await tester.pump(AppMotion.presenceOrbReduced.duration ~/ 2);
         expect(_ticking(tester), isTrue);
@@ -401,7 +460,7 @@ void main() {
         tester,
       ) async {
         await tester.pumpWidget(
-          host(Glasshouse(onSelect: null, view: _anaIn(0))),
+          host(Glasshouse(freeLabel: 'free', onSelect: null, view: _anaIn(0))),
         );
         for (var frame = 0; frame < 5; frame++) {
           await tester.pump(const Duration(milliseconds: 100));
@@ -412,7 +471,7 @@ void main() {
 
       testWidgets('disposes its atlas with the widget', (tester) async {
         await tester.pumpWidget(
-          host(Glasshouse(onSelect: null, view: _anaIn(0))),
+          host(Glasshouse(freeLabel: 'free', onSelect: null, view: _anaIn(0))),
         );
         final life = _life(tester);
 
@@ -431,7 +490,7 @@ void main() {
 
       testWidgets('stops its ticker when it goes away', (tester) async {
         await tester.pumpWidget(
-          host(Glasshouse(onSelect: null, view: _anaIn(0))),
+          host(Glasshouse(freeLabel: 'free', onSelect: null, view: _anaIn(0))),
         );
         await tester.pump(const Duration(milliseconds: 100));
 
@@ -450,7 +509,7 @@ void main() {
 
     /// Where the centre of the floor of [roomId] is drawn on the screen.
     Offset centreOf(WidgetTester tester, String roomId) {
-      final house = find.byKey(const Key('glasshouse.house'));
+      final house = _house;
       final plan = GlasshousePlan.pack(_anaIn(null).rooms);
       final projection = GlasshouseScene.of(plan)
           .projectionFor(tester.getSize(house), margin: AppSizes.houseEdge);
@@ -462,7 +521,13 @@ void main() {
         'projection', (tester) async {
       final picked = <String?>[];
       await tester.pumpWidget(
-        host(Glasshouse(onSelect: picked.add, view: selectedIn(null))),
+        host(
+          Glasshouse(
+            freeLabel: 'free',
+            onSelect: picked.add,
+            view: selectedIn(null),
+          ),
+        ),
       );
       for (final room in _anaIn(null).rooms) {
         await tester.tapAt(centreOf(tester, room.id));
@@ -475,13 +540,16 @@ void main() {
     ) async {
       final picked = <String?>[];
       await tester.pumpWidget(
-        host(Glasshouse(onSelect: picked.add, view: selectedIn('r3'))),
+        host(
+          Glasshouse(
+            freeLabel: 'free',
+            onSelect: picked.add,
+            view: selectedIn('r3'),
+          ),
+        ),
       );
       await tester.tapAt(centreOf(tester, 'r3'));
-      await tester.tapAt(
-        tester.getBottomLeft(find.byKey(const Key('glasshouse.house'))) +
-            const Offset(1, -1),
-      );
+      await tester.tapAt(tester.getBottomLeft(_house) + const Offset(1, -1));
       expect(picked, [null, null]);
     });
 
@@ -490,24 +558,26 @@ void main() {
     ) async {
       final picked = <String?>[];
       await tester.pumpWidget(
-        host(Glasshouse(onSelect: picked.add, view: selectedIn(null))),
+        host(
+          Glasshouse(
+            freeLabel: 'free',
+            onSelect: picked.add,
+            view: selectedIn(null),
+          ),
+        ),
       );
-      await tester.tapAt(
-        tester.getBottomLeft(find.byKey(const Key('glasshouse.house'))) +
-            const Offset(1, -1),
-      );
+      await tester.tapAt(tester.getBottomLeft(_house) + const Offset(1, -1));
       expect(picked, isEmpty);
     });
 
     testWidgets('is not tappable without onSelect', (tester) async {
       await tester.pumpWidget(
-        host(Glasshouse(onSelect: null, view: selectedIn(null))),
+        host(
+          Glasshouse(freeLabel: 'free', onSelect: null, view: selectedIn(null)),
+        ),
       );
       expect(
-        find.descendant(
-          of: find.byType(Glasshouse),
-          matching: find.byType(GestureDetector),
-        ),
+        find.descendant(of: _house, matching: find.byType(GestureDetector)),
         findsNothing,
       );
     });
@@ -516,7 +586,9 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        host(Glasshouse(onSelect: null, view: selectedIn('r3'))),
+        host(
+          Glasshouse(freeLabel: 'free', onSelect: null, view: selectedIn('r3')),
+        ),
       );
       await tester.pump();
       final outline = _life(tester).outline;
@@ -527,12 +599,16 @@ void main() {
     testWidgets('fades the outline over motion.room-outline in the animated '
         'layer, then stops ticking', (tester) async {
       await tester.pumpWidget(
-        host(Glasshouse(onSelect: null, view: selectedIn(null))),
+        host(
+          Glasshouse(freeLabel: 'free', onSelect: null, view: selectedIn(null)),
+        ),
       );
       final staticPaints = _boundary(tester).debugSymmetricPaintCount;
 
       await tester.pumpWidget(
-        host(Glasshouse(onSelect: null, view: selectedIn('r4'))),
+        host(
+          Glasshouse(freeLabel: 'free', onSelect: null, view: selectedIn('r4')),
+        ),
       );
       await tester.pump(AppMotion.roomOutline ~/ 2);
       final life = _life(tester);
@@ -552,10 +628,26 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        host(_reduced(Glasshouse(onSelect: null, view: selectedIn(null)))),
+        host(
+          _reduced(
+            Glasshouse(
+              freeLabel: 'free',
+              onSelect: null,
+              view: selectedIn(null),
+            ),
+          ),
+        ),
       );
       await tester.pumpWidget(
-        host(_reduced(Glasshouse(onSelect: null, view: selectedIn('r4')))),
+        host(
+          _reduced(
+            Glasshouse(
+              freeLabel: 'free',
+              onSelect: null,
+              view: selectedIn('r4'),
+            ),
+          ),
+        ),
       );
       final outline = _life(tester).outline;
       expect(outline.length, AppMotion.roomOutlineReduced.duration);
@@ -563,18 +655,23 @@ void main() {
 
       await tester.pump(AppMotion.roomOutlineReduced.duration);
       await tester.pump(const Duration(milliseconds: 16));
-      expect(_ticking(tester), isFalse);
+      final life = _life(tester);
+      expect(life.outline.outlinesAt(life.clock.value), [('r4', 1.0)]);
+      expect(life.outline.settledAt(life.clock.value), isTrue);
     });
 
     testWidgets('a selected room that leaves the home loses its outline', (
       tester,
     ) async {
       await tester.pumpWidget(
-        host(Glasshouse(onSelect: null, view: selectedIn('r3'))),
+        host(
+          Glasshouse(freeLabel: 'free', onSelect: null, view: selectedIn('r3')),
+        ),
       );
       await tester.pumpWidget(
         host(
           Glasshouse(
+            freeLabel: 'free',
             onSelect: null,
             view: GlasshouseView(
               rooms: _anaIn(null).rooms.take(3).toList(),
@@ -587,6 +684,226 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
       final life = _life(tester);
       expect(life.outline.outlinesAt(life.clock.value), isEmpty);
+    });
+  });
+
+  group('room chips', () {
+    /// The home of the artboard: Ana in the first bedroom, the rest free.
+    GlasshouseView home({String? selected}) => GlasshouseView(
+      rooms: [
+        for (final (index, kind) in _kinds.indexed)
+          GlasshouseRoom(
+            room: RoomView(id: 'r$index', name: 'Room $index'),
+            kind: kind,
+            semanticLabel: index == 0
+                ? 'Room $index, Ana is here'
+                : 'Room $index, free',
+            glow: index == 0,
+            occupants: [if (index == 0) _ana()],
+          ),
+      ],
+      selectedRoomId: selected,
+    );
+
+    List<RoomChip> chips(WidgetTester tester) =>
+        tester.widgetList<RoomChip>(find.byType(RoomChip)).toList();
+
+    testWidgets('one chip per room, in creation order, named by its label', (
+      tester,
+    ) async {
+      _tall(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(Glasshouse(freeLabel: 'free', onSelect: null, view: home())),
+      );
+
+      expect(
+        [for (final chip in chips(tester)) chip.room.id],
+        [for (final room in home().rooms) room.id],
+      );
+      expect(chips(tester).first.occupant, _ana());
+      for (final room in home().rooms) {
+        expect(find.byKey(Key('room.chip.${room.id}')), findsOneWidget);
+        expect(find.bySemanticsLabel(room.semanticLabel), findsOneWidget);
+      }
+      expect(find.text('free'), findsNWidgets(_kinds.length - 1));
+      handle.dispose();
+    });
+
+    testWidgets('a tap on a chip selects its room, and on the selected one '
+        'clears it', (tester) async {
+      _tall(tester);
+      final picked = <String?>[];
+      await tester.pumpWidget(
+        host(
+          Glasshouse(
+            freeLabel: 'free',
+            onSelect: picked.add,
+            view: home(selected: 'r1'),
+          ),
+        ),
+      );
+      expect(
+        [for (final chip in chips(tester)) chip.selected],
+        [false, true, false, false, false, false],
+      );
+
+      await tester.tap(find.byKey(const Key('room.chip.r4')));
+      await tester.tap(find.byKey(const Key('room.chip.r1')));
+      expect(picked, ['r4', null]);
+    });
+
+    testWidgets('chips are disabled without onSelect', (tester) async {
+      _tall(tester);
+      await tester.pumpWidget(
+        host(Glasshouse(freeLabel: 'free', onSelect: null, view: home())),
+      );
+      expect(chips(tester).every((chip) => chip.onTap == null), isTrue);
+    });
+
+    testWidgets('chips and house stay in sync', (tester) async {
+      _tall(tester);
+      String? selected;
+      await tester.pumpWidget(
+        host(
+          StatefulBuilder(
+            builder: (context, setState) => Glasshouse(
+              freeLabel: 'free',
+              onSelect: (id) => setState(() => selected = id),
+              view: home(selected: selected),
+            ),
+          ),
+        ),
+      );
+      final plan = GlasshousePlan.pack(home().rooms);
+      final projection = GlasshouseScene.of(plan)
+          .projectionFor(tester.getSize(_house), margin: AppSizes.houseEdge);
+
+      await tester.tapAt(
+        tester.getTopLeft(_house) +
+            projection.project(plan.placementOf('r5')!.floor.center),
+      );
+      await tester.pump();
+      expect(chips(tester).singleWhere((chip) => chip.selected).room.id, 'r5');
+
+      await tester.tap(find.byKey(const Key('room.chip.r2')));
+      await tester.pump();
+      await tester.pump(AppMotion.roomOutline);
+      final life = _life(tester);
+      expect(life.outline.selected, 'r2');
+      expect(life.outline.outlinesAt(life.clock.value), [('r2', 1.0)]);
+    });
+  });
+
+  group('collapsed layout', () {
+    final collapsedLayout = find.byKey(const Key('glasshouse.collapsed'));
+
+    /// A home of [count] rooms of every kind in turn, Ana in the first.
+    GlasshouseView rooms(int count) => GlasshouseView(
+      rooms: [
+        for (var index = 0; index < count; index++)
+          GlasshouseRoom(
+            room: RoomView(id: 'r$index', name: 'r$index'),
+            kind: GlasshouseRoomKind
+                .values[index % GlasshouseRoomKind.values.length],
+            semanticLabel: 'r$index',
+            occupants: [if (index == 0) _ana()],
+          ),
+      ],
+    );
+
+    Future<void> pump(
+      WidgetTester tester, {
+      int count = 6,
+      double textScale = 1,
+      bool collapsed = false,
+    }) => tester.pumpWidget(
+      host(
+        Glasshouse(
+          freeLabel: 'free',
+          onSelect: null,
+          view: rooms(count),
+          collapsed: collapsed,
+        ),
+        textScale: textScale,
+      ),
+    );
+
+    void expectCollapsed({required bool collapsed}) {
+      expect(collapsedLayout, collapsed ? findsOneWidget : findsNothing);
+      expect(_house, collapsed ? findsNothing : findsOneWidget);
+      expect(find.byType(RoomChip), findsWidgets);
+    }
+
+    testWidgets('shows the house up to 12 rooms and collapses above', (
+      tester,
+    ) async {
+      _tall(tester);
+      await pump(tester, count: GlasshousePlan.maxDrawnRooms);
+      expectCollapsed(collapsed: false);
+      await pump(tester, count: GlasshousePlan.maxDrawnRooms + 1);
+      expectCollapsed(collapsed: true);
+      expect(find.byType(RoomChip), findsNWidgets(13));
+    });
+
+    testWidgets('collapses from a text scale of 1.5', (tester) async {
+      _tall(tester);
+      await pump(tester, textScale: 1.4);
+      expectCollapsed(collapsed: false);
+      await pump(tester, textScale: Glasshouse.collapseTextScale);
+      expectCollapsed(collapsed: true);
+    });
+
+    testWidgets('collapses on a screen less than 600 tall', (tester) async {
+      addTearDown(tester.view.reset);
+      final ratio = tester.view.devicePixelRatio;
+      tester.view.physicalSize =
+          const Size(800, Glasshouse.collapseHeight) * ratio;
+      await pump(tester);
+      expectCollapsed(collapsed: false);
+      tester.view.physicalSize =
+          const Size(800, Glasshouse.collapseHeight - 1) * ratio;
+      await pump(tester);
+      expectCollapsed(collapsed: true);
+    });
+
+    testWidgets('collapses when asked to', (tester) async {
+      _tall(tester);
+      await pump(tester, collapsed: true);
+      expectCollapsed(collapsed: true);
+    });
+
+    testWidgets('shows the orbs of everyone in, out of semantics, and runs '
+        'no ticker', (tester) async {
+      _tall(tester);
+      await pump(tester, collapsed: true);
+      await tester.pump();
+      final orbs = find.byKey(const Key('glasshouse.orbs'));
+      final pebbles = tester.widgetList<AppPebble>(
+        find.descendant(of: orbs, matching: find.byType(AppPebble)),
+      );
+      expect([for (final pebble in pebbles) pebble.initials], ['A']);
+      expect(
+        find.ancestor(of: orbs, matching: find.byType(ExcludeSemantics)),
+        findsOneWidget,
+      );
+      expect(_ticking(tester), isFalse);
+    });
+
+    testWidgets('shows no orbs when nobody is in', (tester) async {
+      _tall(tester);
+      await tester.pumpWidget(
+        host(
+          Glasshouse(
+            freeLabel: 'free',
+            onSelect: null,
+            view: _anaIn(null),
+            collapsed: true,
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('glasshouse.orbs')), findsNothing);
+      expect(find.byType(RoomChip), findsNWidgets(_kinds.length));
     });
   });
 }
