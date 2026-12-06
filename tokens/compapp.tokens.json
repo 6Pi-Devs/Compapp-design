@@ -230,6 +230,9 @@
     "border-room": { "$type": "dimension", "$value": "1.5px", "$description": "border of a room tile, solid or dashed" },
     "border-control": { "$type": "dimension", "$value": "1.5px", "$description": "ink border of an outlined control: the secondary button" },
     "ribbon": { "$type": "dimension", "$value": "28px", "$description": "least height of an event ribbon, it grows with its text" },
+    "calendar-day": { "$type": "dimension", "$value": "38px", "$description": "least side of the disc of a day of the month grid: today and the lens of the selected day, it grows with its number" },
+    "calendar-band": { "$type": "dimension", "$value": "16px", "$description": "height of the band under the discs of a week of the month grid, where its markers and ribbons go" },
+    "calendar-marker": { "$type": "dimension", "$value": "6px", "$description": "side of the dot of a kind of event in the band of a day of the month grid" },
     "activity-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the glyph tile of an activity row" },
     "code-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the round glyph tile beside the title of the code card" },
     "presence-control": { "$type": "dimension", "$value": "68px", "$description": "v1 height of the presence controls; no component uses it since #61, kept until a breaking release" },
@@ -245,6 +248,7 @@
     "house-loader-width": { "$type": "dimension", "$value": "344px", "$description": "widest the house of the house loader draws, as on the Dashboard · loading artboard; it shrinks to fit a narrower column" },
     "house-shadow-blur": { "$type": "dimension", "$value": "14px", "$description": "blur sigma of the glow under the house loader, the CSS blur(14px)" },
     "house-edge": { "$type": "dimension", "$value": "0.7px", "$description": "white edge of every face and floor of the Glasshouse, at the artboard's scale; it scales with the house" },
+    "callout-width": { "$type": "dimension", "$value": "188px", "$description": "least width of the Glass callout of a selected room of the Glasshouse, as on the Dashboard artboard; it grows with its content up to the width of the house" },
     "house-outline": { "$type": "dimension", "$value": "2.4px", "$description": "iris outline of the floor of the selected room of the Glasshouse, at the artboard's scale; it scales with the house" }
   },
   "state-layer": {

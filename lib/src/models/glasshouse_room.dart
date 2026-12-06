@@ -8,10 +8,13 @@ import 'package:flutter/foundation.dart';
 /// name), what it is ([kind]), whether it [glow]s, who is in it and what runs
 /// in it.
 ///
-/// [semanticLabel] is the spoken name of the room ("Kitchen, Marta is here,
-/// oven running"), which must contain the visible name of the room in the
-/// same words (WCAG 2.5.3, label in name). The [occupants] are drawn as orbs
-/// in the room, each in their own light, and the [beacons] float above it.
+/// [semanticLabel] is the spoken label of the room's chip, the semantic twin
+/// of the room in the house, so it says everything the house shows of it:
+/// who is in, what runs and whether it is free ("Kitchen, Marta is here,
+/// oven running", "Kitchen, free. Tap to use it."). It must contain the
+/// visible name of the room in the same words (WCAG 2.5.3, label in name).
+/// The [occupants] are drawn as orbs in the room, each in their own light,
+/// and the [beacons] float above it.
 /// The app decides who is where and what glows; the design system only draws
 /// it.
 @immutable
@@ -23,6 +26,8 @@ class GlasshouseRoom {
     this.glow = false,
     this.occupants = const [],
     this.beacons = const [],
+    this.status,
+    this.actionLabel,
   }) : assert(semanticLabel != '', 'A room needs a spoken label');
 
   final RoomView room;
@@ -31,6 +36,14 @@ class GlasshouseRoom {
   final bool glow;
   final List<MemberView> occupants;
   final List<GlasshouseBeacon> beacons;
+
+  /// The state of the room in words, under its name in the callout of the
+  /// selected room ("Marta · 12 min", "Free"), or null for none.
+  final String? status;
+
+  /// The label of the one action of the callout of the selected room ("Use"),
+  /// or null for none: the callout then shows the orb of its first occupant.
+  final String? actionLabel;
 
   /// The stable id of the room, which keys and the plan are built from.
   String get id => room.id;
@@ -43,7 +56,9 @@ class GlasshouseRoom {
       other.semanticLabel == semanticLabel &&
       other.glow == glow &&
       listEquals(other.occupants, occupants) &&
-      listEquals(other.beacons, beacons);
+      listEquals(other.beacons, beacons) &&
+      other.status == status &&
+      other.actionLabel == actionLabel;
 
   @override
   int get hashCode => Object.hash(
@@ -53,5 +68,7 @@ class GlasshouseRoom {
     glow,
     Object.hashAll(occupants),
     Object.hashAll(beacons),
+    status,
+    actionLabel,
   );
 }

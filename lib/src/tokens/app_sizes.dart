@@ -180,6 +180,18 @@ abstract final class AppSizes {
   /// Least height of an event ribbon (`size.ribbon`). It grows with its text.
   static const double ribbon = 28;
 
+  /// Least side of the disc of a day of the month grid: today and the lens of
+  /// the selected day (`size.calendar-day`). It grows with its number.
+  static const double calendarDay = 38;
+
+  /// Height of the band under the discs of a week of the month grid, where
+  /// its markers and ribbons go (`size.calendar-band`).
+  static const double calendarBand = 16;
+
+  /// Side of the dot of a kind of event in the band of a day of the month
+  /// grid (`size.calendar-marker`).
+  static const double calendarMarker = 6;
+
   /// Side of the glyph tile of an activity row (`size.activity-tile`).
   static const double activityTile = 40;
 
@@ -235,6 +247,11 @@ abstract final class AppSizes {
   /// White edge of every face and floor of the Glasshouse, at the scale of
   /// the artboard (`size.house-edge`). It scales with the house.
   static const double houseEdge = 0.7;
+
+  /// Least width of the Glass callout of a selected room of the Glasshouse
+  /// (`size.callout-width`). It grows with its content up to the width of the
+  /// house.
+  static const double calloutWidth = 188;
 
   /// Iris outline of the floor of the selected room of the Glasshouse, at the
   /// scale of the artboard (`size.house-outline`). It scales with the house.
@@ -295,6 +312,9 @@ abstract final class AppSizes {
     'size.border-room': borderRoom,
     'size.border-control': borderControl,
     'size.ribbon': ribbon,
+    'size.calendar-day': calendarDay,
+    'size.calendar-band': calendarBand,
+    'size.calendar-marker': calendarMarker,
     'size.activity-tile': activityTile,
     'size.code-tile': codeTile,
     'size.presence-control': presenceControl,
@@ -310,6 +330,7 @@ abstract final class AppSizes {
     'size.house-loader-width': houseLoaderWidth,
     'size.house-shadow-blur': houseShadowBlur,
     'size.house-edge': houseEdge,
+    'size.callout-width': calloutWidth,
     'size.house-outline': houseOutline,
   };
 }
