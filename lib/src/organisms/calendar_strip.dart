@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:compapp_design/src/foundation/calendar_lanes.dart';
+import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/focus_last.dart';
 import 'package:compapp_design/src/foundation/widen.dart';
 import 'package:compapp_design/src/models/calendar_strip_day.dart';
@@ -102,11 +103,11 @@ class CalendarStrip extends StatelessWidget {
       key: const Key('calendar.strip'),
       container: true,
       explicitChildNodes: true,
+      // A Clay card with radius.tile, as every card people read on Air.
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLowest,
-          border: Border.all(color: scheme.outlineVariant),
-          borderRadius: BorderRadius.circular(AppRadius.tile),
+        decoration: ClayDecoration.of(
+          context,
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadius.tile)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
