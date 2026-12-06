@@ -1699,6 +1699,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'true',
       (t) => expect(_widget<Glasshouse>(t).collapsed, isTrue),
     ),
+    KnobCase(
+      'actionEnabled',
+      'false',
+      (t) => expect(_widget<Glasshouse>(t).onAction, isNull),
+    ),
   ],
   'ItemSheet': [
     KnobCase(
