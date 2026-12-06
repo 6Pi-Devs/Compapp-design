@@ -59,7 +59,7 @@ Done on `main`: the palette (light and provisional night), the Unbounded and Fig
 
 | Still in the v1 look | Re-skinned by |
 |----------------------|---------------|
-| No component but `AppButton` (its glass variant), `PresenceSwitch`, `KnockButton`, `AppTopBar`, `AppSnackbar`, `TaskComposer`, `ItemSheet` and the untracked row of `ItemBeacon` paints Glass yet, and none but `AppPebble`, `AppTextField`, `AppCodeInput`, the rows of #60, `RoomChip`, `AppConfirmDialog`, the cards of `ActivityList`, `PresencePanel`, `RoomEditor`, `RoomDrawBoard` and `CalendarStrip` and the tile of `ItemBeacon` paints Clay or Light: they still use the neutral `AppShadows.sheet` | The re-skins below |
+| No component but `AppButton` (its glass variant), `PresenceSwitch`, `KnockButton`, `AppTopBar`, `AppSnackbar`, `TaskComposer`, `ItemSheet` and the untracked row of `ItemBeacon` paints Glass yet, and none but `AppPebble`, `AppTextField`, `AppCodeInput`, the rows of #60, `RoomChip`, `AppConfirmDialog`, the cards of `ActivityList`, `PresencePanel`, `RoomEditor`, `RoomDrawBoard`, `CalendarStrip` and `CalendarMonth` and the tile of `ItemBeacon` paints Clay or Light: they still use the neutral `AppShadows.sheet` | The re-skins below |
 | `AppSheet`, `AppFormPage`, `AppHomeShell` | [#62](https://github.com/6Pi-Devs/Compapp-design/issues/62) |
 | `AppNavBar` | [#66](https://github.com/6Pi-Devs/Compapp-design/issues/66) |
 | The ribbons of `CalendarMonth` (in the band of a week, in place of its dots) | [#68](https://github.com/6Pi-Devs/Compapp-design/issues/68) |
