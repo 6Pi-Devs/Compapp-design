@@ -84,6 +84,22 @@ class IsometricProjection {
     origin.dx, origin.dy, 0, 1, //
   ]);
 
+  /// The transform that draws a shape given in plan units on the upright
+  /// face that looks to the front along the x axis, such as the front face
+  /// of an `IsometricBox`: x runs along the face from [foot] and y runs up
+  /// from it, so a circle drawn under it lies flat on that face.
+  Float64List frontFaceTransform(Offset foot, {double height = 0}) {
+    final at = project(foot, height: height);
+    final along = project(foot + const Offset(1, 0), height: height) - at;
+    final up = project(foot, height: height + 1) - at;
+    return Float64List.fromList([
+      along.dx, along.dy, 0, 0, //
+      up.dx, up.dy, 0, 0, //
+      0, 0, 1, 0, //
+      at.dx, at.dy, 0, 1, //
+    ]);
+  }
+
   @override
   bool operator ==(Object other) =>
       other is IsometricProjection &&
