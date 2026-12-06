@@ -115,10 +115,13 @@ abstract final class AppMotion {
   static const Curve airDriftCurve = Curves.easeInOut;
   static const ReducedMotion airDriftReduced = ReducedMotion.none;
 
-  /// Idle life: the sheen sweeps the code card.
+  /// Idle life: the sheen sweeps the code card once in the first
+  /// [sheenSweep] of each loop, eased by [sheenCurve], then rests off the
+  /// card until the loop ends.
   static const Duration sheen = Duration(milliseconds: 5000);
   static const Curve sheenCurve = Curves.easeInOut;
   static const ReducedMotion sheenReduced = ReducedMotion.none;
+  static const double sheenSweep = 0.55;
 
   /// Loading: the dashes of the house outline march. Reduced, the outline is
   /// static.

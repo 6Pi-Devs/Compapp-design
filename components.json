@@ -1172,28 +1172,37 @@
       "playground": "Molecules/CodeCard/playground",
       "path": "molecules/code_card.dart",
       "props": [
-        { "name": "code", "type": "String", "required": true, "default": "the code as shown, already grouped by the app (\"4829 1736\"); it wraps at the spaces and always reads left to right" },
-        { "name": "label", "type": "String", "required": true, "default": "caption over the code, which also names it for assistive technology (\"Your personal code\")" },
+        { "name": "code", "type": "String", "required": true, "default": "the code as shown, already grouped by the app (\"K7M4 QX2P\"); it wraps at the spaces and always reads left to right" },
+        { "name": "label", "type": "String", "required": true, "default": "title over the code, which also names it for assistive technology (\"Your personal code\")" },
         { "name": "copyLabel", "type": "String", "required": true, "default": "label of the copy button" },
         { "name": "copiedLabel", "type": "String", "required": true, "default": "label of the copy button once copied" },
         { "name": "shareLabel", "type": "String", "required": true, "default": "label of the share button" },
         { "name": "copied", "type": "bool", "required": false, "default": "false; true shows copiedLabel and a check on the copy button. The app must announce the copy too, for example with an AppSnackbar" },
         { "name": "onCopy", "type": "VoidCallback", "required": true, "default": "the app does the clipboard" },
-        { "name": "onShare", "type": "VoidCallback", "required": true, "default": "the app does the share sheet" }
+        { "name": "onShare", "type": "VoidCallback", "required": true, "default": "the app does the share sheet" },
+        { "name": "hint", "type": "String?", "required": false, "default": "null; the line under the title that says what the code is for, also the spoken hint of the code" },
+        { "name": "regenerateLabel", "type": "String?", "required": false, "default": "null leaves the \"Generate a new code\" action out (Onboarding); a label shows it (Account)" },
+        { "name": "onRegenerate", "type": "VoidCallback?", "required": false, "default": "null disables the regenerate action" },
+        { "name": "sheenPosition", "type": "ValueListenable<double>?", "required": false, "default": "null sweeps the sheen on a timer (motion.sheen, 5 s); a listenable stands it at -1 (off the left edge) to 1 (off the right edge) and runs no ticker, so the app can drive it from the gyroscope and a fixed value freezes it" }
       ],
-      "variants": ["card"],
-      "states": ["default", "copied"],
-      "semantics": "The code is one node named by label whose value is the code spelled out character by character; the visible texts add nothing. Copy and share are their own focusable buttons named by their visible labels, activated by tap, Enter and Space. The card is not interactive. Copied is a label and a check, never color alone",
-      "key": "account.code, account.code.value, account.code.copy, account.code.share",
+      "variants": ["default", "regenerate"],
+      "states": ["default", "copied", "static"],
+      "semantics": "The title, the hint and the code are one node named by label, whose value is the code spelled out character by character and whose hint is hint; the visible texts add nothing. Copy, share and regenerate are their own focusable buttons named by their visible labels, activated by tap, Enter and Space. The card, the foil and the sheen are not interactive and add nothing. Copied is a label and a check, never color alone",
+      "key": "account.code, account.code.value, account.code.copy, account.code.share, account.code.regenerate",
       "notes": [
-        "The contract lists code, onCopy and onShare. Every visible string is a prop, so label, copyLabel, copiedLabel and shareLabel are added, with copied for the state the app sets.",
-        "Board gaps: the board's buttons have no glyphs and these show the copy, check and share ones; the buttons are AppButton secondary, 52 tall and a pill, where the board draws 48; the card radius is radius.tile (32), as the Glasshouse personal code card.",
-        "The buttons stack at large text, which the board's two-column grid cannot. The dashed edge is decoration in the hairline color, as on RoomTile, because the card is not a control.",
-        "A code that is not grouped (eight digits with no space) is one word: at 2.0x it can be wider than the card and is cut inside the word. The app groups it."
+        "Glasshouse (Compapp-design#65): the personal code card of the Onboarding (default) and Account (regenerate) artboards. A foil of the CSS linear-gradient(120deg) through iris-soft, foil-sky, ember-soft, foil-butter and mint-soft, radius.tile (32), elevation.glass with the glass border; a round clay tile with the key glyph beside the title in font.title; the hint in font.caption; the code in font.code on a foil-plate plate with the glass border. The night foil (the soft stops at night) is provisional until the night review (Compapp-design#79).",
+        "The sheen is a band a third of the card wide, slanted by 20 degrees, from clear to foil-sheen and back, painted with the foil under the content by one painter with no saveLayer and no blur (instead of the ShaderMask of the feasibility page). Timed, it crosses in the first motion.sheen sweep share (55%) of each 5 s loop, eased, and rests off the card for the rest. The ticker follows TickerMode. Reduce motion: no sheen, driven or not, and no ticker; the static use cases show it. The fixed use cases freeze the band with a fixed sheenPosition. The package reads no sensor: the app drives sheenPosition from the gyroscope (Compapp-app#225).",
+        "Text contrast: ink on every point of the foil gradient, bare and under the sheen, ink on the plate and iris-deep (the regenerate action) reach 4.5:1 in both themes (test/tokens/glasshouse_contrast_test.dart).",
+        "Board gaps: the board draws copy as an ink pill and share as a translucent pill with an ink border; both are the AppButton secondary pill (52 tall, the board draws 48), so a screen keeps one primary action. The plate radius is radius.row (26, the board draws 24) and 66 tall at 1.0 (the board draws 68). The title tile uses the adminKey glyph, the key of the board. Regenerate is the md ghost AppButton with the new regenerate glyph.",
+        "The buttons stack at large text, which the board's two-column grid cannot. A code that is not grouped (eight characters with no space) is one word: at 2.0x it can be wider than the card and is cut inside the word. The app groups it."
       ],
       "stories": [
-        "Molecules/CodeCard/card-default",
-        "Molecules/CodeCard/card-copied"
+        "Molecules/CodeCard/default-default",
+        "Molecules/CodeCard/default-copied",
+        "Molecules/CodeCard/default-static",
+        "Molecules/CodeCard/regenerate-default",
+        "Molecules/CodeCard/regenerate-copied",
+        "Molecules/CodeCard/regenerate-static"
       ]
     },
     {
