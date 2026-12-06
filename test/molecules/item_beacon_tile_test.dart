@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -275,6 +276,154 @@ void main() {
         expect(turn(tester), 0);
       }
       expect(find.text(late), findsOneWidget);
+    });
+  });
+
+  group('finish', () {
+    Color surfaceColor(WidgetTester tester) => _surface(tester).color!;
+
+    double chipOpacity(WidgetTester tester) => tester
+        .widget<Opacity>(
+          find
+              .ancestor(of: find.text('Free'), matching: find.byType(Opacity))
+              .first,
+        )
+        .opacity;
+
+    testWidgets('drains, then cools from iris to Clay while the chip springs '
+        'in', (tester) async {
+      await tester.pumpWidget(hosted(_tile(status: ItemStatus.mine)));
+      await tester.pump(AppMotion.liquidRise);
+      await tester.pumpWidget(hosted(_tile(status: ItemStatus.free)));
+
+      expect(surfaceColor(tester), scheme.primary);
+      final draining = tester.widget<AppLiquidFill>(_liquid);
+      expect((draining.running, draining.color), (false, colors.irisDeep));
+      expect(chipOpacity(tester), 0);
+
+      await tester.pump(AppMotion.liquidDrain);
+      expect(
+        surfaceColor(tester),
+        scheme.primary,
+        reason: 'the tile cools only once the liquid is gone',
+      );
+      expect(chipOpacity(tester), greaterThan(0.9));
+
+      await tester.pump(AppMotion.liquidCool ~/ 2);
+      expect(surfaceColor(tester), isNot(scheme.primary));
+      expect(surfaceColor(tester), isNot(scheme.surfaceContainerLowest));
+
+      await tester.pumpAndSettle();
+      expect(surfaceColor(tester), scheme.surfaceContainerLowest);
+      expect(_liquid, findsNothing);
+      expect(chipOpacity(tester), 1);
+    });
+
+    testWidgets('cross-fades in 150 ms under reduce motion', (tester) async {
+      Widget reduced(ItemStatus status) => AppAccessibilityScope(
+        reduceMotion: true,
+        child: hosted(_tile(status: status)),
+      );
+      await tester.pumpWidget(reduced(ItemStatus.mine));
+      await tester.pumpWidget(reduced(ItemStatus.free));
+
+      expect(surfaceColor(tester), scheme.primary);
+      await tester.pump(AppMotion.liquidCoolReduced.duration);
+      await tester.pump();
+      expect(surfaceColor(tester), scheme.surfaceContainerLowest);
+      expect(chipOpacity(tester), 1);
+      expect(
+        tester
+            .widget<Transform>(
+              find
+                  .ancestor(
+                    of: find.text('Free'),
+                    matching: find.byType(Transform),
+                  )
+                  .first,
+            )
+            .transform,
+        Matrix4.identity(),
+        reason: 'no scale under reduce motion',
+      );
+    });
+
+    testWidgets('someone else finishing is not a finish of yours', (
+      tester,
+    ) async {
+      await tester.pumpWidget(hosted(_tile()));
+      await tester.pumpWidget(hosted(_tile(status: ItemStatus.free)));
+
+      expect(surfaceColor(tester), scheme.surfaceContainerLowest);
+      expect(_liquid, findsNothing);
+    });
+  });
+
+  group('untracked', () {
+    Widget row({
+      bool floating = false,
+      VoidCallback? onTap,
+      bool busy = false,
+    }) => ItemBeacon(
+      size: ItemBeaconSize.large,
+      item: const ItemView(
+        id: 'fridge',
+        name: 'Fridge',
+        icon: AppIcons.dishwasher,
+      ),
+      status: ItemStatus.free,
+      statusLabel: 'No usage tracking',
+      semanticLabel: 'Fridge, no usage tracking',
+      onTap: onTap ?? () {},
+      busy: busy,
+      busySemanticLabel: busy ? 'Updating' : null,
+      caption: 'Usually 20 min',
+      actionLabel: 'Go',
+      tracked: false,
+      floating: floating,
+    );
+
+    testWidgets('is a Clay row with the name and the words, no chip, liquid '
+        'or pill', (tester) async {
+      await tester.pumpWidget(host(row()));
+
+      expect(find.text('Fridge'), findsOneWidget);
+      expect(find.text('No usage tracking'), findsOneWidget);
+      expect(find.text('Usually 20 min'), findsNothing);
+      expect(find.text('Go'), findsNothing);
+      expect(find.byType(AppStatusDot), findsNothing);
+      expect(find.byType(GlassSurface), findsNothing);
+      final surface = _surface(tester);
+      expect(surface.color, scheme.surfaceContainerLowest);
+      expect(surface.borderRadius, BorderRadius.circular(AppRadius.row));
+      expect(
+        tester.getSize(_button).height,
+        greaterThanOrEqualTo(AppSizes.minTarget),
+      );
+      expect(
+        tester.getSize(_button).height,
+        lessThan(AppSizes.itemTile),
+        reason: 'a row, not a tile',
+      );
+    });
+
+    testWidgets('is Glass when it floats', (tester) async {
+      await tester.pumpWidget(host(row(floating: true)));
+
+      expect(find.byType(GlassSurface), findsOneWidget);
+    });
+
+    testWidgets('is one button with the key of the item, inert while busy', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(host(row(onTap: () => taps++)));
+      await tester.tap(find.byKey(const Key('item.beacon.fridge')));
+      expect(taps, 1);
+
+      await tester.pumpWidget(host(row(onTap: () => taps++, busy: true)));
+      await tester.tap(_button, warnIfMissed: false);
+      expect(taps, 1);
     });
   });
 

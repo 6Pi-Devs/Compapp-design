@@ -525,6 +525,16 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'Zed',
       (t) => expect(_widget<ItemBeacon>(t).overdueLabel, 'Zed'),
     ),
+    KnobCase(
+      'tracked',
+      'false',
+      (t) => expect(_widget<ItemBeacon>(t).tracked, isFalse),
+    ),
+    KnobCase(
+      'floating',
+      'true',
+      (t) => expect(_widget<ItemBeacon>(t).floating, isTrue),
+    ),
   ],
   'RoomTile': [
     KnobCase(

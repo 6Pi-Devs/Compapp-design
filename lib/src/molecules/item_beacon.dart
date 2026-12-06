@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:compapp_design/src/atoms/app_icon.dart';
@@ -7,7 +8,9 @@ import 'package:compapp_design/src/atoms/app_progress_ring.dart';
 import 'package:compapp_design/src/atoms/app_status_dot.dart';
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
+import 'package:compapp_design/src/foundation/spring_motion.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/item_status.dart';
 import 'package:compapp_design/src/models/item_view.dart';
@@ -62,9 +65,13 @@ enum ItemBeaconSize { regular, large }
 ///   `AppMotion.wiggleEvery`, that stops after `AppMotion.wiggleTimes`. Under
 ///   reduce motion it does not wiggle; the colour and the words stay.
 ///
+/// An untracked item ([tracked] false) is a row under the grid: Glass when it
+/// is [floating] outside a scroll view, Clay otherwise.
+///
 /// The words always say the state: the liquid adds nothing a screen reader
 /// needs. [caption], [numeral], [level], [holder], [actionLabel] and
-/// [overdueLabel] are drawn by the tile only; the chip ignores them.
+/// [overdueLabel], [tracked] and [floating] are drawn by the tile only; the
+/// chip ignores them.
 ///
 /// While [busy] (an action started from the beacon is running) the glyph
 /// sits in a primary ring, whatever the status, and the beacon keeps its
@@ -101,6 +108,8 @@ class ItemBeacon extends StatelessWidget {
     this.holder,
     this.actionLabel,
     this.overdueLabel,
+    this.tracked = true,
+    this.floating = false,
     super.key,
   }) : assert(semanticLabel != '', 'The beacon needs a spoken label'),
        assert(
@@ -158,11 +167,23 @@ class ItemBeacon extends StatelessWidget {
   /// wiggles it a few times. Ignored while the item is free.
   final String? overdueLabel;
 
+  /// Tile only: false for an item whose usage is not tracked (the fridge). It
+  /// is then a row, not a tile: its glyph, its name and the [statusLabel] ("No
+  /// usage tracking"), with no status, liquid or pill.
+  final bool tracked;
+
+  /// Untracked row only: true when it sits outside a scroll view, under the
+  /// grid, where it is Glass. False (the default) is Clay, for a row that
+  /// scrolls: Glass never sits inside a scrolling list.
+  final bool floating;
+
   static void _ignore() {}
 
   @override
   Widget build(BuildContext context) {
-    if (size == ItemBeaconSize.large) return _LiquidTile(this);
+    if (size == ItemBeaconSize.large) {
+      return tracked ? _LiquidTile(this) : _UntrackedRow(this);
+    }
     final scheme = Theme.of(context).colorScheme;
     final colors = context.appColors;
 
@@ -281,7 +302,14 @@ class ItemBeacon extends StatelessWidget {
 }
 
 /// The liquid timer tile, [ItemBeaconSize.large].
-class _LiquidTile extends StatelessWidget {
+///
+/// When the person's own item turns free (they finished it), the liquid
+/// drains (`AppMotion.liquidDrain`), then the tile cools from iris to Clay
+/// (`AppMotion.liquidCool`), while the free chip springs in
+/// (`AppMotion.appearSpring`). Under reduce motion the liquid fades and the
+/// tile cross-fades to Clay over `AppMotion.liquidCoolReduced`, and the chip
+/// fades in.
+class _LiquidTile extends StatefulWidget {
   const new(this.beacon);
 
   final ItemBeacon beacon;
@@ -293,10 +321,99 @@ class _LiquidTile extends StatelessWidget {
   static const double _padding = AppSpacing.sm + AppSpacing.xs;
 
   @override
+  State<_LiquidTile> createState() => _LiquidTileState();
+}
+
+class _LiquidTileState extends State<_LiquidTile>
+    with TickerProviderStateMixin {
+  static const BorderRadius _radius = _LiquidTile._radius;
+  static const double _padding = _LiquidTile._padding;
+
+  /// How much of the iris of a finished item is left: 1 when it finishes,
+  /// 0 once the tile is Clay.
+  late final AnimationController _cool = AnimationController(vsync: this)
+    ..addStatusListener((status) {
+      if (status.isDismissed && _drainColor != null) {
+        setState(() => _drainColor = null);
+      }
+    });
+
+  /// The free chip as it appears: 0 hidden, 1 in place. Unbounded, so the
+  /// spring overshoots.
+  late final AnimationController _chip = AnimationController.unbounded(
+    vsync: this,
+    value: 1,
+  );
+
+  /// The colour and level of the liquid of a finished item while it drains.
+  Color? _drainColor;
+  double _drainLevel = 0;
+
+  static bool _isMine(ItemBeacon beacon) =>
+      beacon.status == ItemStatus.mine && beacon.overdueLabel == null;
+
+  @override
+  void didUpdateWidget(_LiquidTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_isMine(oldWidget.beacon) && widget.beacon.status == ItemStatus.free) {
+      _finish(oldWidget.beacon.level);
+    }
+  }
+
+  void _finish(double? level) {
+    final reduced = AccessibilityPreferences.reduceMotionOf(context);
+    _drainColor = level == null ? null : context.appColors.irisDeep;
+    _drainLevel = level ?? 0;
+    _cool.value = 1;
+    if (reduced) {
+      _cool.animateBack(0, duration: AppMotion.liquidCoolReduced.duration);
+    } else {
+      final drain = AppMotion.liquidDrain.inMilliseconds;
+      final total = drain + AppMotion.liquidCool.inMilliseconds;
+      _cool.animateBack(
+        0,
+        duration: AppMotion.liquidDrain + AppMotion.liquidCool,
+        curve: Interval(drain / total, 1, curve: AppMotion.liquidCoolCurve),
+      );
+    }
+    _chip.value = 0;
+    unawaited(
+      SpringMotion.animateTo(context, _chip, 1, spring: AppMotion.appearSpring),
+    );
+  }
+
+  @override
+  void dispose() {
+    _chip.dispose();
+    _cool.dispose();
+    super.dispose();
+  }
+
+  Widget _appearing(Widget chip) {
+    final reduced = AccessibilityPreferences.reduceMotionOf(context);
+    return AnimatedBuilder(
+      animation: _chip,
+      builder: (context, child) {
+        final value = _chip.value;
+        return Opacity(
+          opacity: value.clamp(0.0, 1.0),
+          child: Transform.scale(
+            scale: reduced
+                ? 1
+                : AppMotion.popFromScale + (1 - AppMotion.popFromScale) * value,
+            child: child,
+          ),
+        );
+      },
+      child: chip,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final colors = context.appColors;
-    final beacon = this.beacon;
+    final beacon = widget.beacon;
     final overdueLabel = beacon.status == ItemStatus.free
         ? null
         : beacon.overdueLabel;
@@ -317,37 +434,10 @@ class _LiquidTile extends StatelessWidget {
       ),
     };
 
-    final glyph = AppIcon(
-      beacon.item.icon,
-      size: AppSizes.beaconLgGlyph,
-      color: beacon.busy ? scheme.onSurface : ink,
-    );
-    final leading = SizedBox.square(
-      dimension: AppSizes.beaconLg,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: beacon.busy
-              ? scheme.surfaceContainerLowest
-              : (mine ? colors.irisDeep : scheme.surfaceContainerHigh),
-          shape: BoxShape.circle,
-        ),
-        child: beacon.busy
-            ? Stack(
-                alignment: Alignment.center,
-                children: [
-                  const AppProgressRing(
-                    semanticLabel: null,
-                    size: AppSizes.beaconLg,
-                  ),
-                  glyph,
-                ],
-              )
-            : Center(child: glyph),
-      ),
-    );
+    final leading = _GlyphTile(beacon, onIris: mine);
 
     final trailing = switch (beacon.status) {
-      ItemStatus.free => _FreeChip(beacon.statusLabel),
+      ItemStatus.free => _appearing(_FreeChip(beacon.statusLabel)),
       ItemStatus.mine || ItemStatus.others =>
         holder == null
             ? null
@@ -428,42 +518,15 @@ class _LiquidTile extends StatelessWidget {
       ),
     );
 
-    final button = TextButton(
-      key: Key('item.beacon.${beacon.item.id}'),
-      onPressed: beacon.busy ? ItemBeacon._ignore : beacon.onTap,
-      onLongPress: beacon.busy && beacon.onLongPress != null
-          ? ItemBeacon._ignore
-          : beacon.onLongPress,
-      style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(
-          Size(AppSizes.minTarget, AppSizes.minTarget),
+    final button = _TileButton(
+      beacon,
+      ink: ink,
+      radius: _radius,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: AppSizes.itemTile - 2 * _padding,
         ),
-        padding: const WidgetStatePropertyAll(EdgeInsets.all(_padding)),
-        shape: const WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: _radius),
-        ),
-        alignment: AlignmentDirectional.topStart,
-        foregroundColor: WidgetStatePropertyAll(ink),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        // A busy tile stays focusable but is inert: no ink and no click sound
-        // on Enter, Space or a switch-access activation.
-        overlayColor: beacon.busy
-            ? const WidgetStatePropertyAll(Colors.transparent)
-            : null,
-        splashFactory: beacon.busy ? NoSplash.splashFactory : null,
-        enableFeedback: beacon.busy ? false : null,
-      ),
-      child: Semantics(
-        label: beacon.semanticLabel,
-        value: beacon.busy ? beacon.busySemanticLabel : null,
-        liveRegion: beacon.busy,
-        excludeSemantics: true,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppSizes.itemTile - 2 * _padding,
-          ),
-          child: content,
-        ),
+        child: content,
       ),
     );
 
@@ -473,34 +536,49 @@ class _LiquidTile extends StatelessWidget {
         enabled: !beacon.busy,
         child: _Wiggle(
           active: overdue,
-          child: DecoratedBox(
-            decoration: switch ((mine, overdue)) {
-              (_, true) => BoxDecoration(
-                color: colors.emberSoft,
-                borderRadius: _radius,
-                border: Border.all(
-                  color: colors.ember,
-                  width: AppSizes.borderControl,
-                ),
-              ),
-              (true, _) => const BoxDecoration(
-                borderRadius: _radius,
-                boxShadow: AppShadows.navActive,
-              ).copyWith(color: scheme.primary),
-              _ => ClayDecoration.of(context, borderRadius: _radius),
-            },
-            child: Stack(
-              children: [
-                if (liquid != null && level != null)
-                  Positioned.fill(
-                    child: AppLiquidFill(
-                      level: level,
-                      color: liquid,
-                      staggerIndex: beacon.item.id.hashCode,
-                    ),
+          child: AnimatedBuilder(
+            animation: _cool,
+            builder: (context, child) => DecoratedBox(
+              decoration: switch ((mine, overdue)) {
+                (_, true) => BoxDecoration(
+                  color: colors.emberSoft,
+                  borderRadius: _radius,
+                  border: Border.all(
+                    color: colors.ember,
+                    width: AppSizes.borderControl,
                   ),
-                button,
-              ],
+                ),
+                (true, _) => const BoxDecoration(
+                  borderRadius: _radius,
+                  boxShadow: AppShadows.navActive,
+                ).copyWith(color: scheme.primary),
+                _ when _cool.value > 0 => BoxDecoration.lerp(
+                  ClayDecoration.of(context, borderRadius: _radius),
+                  BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: _radius,
+                    boxShadow: AppShadows.navActive,
+                  ),
+                  _cool.value,
+                )!,
+                _ => ClayDecoration.of(context, borderRadius: _radius),
+              },
+              child: Stack(
+                children: [
+                  if (liquid ?? _drainColor case final color?
+                      when level != null || liquid == null)
+                    Positioned.fill(
+                      child: AppLiquidFill(
+                        key: const ValueKey('liquid'),
+                        level: liquid == null ? _drainLevel : level!,
+                        color: color,
+                        running: liquid != null,
+                        staggerIndex: beacon.item.id.hashCode,
+                      ),
+                    ),
+                  button,
+                ],
+              ),
             ),
           ),
         ),
@@ -708,6 +786,163 @@ class _Pill extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The round glyph tile of a large beacon: sunken, or iris-deep on the iris
+/// tile. While busy, a primary ring on a clay circle, so it shows on iris too.
+class _GlyphTile extends StatelessWidget {
+  const new(this.beacon, {this.onIris = false});
+
+  final ItemBeacon beacon;
+  final bool onIris;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = context.appColors;
+    final busy = beacon.busy;
+    final glyph = AppIcon(
+      beacon.item.icon,
+      size: AppSizes.beaconLgGlyph,
+      color: onIris && !busy ? scheme.onPrimary : scheme.onSurface,
+    );
+    return SizedBox.square(
+      dimension: AppSizes.beaconLg,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: busy
+              ? scheme.surfaceContainerLowest
+              : (onIris ? colors.irisDeep : scheme.surfaceContainerHigh),
+          shape: BoxShape.circle,
+        ),
+        child: busy
+            ? Stack(
+                alignment: Alignment.center,
+                children: [
+                  const AppProgressRing(
+                    semanticLabel: null,
+                    size: AppSizes.beaconLg,
+                  ),
+                  glyph,
+                ],
+              )
+            : Center(child: glyph),
+      ),
+    );
+  }
+}
+
+/// The button of a large beacon, over its surface: transparent, named by the
+/// spoken label, and inert while busy.
+class _TileButton extends StatelessWidget {
+  const new(
+    this.beacon, {
+    required this.ink,
+    required this.radius,
+    required this.child,
+  });
+
+  final ItemBeacon beacon;
+  final Color ink;
+  final BorderRadius radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final busy = beacon.busy;
+    return TextButton(
+      key: Key('item.beacon.${beacon.item.id}'),
+      onPressed: busy ? ItemBeacon._ignore : beacon.onTap,
+      onLongPress: busy && beacon.onLongPress != null
+          ? ItemBeacon._ignore
+          : beacon.onLongPress,
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(
+          Size(AppSizes.minTarget, AppSizes.minTarget),
+        ),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.all(_LiquidTile._padding),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: radius),
+        ),
+        alignment: AlignmentDirectional.topStart,
+        foregroundColor: WidgetStatePropertyAll(ink),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        // A busy beacon stays focusable but is inert: no ink and no click
+        // sound on Enter, Space or a switch-access activation.
+        overlayColor: busy
+            ? const WidgetStatePropertyAll(Colors.transparent)
+            : null,
+        splashFactory: busy ? NoSplash.splashFactory : null,
+        enableFeedback: busy ? false : null,
+      ),
+      child: Semantics(
+        label: beacon.semanticLabel,
+        value: busy ? beacon.busySemanticLabel : null,
+        liveRegion: busy,
+        excludeSemantics: true,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// The row of an untracked item, under the grid: the glyph tile, the name
+/// and the [ItemBeacon.statusLabel], on Glass when it floats and on Clay
+/// otherwise, with `radius.row`.
+class _UntrackedRow extends StatelessWidget {
+  const new(this.beacon);
+
+  final ItemBeacon beacon;
+
+  static const _radius = BorderRadius.all(Radius.circular(AppRadius.row));
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final button = _TileButton(
+      beacon,
+      ink: scheme.onSurface,
+      radius: _radius,
+      child: Row(
+        spacing: _LiquidTile._padding,
+        children: [
+          _GlyphTile(beacon),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  beacon.item.name,
+                  style: AppTypography.label.copyWith(color: scheme.onSurface),
+                ),
+                Text(
+                  beacon.statusLabel,
+                  style: AppTypography.caption.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return IgnorePointer(
+      ignoring: beacon.busy,
+      child: PressFeedback(
+        enabled: !beacon.busy,
+        child: beacon.floating
+            ? GlassSurface(borderRadius: _radius, child: button)
+            : DecoratedBox(
+                decoration: ClayDecoration.of(context, borderRadius: _radius),
+                child: button,
+              ),
       ),
     );
   }
