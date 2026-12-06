@@ -22,11 +22,25 @@ CalendarMonthView _view({
   List<CalendarMonthDay>? days,
   String? today = '2026-11-02',
   String? selected,
+  CalendarMonthTitle? title,
 }) => CalendarMonthView(
   weekdays: weekdays,
   days: days ?? [_day(eventKinds: _visit)],
   today: today,
   selected: selected,
+  title: title,
+);
+
+CalendarMonthTitle _title({
+  String title = 'December',
+  String? subtitle = '2026',
+  String previousLabel = 'Previous month',
+  String nextLabel = 'Next month',
+}) => CalendarMonthTitle(
+  title: title,
+  subtitle: subtitle,
+  previousLabel: previousLabel,
+  nextLabel: nextLabel,
 );
 
 void main() {
@@ -77,6 +91,7 @@ void main() {
         _view(days: [_day()]),
         _view(today: null),
         _view(selected: '2026-11-02'),
+        _view(title: _title()),
       ]) {
         expect(other, isNot(_view()));
       }
@@ -85,6 +100,32 @@ void main() {
     test('today and the selected day are a date or null, never empty', () {
       expect(() => _view(today: ''), throwsAssertionError);
       expect(() => _view(selected: ''), throwsAssertionError);
+    });
+  });
+
+  group('CalendarMonthTitle', () {
+    test('two titles with the same data are equal and hash alike', () {
+      expect(_title(), _title());
+      expect(_title().hashCode, _title().hashCode);
+    });
+
+    test('every field takes part in equality', () {
+      for (final other in [
+        _title(title: 'January'),
+        _title(subtitle: null),
+        _title(previousLabel: 'Back'),
+        _title(nextLabel: 'On'),
+      ]) {
+        expect(other, isNot(_title()));
+      }
+    });
+
+    test('needs a title and the names of its buttons, and a subtitle that is '
+        'a text or null', () {
+      expect(() => _title(title: ''), throwsAssertionError);
+      expect(() => _title(subtitle: ''), throwsAssertionError);
+      expect(() => _title(previousLabel: ''), throwsAssertionError);
+      expect(() => _title(nextLabel: ''), throwsAssertionError);
     });
   });
 }

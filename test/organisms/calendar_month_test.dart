@@ -59,27 +59,46 @@ List<CalendarMonthDay> _days({
     ),
 ];
 
+const _title = CalendarMonthTitle(
+  title: 'November',
+  subtitle: '2026',
+  previousLabel: 'Previous month',
+  nextLabel: 'Next month',
+);
+
 CalendarMonthView _view({
   Map<String, List<CalendarEventKind>> events = const {},
   String? today = _today,
   String? selected,
   List<String> weekdays = _weekdays,
   List<CalendarMonthDay>? days,
+  CalendarMonthTitle? title,
 }) => CalendarMonthView(
   weekdays: weekdays,
   days: days ?? _days(events: events),
   today: today,
   selected: selected,
+  title: title,
 );
 
 CalendarMonth _month({
   CalendarMonthView? view,
   ValueChanged<String>? onDayTap,
+  VoidCallback? onPrevious,
+  VoidCallback? onNext,
   bool disabled = false,
 }) => CalendarMonth(
   view: view ?? _view(),
   onDayTap: disabled ? null : (onDayTap ?? (_) {}),
+  onPrevious: onPrevious,
+  onNext: onNext,
 );
+
+/// The merged label of the title: the month and its subtitle, one per line.
+const _heading = 'November\n2026';
+
+const _previous = Key('calendar.previous');
+const _next = Key('calendar.next');
 
 Finder _day(String date) => find.byKey(Key('calendar.day.$date'));
 Finder _disc(String date) => find.byKey(Key('calendar.disc.$date'));
@@ -188,6 +207,113 @@ void main() {
       );
       expect(decoration.boxShadow, AppShadows.clay);
       expect(decoration.borderRadius, BorderRadius.circular(AppRadius.tile));
+    });
+  });
+
+  group('title', () {
+    _widgets('without a title there is no heading and no buttons', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(_month()));
+
+      expect(find.byKey(const Key('calendar.title')), findsNothing);
+      expect(find.byType(AppButton), findsNothing);
+    });
+
+    _widgets('shows the month and its subtitle over the card, then the two '
+        'Glass buttons with their arrows', (tester) async {
+      await tester.pumpWidget(host(_month(view: _view(title: _title))));
+
+      final month = tester.widget<Text>(find.text('November'));
+      expect(month.style!.fontFamily, AppTypography.display.fontFamily);
+      expect(month.style!.fontSize, AppTypography.display.fontSize);
+      expect(find.text('2026'), findsOneWidget);
+      final card = tester.getRect(
+        find.byKey(const Key('calendar.week.2026-10-26')),
+      );
+      expect(tester.getRect(find.text('2026')).bottom, lessThan(card.top));
+      final previous = tester.widget<AppButton>(find.byKey(_previous));
+      final next = tester.widget<AppButton>(find.byKey(_next));
+      expect(previous.icon, AppIcons.back);
+      expect(next.icon, AppIcons.forward);
+      expect(previous.variant, AppButtonVariant.glass);
+      expect(next.variant, AppButtonVariant.glass);
+      expect(
+        tester.getCenter(find.byKey(_previous)).dx,
+        lessThan(tester.getCenter(find.byKey(_next)).dx),
+      );
+      expect(
+        tester.getCenter(find.text('November')).dx,
+        lessThan(tester.getCenter(find.byKey(_previous)).dx),
+      );
+    });
+
+    _widgets('the buttons report previous and next; null disables them', (
+      tester,
+    ) async {
+      final taps = <String>[];
+      await tester.pumpWidget(
+        host(
+          _month(
+            view: _view(title: _title),
+            onPrevious: () => taps.add('previous'),
+            onNext: () => taps.add('next'),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(_previous));
+      await tester.tap(find.byKey(_next));
+      expect(taps, ['previous', 'next']);
+
+      await tester.pumpWidget(host(_month(view: _view(title: _title))));
+      expect(tester.widget<AppButton>(find.byKey(_previous)).onPressed, isNull);
+      expect(tester.widget<AppButton>(find.byKey(_next)).onPressed, isNull);
+    });
+
+    _widgets('the title is one heading, then each button by its label, '
+        'then the days', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(
+          _month(
+            view: _view(title: _title),
+            onPrevious: () {},
+            onNext: () {},
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSemantics(find.byKey(const Key('calendar.title'))),
+        isSemantics(label: _heading, isHeader: true),
+      );
+      expect(semanticsLabels(tester), [
+        _heading,
+        'Previous month',
+        'Next month',
+        for (final d in _dates) _label(d),
+      ]);
+      handle.dispose();
+    });
+
+    _widgets('mirrors in right to left: the title at the right, the arrows '
+        'pointing the other way', (tester) async {
+      await tester.pumpWidget(
+        host(
+          _month(view: _view(title: _title)),
+          direction: TextDirection.rtl,
+        ),
+      );
+
+      expect(
+        tester.getCenter(find.text('November')).dx,
+        greaterThan(tester.getCenter(find.byKey(_previous)).dx),
+      );
+      expect(
+        tester.getCenter(find.byKey(_previous)).dx,
+        greaterThan(tester.getCenter(find.byKey(_next)).dx),
+      );
+      expect(AppIcons.back.matchTextDirection, isTrue);
     });
   });
 

@@ -1481,6 +1481,36 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'false',
       (t) => expect(_widget<CalendarMonth>(t).onDayTap, isNull),
     ),
+    KnobCase(
+      'titled',
+      'false',
+      (t) => expect(_widget<CalendarMonth>(t).view.title, isNull),
+    ),
+    KnobCase(
+      'title',
+      'Zed',
+      (t) => expect(_widget<CalendarMonth>(t).view.title!.title, 'Zed'),
+    ),
+    KnobCase(
+      'subtitle',
+      'Zed',
+      (t) => expect(_widget<CalendarMonth>(t).view.title!.subtitle, 'Zed'),
+    ),
+    KnobCase(
+      'previousLabel',
+      'Zed',
+      (t) => expect(_widget<CalendarMonth>(t).view.title!.previousLabel, 'Zed'),
+    ),
+    KnobCase(
+      'nextLabel',
+      'Zed',
+      (t) => expect(_widget<CalendarMonth>(t).view.title!.nextLabel, 'Zed'),
+    ),
+    KnobCase(
+      'buttonsEnabled',
+      'false',
+      (t) => expect(_widget<CalendarMonth>(t).onPrevious, isNull),
+    ),
   ],
   'TaskComposer': [
     KnobCase(

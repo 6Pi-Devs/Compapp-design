@@ -32,7 +32,8 @@ enum _MonthState {
   defaultState('default'),
   selectedDay('selected-day'),
   sixWeeks('six-weeks'),
-  sundayStart('sunday-start');
+  sundayStart('sunday-start'),
+  untitled('untitled');
 
   new(this.id);
 
@@ -45,10 +46,10 @@ final _today = DateTime.utc(2026, 12, 4);
 /// The selected day of the selected story: Saturday 12 December 2026.
 final _selected = DateTime.utc(2026, 12, 12);
 
-/// One use case per state: December with today and a few events of every
-/// kind, the same with the lens on a day with two events, November in six
-/// weeks, and December with weeks that start on Sunday. Nothing moves, so no
-/// motion is frozen.
+/// One use case per state: December with its title, today and a few events
+/// of every kind, the same with the lens on a day with two events, November
+/// in six weeks, December with weeks that start on Sunday, and December
+/// without its title. Nothing moves, so no motion is frozen.
 WidgetbookComponent buildCalendarMonth() {
   return WidgetbookComponent(
     name: 'CalendarMonth',
@@ -71,8 +72,11 @@ WidgetbookComponent buildCalendarMonth() {
                   context,
                   weekStart: _WeekStart.sunday,
                 ),
+                _MonthState.untitled => _view(context, titled: false),
               },
               onDayTap: _ignore,
+              onPrevious: _nothing,
+              onNext: _nothing,
             ),
           ),
         ),
@@ -81,6 +85,8 @@ WidgetbookComponent buildCalendarMonth() {
 }
 
 void _ignore(String value) {}
+
+void _nothing() {}
 
 String _date(DateTime day) =>
     '${day.year.toString().padLeft(4, '0')}-'
@@ -118,6 +124,28 @@ String _monthName(BuildContext context, int month) {
   const es = ['octubre', 'noviembre', 'diciembre', 'enero'];
   final index = month == 1 ? 3 : month - 10;
   return context.sample(en: en[index], es: es[index]);
+}
+
+/// The title of [month] over the grid, with the names of its buttons; each
+/// text can be replaced.
+CalendarMonthTitle _title(
+  BuildContext context,
+  _Month month, {
+  String? title,
+  String? subtitle = '2026',
+  String? previousLabel,
+  String? nextLabel,
+}) {
+  final name = _monthName(context, month.number);
+  return CalendarMonthTitle(
+    title: title ?? name[0].toUpperCase() + name.substring(1),
+    subtitle: subtitle,
+    previousLabel:
+        previousLabel ??
+        context.sample(en: 'Previous month', es: 'Mes anterior'),
+    nextLabel:
+        nextLabel ?? context.sample(en: 'Next month', es: 'Mes siguiente'),
+  );
 }
 
 /// A sample event: its kind, its first and last day, and its title.
@@ -236,11 +264,14 @@ List<_Event> _events(BuildContext context, _Month month) {
 }
 
 /// The whole weeks of [month] from [weekStart] with the first [events] of its
-/// samples: each day says whether it is today, how many events it has and
-/// what they are in its spoken label, as the app builds it.
+/// samples, under its title unless not [titled]: each day says whether it is
+/// today, how many events it has and what they are in its spoken label, as
+/// the app builds it.
 CalendarMonthView _view(
   BuildContext context, {
   _Month month = _Month.december,
+  bool titled = true,
+  CalendarMonthTitle? title,
   _WeekStart weekStart = _WeekStart.monday,
   DateTime? today,
   DateTime? selected,
@@ -310,13 +341,15 @@ CalendarMonthView _view(
     days: days,
     today: todayDate,
     selected: selected == null ? null : _date(selected),
+    title: titled ? title ?? _title(context, month) : null,
   );
 }
 
 /// Every prop of [CalendarMonth] as a knob: the month and the first day of
 /// the week, which day is today and which is selected (as a day of the month,
 /// 0 for none), how many events of the sample pool it shows, the first label
-/// of the header and whether the days take taps.
+/// of the header, whether the days take taps, and the title: whether it is
+/// shown, its texts and whether its buttons take taps.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
@@ -369,6 +402,26 @@ WidgetbookUseCase _playground() {
         description: 'Whether the days take taps (onDayTap is not null)',
         initialValue: true,
       );
+      final titled = context.knobs.boolean(
+        label: 'titled',
+        description: 'Whether the view has a title (with the two buttons)',
+        initialValue: true,
+      );
+      final sample = _title(context, month);
+      final title = context.textKnob('title', sample.title);
+      final subtitle = context.textKnobOrNull('subtitle', sample.subtitle);
+      final previousLabel = context.textKnob(
+        'previousLabel',
+        sample.previousLabel,
+      );
+      final nextLabel = context.textKnob('nextLabel', sample.nextLabel);
+      final buttonsEnabled = context.knobs.boolean(
+        label: 'buttonsEnabled',
+        description: 'Whether onPrevious and onNext are not null',
+        initialValue: true,
+      );
+      String? orNull(String? text) =>
+          text == null || text.isEmpty ? null : text;
       DateTime? dayOf(int day) =>
           day == 0 ? null : DateTime.utc(2026, month.number, day);
       // A playground can grow taller than the preview, and the organism is not
@@ -385,8 +438,19 @@ WidgetbookUseCase _playground() {
               selected: dayOf(selectedDay),
               events: events,
               firstWeekday: firstWeekday.isEmpty ? null : firstWeekday,
+              titled: titled,
+              title: _title(
+                context,
+                month,
+                title: orNull(title),
+                subtitle: orNull(subtitle),
+                previousLabel: orNull(previousLabel),
+                nextLabel: orNull(nextLabel),
+              ),
             ),
             onDayTap: enabled ? _ignore : null,
+            onPrevious: buttonsEnabled ? _nothing : null,
+            onNext: buttonsEnabled ? _nothing : null,
           ),
         ),
       );
