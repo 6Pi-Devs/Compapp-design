@@ -1,5 +1,6 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
+import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
@@ -21,10 +22,12 @@ WidgetbookComponent buildItemSheet() {
         WidgetbookUseCase(
           name: 'sheet-${mode.name}',
           builder: (context) => barFrame(
-            child: ItemSheet(
-              view: _view(context, mode),
-              onConfirm: _noop,
-              onClose: _noop,
+            child: _onAir(
+              ItemSheet(
+                view: _view(context, mode),
+                onConfirm: _noop,
+                onClose: _noop,
+              ),
             ),
           ),
         ),
@@ -33,6 +36,12 @@ WidgetbookComponent buildItemSheet() {
 }
 
 void _noop() {}
+
+/// [sheet] on the four Air lights, as over a screen: the sheet is Glass.
+Widget _onAir(Widget sheet) => AirLightsBackdrop(
+  padding: const EdgeInsets.only(top: AppSpacing.lg),
+  child: sheet,
+);
 
 ItemView _item() =>
     const ItemView(id: 'washer', name: 'Washer', icon: AppIcons.washer);
@@ -230,31 +239,33 @@ WidgetbookUseCase _playground() {
 
       return SingleChildScrollView(
         child: barFrame(
-          child: ItemSheet(
-            view: ItemSheetView(
-              item: _item(),
-              mode: mode,
-              usage: mode == ItemSheetMode.start
-                  ? null
-                  : ItemUsage(
-                      member: _member(
-                        context,
-                        you: you,
-                        name: memberName,
-                        joinOrder: joinOrder,
-                        admin: admin,
-                        status: status,
-                        semanticLabel: spoken,
+          child: _onAir(
+            ItemSheet(
+              view: ItemSheetView(
+                item: _item(),
+                mode: mode,
+                usage: mode == ItemSheetMode.start
+                    ? null
+                    : ItemUsage(
+                        member: _member(
+                          context,
+                          you: you,
+                          name: memberName,
+                          joinOrder: joinOrder,
+                          admin: admin,
+                          status: status,
+                          semanticLabel: spoken,
+                        ),
+                        subtitle: subtitle,
                       ),
-                      subtitle: subtitle,
-                    ),
-              title: title,
-              message: message,
-              confirmLabel: confirmLabel,
-              closeLabel: closeLabel,
+                title: title,
+                message: message,
+                confirmLabel: confirmLabel,
+                closeLabel: closeLabel,
+              ),
+              onConfirm: _noop,
+              onClose: _noop,
             ),
-            onConfirm: _noop,
-            onClose: _noop,
           ),
         ),
       );
