@@ -212,6 +212,10 @@ WidgetbookUseCase _playground() {
         label: 'autofocus',
         description: 'Takes focus on every rebuild: turn it off to edit knobs',
       );
+      final titleLabel = context.knobs.boolean(
+        label: 'titleLabel',
+        description: 'Draws the label in the Title style',
+      );
       final focused = context.knobs.boolean(
         label: 'focused look',
         description: 'Draws the focused look without taking focus',
@@ -240,6 +244,7 @@ WidgetbookUseCase _playground() {
               enabled: enabled,
               readOnly: readOnly,
               autofocus: autofocus,
+              titleLabel: titleLabel,
               focusNode: focusNode,
             ),
           ),
