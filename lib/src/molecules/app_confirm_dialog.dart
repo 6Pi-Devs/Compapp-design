@@ -1,5 +1,5 @@
 import 'package:compapp_design/src/atoms/app_button.dart';
-import 'package:compapp_design/src/tokens/app_radius.dart';
+import 'package:compapp_design/src/atoms/app_clay.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
@@ -7,8 +7,10 @@ import 'package:flutter/material.dart';
 
 /// A dialog that asks the user to confirm or cancel one action.
 ///
-/// It shows a [title], a [message] and two buttons of the same size: a quiet
-/// cancel button first and the confirm button after it, as on Material. Every
+/// It is Clay (`AppClay`, `radius.sheet` 36), not Glass: it is read, so it is
+/// opaque over whatever is behind it. It shows a [title], a [message] and two
+/// pill buttons of the same size: the secondary cancel button first and the
+/// confirm button after it, as on Material. Every
 /// string is a prop. When [destructive] is true the confirm button is the
 /// `danger` [AppButton], so the error colors only appear when something is
 /// really lost ("Reject all pending invitations?"). Otherwise it is the
@@ -88,72 +90,75 @@ class AppConfirmDialog extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return Dialog(
-      backgroundColor: scheme.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.sheet),
-      ),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       insetPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.lg,
       ),
-      child: Semantics(
-        scopesRoute: true,
-        explicitChildNodes: true,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSizes.dialogMaxWidth),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  namesRoute: true,
-                  child: Text(
-                    title,
-                    key: const Key('confirmDialog.title'),
-                    style: AppTypography.title.copyWith(
-                      color: scheme.onSurface,
+      child: AppClay(
+        shape: AppClayShape.sheet,
+        child: Semantics(
+          scopesRoute: true,
+          explicitChildNodes: true,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppSizes.dialogMaxWidth,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    namesRoute: true,
+                    child: Text(
+                      title,
+                      key: const Key('confirmDialog.title'),
+                      style: AppTypography.title.copyWith(
+                        color: scheme.onSurface,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  message,
-                  key: const Key('confirmDialog.message'),
-                  style: AppTypography.body.copyWith(
-                    color: scheme.onSurfaceVariant,
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    message,
+                    key: const Key('confirmDialog.message'),
+                    style: AppTypography.body.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      AppButton(
-                        key: const Key('confirmDialog.cancel'),
-                        label: cancelLabel,
-                        onPressed: onCancel,
-                        variant: AppButtonVariant.ghost,
-                        size: AppButtonSize.md,
-                      ),
-                      AppButton(
-                        key: const Key('confirmDialog.confirm'),
-                        label: confirmLabel,
-                        onPressed: onConfirm,
-                        variant: destructive
-                            ? AppButtonVariant.danger
-                            : AppButtonVariant.primary,
-                        size: AppButtonSize.md,
-                      ),
-                    ],
+                  const SizedBox(height: AppSpacing.lg),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        AppButton(
+                          key: const Key('confirmDialog.cancel'),
+                          label: cancelLabel,
+                          onPressed: onCancel,
+                          variant: AppButtonVariant.secondary,
+                          size: AppButtonSize.md,
+                        ),
+                        AppButton(
+                          key: const Key('confirmDialog.confirm'),
+                          label: confirmLabel,
+                          onPressed: onConfirm,
+                          variant: destructive
+                              ? AppButtonVariant.danger
+                              : AppButtonVariant.primary,
+                          size: AppButtonSize.md,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
