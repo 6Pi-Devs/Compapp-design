@@ -226,6 +226,30 @@ void main() {
         expect(focusedError.borderSide.color, scheme.error);
       });
 
+      testWidgets('the label is the Label style, or the Title style with '
+          'titleLabel ($name)', (tester) async {
+        await tester.pumpWidget(_host(_field(controller), theme: theme));
+        expect(
+          tester.widget<Text>(find.text('Email')).style?.fontSize,
+          theme.textTheme.labelLarge!.fontSize,
+        );
+
+        await tester.pumpWidget(
+          _host(
+            AppTextField(
+              label: 'Email',
+              controller: controller,
+              titleLabel: true,
+            ),
+            theme: theme,
+          ),
+        );
+        final style = tester.widget<Text>(find.text('Email')).style!;
+        expect(style.fontFamily, theme.textTheme.titleLarge!.fontFamily);
+        expect(style.fontSize, theme.textTheme.titleLarge!.fontSize);
+        expect(style.color, scheme.onSurface);
+      });
+
       testWidgets('without an error the theme borders apply ($name)', (
         tester,
       ) async {

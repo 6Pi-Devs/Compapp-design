@@ -15,11 +15,11 @@ import 'package:flutter/material.dart';
 /// when disabled.
 ///
 /// The [label] sits above the field and names it for assistive technology
-/// together with [hint]. [helperText] is shown below the field until
-/// [errorText] replaces it. An error also turns the border red and the focus
-/// ring danger-soft, marks the field as invalid, becomes the hint of the
-/// field's own semantics (so a user who comes back to the field hears it) and
-/// is announced once as a live region when it appears.
+/// together with [hint]. [titleLabel] draws it in the Title style. [helperText]
+/// is shown below the field until [errorText] replaces it. An error also turns
+/// the border red and the focus ring danger-soft, marks the field as invalid,
+/// becomes the hint of the field's own semantics (so a user who comes back to
+/// the field hears it) and is announced once as a live region when it appears.
 ///
 /// With [obscure] the text is hidden. When both [revealSemanticLabel] and
 /// [concealSemanticLabel] are given, a toggle in the field shows or hides it,
@@ -54,6 +54,7 @@ class AppTextField extends StatefulWidget {
     this.enabled = true,
     this.readOnly = false,
     this.autofocus = false,
+    this.titleLabel = false,
     this.focusNode,
     this.onChanged,
     this.onSubmitted,
@@ -94,6 +95,11 @@ class AppTextField extends StatefulWidget {
   /// toggle of an [obscure] field still works.
   final bool readOnly;
   final bool autofocus;
+
+  /// Draws [label] in the Title style instead of the Label style: the
+  /// question of a form that is one field, such as "What did you do?" over
+  /// the task composer.
+  final bool titleLabel;
   final FocusNode? focusNode;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -210,9 +216,10 @@ class _AppTextFieldState extends State<AppTextField> {
         ExcludeSemantics(
           child: Text(
             widget.label,
-            style: text.labelLarge!.copyWith(
-              color: enabled ? scheme.onSurface : scheme.onSurfaceVariant,
-            ),
+            style: (widget.titleLabel ? text.titleLarge : text.labelLarge)!
+                .copyWith(
+                  color: enabled ? scheme.onSurface : scheme.onSurfaceVariant,
+                ),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),

@@ -1,5 +1,6 @@
 import 'package:compapp_design/src/atoms/app_badge.dart';
 import 'package:compapp_design/src/atoms/app_button.dart';
+import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/models/activity_entry.dart';
 import 'package:compapp_design/src/models/activity_list_view.dart';
@@ -13,9 +14,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 /// The activity feed: the entries that are new, then the earlier ones, each
-/// group under its own heading, or an empty state when there is nothing.
+/// group under its own heading in the Title style, or an empty state when
+/// there is nothing.
 ///
-/// It composes [ActivityRow]s in a card per group and takes plain data
+/// It composes [ActivityRow]s in a Clay card per group and takes plain data
 /// ([ActivityListView]) and callbacks: [onOpen] gets the id of the tapped
 /// entry and [onMarkAllRead] is called by the ghost action beside the first
 /// heading, which only shows while something is unread. The app owns the
@@ -211,7 +213,7 @@ class _SliverActivityListState extends State<_SliverActivityList>
           ),
           DecoratedSliver(
             key: Key('activity.card.${data.id}'),
-            decoration: _cardDecoration(scheme),
+            decoration: _cardDecoration(context),
             sliver: ClayGroupScope(
               child: SliverPadding(
                 padding: const EdgeInsets.all(AppSpacing.xs),
@@ -405,9 +407,7 @@ Widget _header(BuildContext context, _GroupData data, _FocusHandoff handoff) {
         Flexible(
           child: Text(
             data.title,
-            style: AppTypography.labelSm.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+            style: AppTypography.title.copyWith(color: scheme.onSurface),
           ),
         ),
         if (count != null) ...[
@@ -444,10 +444,11 @@ Widget _header(BuildContext context, _GroupData data, _FocusHandoff handoff) {
   );
 }
 
-BoxDecoration _cardDecoration(ColorScheme scheme) => BoxDecoration(
-  color: scheme.surfaceContainerLowest,
-  border: Border.all(color: scheme.outlineVariant),
-  borderRadius: BorderRadius.circular(AppRadius.tile),
+/// The card of a group: Clay with `radius.tile`, so its rows are flat inside
+/// it ([ClayGroupScope]) and the card owns their dividers.
+BoxDecoration _cardDecoration(BuildContext context) => ClayDecoration.of(
+  context,
+  borderRadius: const BorderRadius.all(Radius.circular(AppRadius.tile)),
 );
 
 /// The hairline between two rows: the flat elevation, 1 px of `color.line`.
@@ -508,7 +509,7 @@ class _Group extends StatelessWidget {
           _header(context, data, handoff),
           DecoratedBox(
             key: Key('activity.card.${data.id}'),
-            decoration: _cardDecoration(scheme),
+            decoration: _cardDecoration(context),
             // The room the focus ring of a row is drawn in: a row's ring sits
             // outside its shape, and the card does not clip.
             child: ClayGroupScope(
