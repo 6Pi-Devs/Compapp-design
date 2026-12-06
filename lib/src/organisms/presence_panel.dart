@@ -1,3 +1,5 @@
+import 'package:compapp_design/src/atoms/app_pebble.dart';
+import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/models/member_status.dart';
 import 'package:compapp_design/src/models/presence_entry.dart';
@@ -13,13 +15,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 /// Who is home: the members at home, away and invited, each group under its
-/// own heading, and the button that asks the home who is in.
+/// own heading in the Title style, and the button that asks the home who is
+/// in.
 ///
-/// It composes [MemberRow]s in a card per group and a [KnockButton] with the
-/// words around it, and takes plain data ([PresenceView]) and one callback,
-/// [onKnock], which a tap on the button calls while the home can be asked.
-/// The app owns the members, the words and the clock: while the home was asked
-/// a short time ago it passes a cooldown in the view and the button waits.
+/// The group of the members at home leads with how many they are as the big
+/// numeral of the Dashboard artboard (iris on Air, the one iris text the Air
+/// takes) and their orbs beside its heading. The numeral and the orbs are
+/// drawn only: the list under them says the same to assistive technology.
+///
+/// It composes [MemberRow]s in a Clay card per group and a [KnockButton] with
+/// the words around it, and takes plain data ([PresenceView]) and one callback,
+/// [onKnock], which a tap on the button calls while the home can be asked. The
+/// app owns the members, the words and the clock: while the home was asked a
+/// short time ago it passes a cooldown in the view and the button waits.
 ///
 /// A group with no members says its empty label ("Nobody is home right now")
 /// in place of rows, and a group with neither is left out. Away and invited
@@ -97,6 +105,9 @@ class PresencePanel extends StatelessWidget {
                       label: broadcast.knockLabel,
                       onKnock: onKnock,
                       cooldown: broadcast.cooldown,
+                      // In the card of a panel that scrolls: Clay, so the
+                      // panel adds no glass to the screen.
+                      floating: false,
                     ),
                     if (hasMessage || hasHint)
                       MergeSemantics(
@@ -172,15 +183,10 @@ class _Section extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              group.title,
-              style: AppTypography.labelSm.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
+          if (sectionId == 'home')
+            _HomeHeading(group: group)
+          else
+            _Heading(group.title),
           const SizedBox(height: AppSpacing.sm),
           _Card(
             key: Key('presence.card.$sectionId'),
@@ -252,22 +258,97 @@ class _Item extends StatelessWidget {
   }
 }
 
-/// The surface of a group: the card color with a hairline edge.
+/// The heading of a group, in the Title style.
+class _Heading extends StatelessWidget {
+  const new(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      title,
+      style: AppTypography.title.copyWith(
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
+    ),
+  );
+}
+
+/// The heading of the members at home: how many they are as the big numeral,
+/// then the heading and their orbs beside it, or under it when they do not
+/// fit, so a long heading is never cut.
+class _HomeHeading extends StatelessWidget {
+  const new({required this.group});
+
+  final PresenceGroup group;
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = group.entries;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.end,
+      spacing: PresencePanel._gap,
+      runSpacing: AppSpacing.xs,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            '${entries.length}',
+            key: const Key('presence.count'),
+            // No negative tracking: on a count of one or two digits it
+            // shows nothing, and it draws the last digit past the box of
+            // the text, where the orbs and the heading sit.
+            style: AppTypography.numeral.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              letterSpacing: 0,
+            ),
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.xs,
+          children: [
+            _Heading(group.title),
+            if (entries.isNotEmpty)
+              ExcludeSemantics(
+                child: Wrap(
+                  key: const Key('presence.orbs'),
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final entry in entries)
+                      AppPebble(
+                        initials: entry.member.initials,
+                        joinOrder: entry.member.joinOrder,
+                        semanticLabel: entry.member.semanticLabel,
+                        size: AppPebbleSize.s28,
+                        isYou: entry.member.isYou,
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The surface of a group: Clay with `radius.tile`, whose rows are flat
+/// inside it.
 class _Card extends StatelessWidget {
   const new({required this.child, super.key});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-      ),
-      child: ClayGroupScope(child: child),
-    );
-  }
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: ClayDecoration.of(
+      context,
+      borderRadius: const BorderRadius.all(Radius.circular(AppRadius.tile)),
+    ),
+    child: ClayGroupScope(child: child),
+  );
 }

@@ -110,6 +110,27 @@ void main() {
       );
     });
 
+    testWidgets('is Clay, with no backdrop, where it does not float', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          KnockButton(label: 'Who is home?', onKnock: () {}, floating: false),
+        ),
+      );
+      expect(
+        find.descendant(of: _knock, matching: find.byType(BackdropFilter)),
+        findsNothing,
+      );
+      final clay = tester.widgetList<DecoratedBox>(
+        find.descendant(of: _knock, matching: find.byType(DecoratedBox)),
+      );
+      expect(
+        clay.map((box) => (box.decoration as BoxDecoration?)?.color),
+        contains(CompappTheme.light.colorScheme.surfaceContainerLowest),
+      );
+    });
+
     testWidgets('is a 60 circle in both states, drawn and hit', (tester) async {
       // The test font draws each letter as wide as it is tall: two letters fit.
       for (final cooldown in [null, _cooldown(left: '1m')]) {

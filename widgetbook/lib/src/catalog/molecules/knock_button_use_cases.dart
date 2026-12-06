@@ -106,6 +106,11 @@ WidgetbookUseCase _playground() {
         board.remainingLabel,
         description: 'Must not be empty: an empty one falls back to the sample',
       );
+      final floating = context.knobs.boolean(
+        label: 'floating',
+        description: 'Glass over Air; off is Clay, for a card or a list',
+        initialValue: true,
+      );
       final semanticLabel = context.textKnob(
         'cooldownSemanticLabel',
         board.semanticLabel,
@@ -116,6 +121,7 @@ WidgetbookUseCase _playground() {
         KnockButton(
           label: label.isEmpty ? sampleLabel : label,
           onKnock: () {},
+          floating: floating,
           cooldown: waiting
               ? KnockCooldown(
                   remaining: rawRemaining.isNaN ? 0 : rawRemaining,

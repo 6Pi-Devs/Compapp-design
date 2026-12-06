@@ -1,5 +1,6 @@
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/atoms/app_progress_ring.dart';
+import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
@@ -16,10 +17,12 @@ import 'package:flutter/material.dart';
 /// long.
 ///
 /// It is Glass (`GlassSurface`), `AppSizes.presenceSwitch` (60) wide, to sit
-/// beside the presence switch, so it counts towards the three glass surfaces
-/// of a screen; with reduce transparency or high contrast it is Clay. Ready, it
-/// shows the knock glyph in ink, [label] names it, a press scales it and
-/// springs it back (`PressFeedback`) and a tap calls [onKnock]. While
+/// beside the presence switch, so it counts towards the three glass surfaces of
+/// a screen; with reduce transparency or high contrast it is Clay. Where it
+/// does not float ([floating] false: in a card, in a list that scrolls) it is
+/// Clay too, so it never adds a glass surface the screen has no room for.
+/// Ready, it shows the knock glyph in ink, [label] names it, a press scales it
+/// and springs it back (`PressFeedback`) and a tap calls [onKnock]. While
 /// [cooldown] is set it is inert: a ring that shows the share of the wait that
 /// is left over the time left, and a press does nothing. It is never told by
 /// color alone, because the ring and the words replace the glyph, and it is
@@ -47,6 +50,7 @@ class KnockButton extends StatefulWidget {
     required this.label,
     required this.onKnock,
     this.cooldown,
+    this.floating = true,
     super.key,
   }) : assert(label != '', 'The button needs a label');
 
@@ -55,6 +59,11 @@ class KnockButton extends StatefulWidget {
 
   /// The wait that is on, or null while the home can be asked.
   final KnockCooldown? cooldown;
+
+  /// True (the default) floats it over Air on Glass, beside the presence
+  /// switch. False draws it on Clay, for a button inside a card or a list
+  /// that scrolls, where Glass never goes.
+  final bool floating;
 
   @override
   State<KnockButton> createState() => _KnockButtonState();
@@ -66,9 +75,9 @@ class _KnockButtonState extends State<KnockButton> {
 
   static void _inert() {}
 
-  static const _shape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
-  );
+  static const _radius = BorderRadius.all(Radius.circular(AppRadius.pill));
+
+  static const _shape = RoundedRectangleBorder(borderRadius: _radius);
 
   @override
   void initState() {
@@ -150,11 +159,18 @@ class _KnockButtonState extends State<KnockButton> {
         backgroundBuilder: (context, states, child) => Stack(
           alignment: Alignment.center,
           children: [
-            const Positioned.fill(
-              child: GlassSurface(
-                borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
-                child: SizedBox.expand(),
-              ),
+            Positioned.fill(
+              child: widget.floating
+                  ? const GlassSurface(
+                      borderRadius: _radius,
+                      child: SizedBox.expand(),
+                    )
+                  : DecoratedBox(
+                      decoration: ClayDecoration.of(
+                        context,
+                        borderRadius: _radius,
+                      ),
+                    ),
             ),
             if (waiting == null && states.contains(WidgetState.pressed))
               Positioned.fill(
