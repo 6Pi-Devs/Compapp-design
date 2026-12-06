@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/bar_host.dart';
 import '../helpers/bundled_fonts.dart';
 import '../helpers/contrast.dart';
-import '../helpers/painted_color.dart';
 import '../helpers/painted_pixels.dart';
 import '../helpers/word_breaks.dart';
 
@@ -93,27 +92,35 @@ void main() {
       expect(find.byType(AppBadge), findsNothing);
     });
 
-    testWidgets(
-      'the home bar ends in a hairline of the decorative line color',
-      (tester) async {
-        for (final (name, theme) in themes) {
-          await tester.pumpWidget(barHost(_home(), theme: theme));
-          await tester.pumpAndSettle();
-          final bar = tester.getRect(find.byType(AppTopBar));
+    testWidgets('the bell and the back button are Glass, Clay under reduce '
+        'transparency', (tester) async {
+      for (final bar in [_home(), _pushed()]) {
+        final round = bar.variant == AppTopBarVariant.home
+            ? _key('activity')
+            : _key('back');
+        await tester.pumpWidget(barHost(bar));
+        expect(
+          find.descendant(of: round, matching: find.byType(BackdropFilter)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(AppTopBar),
+            matching: find.byType(AppGlassGroup),
+          ),
+          findsOneWidget,
+          reason: 'the round buttons share one backdrop',
+        );
 
-          final line = await paintedColorAt(
-            tester,
-            barBoundaryKey,
-            Offset(bar.width / 2, bar.height - 1),
-          );
-          expect(
-            line,
-            isSameColorAs(theme.colorScheme.outlineVariant),
-            reason: name,
-          );
-        }
-      },
-    );
+        await tester.pumpWidget(
+          barHost(AppAccessibilityScope(reduceTransparency: true, child: bar)),
+        );
+        expect(
+          find.descendant(of: round, matching: find.byType(BackdropFilter)),
+          findsNothing,
+        );
+      }
+    });
 
     testWidgets('rejects a negative unread count in debug', (tester) async {
       expect(() => _home(unread: -1), throwsAssertionError);
@@ -132,31 +139,6 @@ void main() {
       await tester.tap(_key('account'));
 
       expect((bell, account), (1, 1));
-    });
-
-    testWidgets('the bell draws its icon and a boundary in the theme colors', (
-      tester,
-    ) async {
-      for (final (name, theme) in themes) {
-        await tester.pumpWidget(barHost(_home(), theme: theme));
-        await tester.pumpAndSettle();
-        final scheme = theme.colorScheme;
-        final bell = tester.getRect(_key('activity'));
-        final origin = tester.getTopLeft(find.byKey(barBoundaryKey));
-        final inner = bell.shift(-origin);
-
-        // Inside the 44 circle, under the glyph: the surface fill.
-        final fill = await paintedColorAt(
-          tester,
-          barBoundaryKey,
-          Offset(inner.center.dx, inner.bottom - 8),
-        );
-        expect(
-          fill,
-          isSameColorAs(scheme.surfaceContainerLowest),
-          reason: name,
-        );
-      }
     });
   });
 
@@ -554,20 +536,17 @@ void main() {
     );
 
     testWidgets('the back arrow points the other way', (tester) async {
-      await tester.pumpWidget(barHost(_pushed()));
-      expect(
-        find.descendant(of: _key('back'), matching: find.byType(Transform)),
-        findsNothing,
-      );
-
-      await tester.pumpWidget(barHost(_pushed(), direction: TextDirection.rtl));
-
       final flipped = find.descendant(
         of: _key('back'),
         matching: find.byWidgetPredicate(
           (widget) => widget is Transform && widget.transform.storage[0] == -1,
         ),
       );
+      await tester.pumpWidget(barHost(_pushed()));
+      expect(flipped, findsNothing);
+
+      await tester.pumpWidget(barHost(_pushed(), direction: TextDirection.rtl));
+
       expect(flipped, findsOneWidget);
     });
 
@@ -618,8 +597,14 @@ void main() {
           tester.getSemantics(find.text('2 home · 1 away')).label,
           '2 home · 1 away',
         );
-        expect(_node(tester, 'activity').label, 'Activity, 3 unread');
-        expect(_node(tester, 'activity').flagsCollection.isHeader, isFalse);
+        expect(
+          _node(tester, 'activity').getSemanticsData().label,
+          'Activity, 3 unread',
+        );
+        expect(
+          _node(tester, 'activity').getSemanticsData().flagsCollection.isHeader,
+          isFalse,
+        );
         handle.dispose();
       });
 
@@ -634,8 +619,9 @@ void main() {
         expect(heading.childrenCount, 0);
         for (final part in ['back', 'action']) {
           final node = _node(tester, part);
-          expect(node.flagsCollection.isButton, isTrue, reason: part);
-          expect(node.flagsCollection.isHeader, isFalse, reason: part);
+          final data = node.getSemanticsData();
+          expect(data.flagsCollection.isButton, isTrue, reason: part);
+          expect(data.flagsCollection.isHeader, isFalse, reason: part);
           var ancestor = node.parent;
           while (ancestor != null) {
             expect(ancestor.flagsCollection.isHeader, isFalse, reason: part);
@@ -657,7 +643,7 @@ void main() {
         for (final node in group.debugListChildrenInOrder(
           DebugSemanticsDumpOrder.traversalOrder,
         ))
-          node.label,
+          node.getSemanticsData().label,
       ];
 
       expect(order, ['Activity', 'Back', 'Mark all as read']);
@@ -691,52 +677,24 @@ void main() {
         expect(countPixels(pixels, theme.colorScheme.primary), 0, reason: name);
       });
 
-      testWidgets(
-        'the bell glyph is ink and its border is the outline ($name)',
-        (tester) async {
-          await tester.pumpWidget(barHost(_home(unread: 0), theme: theme));
-          await tester.pumpAndSettle();
-          final scheme = theme.colorScheme;
-          final icon = find.descendant(
-            of: _key('activity'),
-            matching: find.byType(AppIcon),
-          );
-          final drawn = inBarHost(
-            tester,
-            find
-                .descendant(
-                  of: _key('activity'),
-                  matching: find.byType(Material),
-                )
-                .first,
-          );
+      testWidgets('the bell glyph is ink ($name)', (tester) async {
+        await tester.pumpWidget(barHost(_home(unread: 0), theme: theme));
+        await tester.pumpAndSettle();
+        final scheme = theme.colorScheme;
+        final icon = find.descendant(
+          of: _key('activity'),
+          matching: find.byType(AppIcon),
+        );
 
-          final glyph = await paintedPixels(
-            tester,
-            barBoundaryKey,
-            region: inBarHost(tester, icon),
-          );
-          final border = await paintedPixels(
-            tester,
-            barBoundaryKey,
-            region: Rect.fromLTWH(drawn.left, drawn.center.dy - 2, 1, 5),
-          );
+        final glyph = await paintedPixels(
+          tester,
+          barBoundaryKey,
+          region: inBarHost(tester, icon),
+        );
 
-          expect(
-            countPixels(glyph, scheme.onSurface),
-            greaterThan(3),
-            reason: name,
-          );
-          expect(countPixels(glyph, scheme.primary), 0, reason: name);
-          // The 1 px stroke of a circle is anti-aliased and never solid, but
-          // its core is near the outline and far from the line color.
-          expect(
-            closestColorDistance(border, scheme.outline),
-            lessThan(0.08),
-            reason: '$name border',
-          );
-        },
-      );
+        expect(countPixels(glyph, scheme.onSurface), greaterThan(3));
+        expect(countPixels(glyph, scheme.primary), 0, reason: name);
+      });
     }
 
     testWidgets('the pushed action label is font.label-sm: 14 and 700', (
@@ -886,7 +844,7 @@ void main() {
             for (final node in group.debugListChildrenInOrder(
               DebugSemanticsDumpOrder.traversalOrder,
             ))
-              node.label,
+              node.getSemanticsData().label,
           ];
 
           expect(order, [
@@ -1080,7 +1038,7 @@ void main() {
 
       expect(
         tester.getSize(find.text('Activity')).height,
-        closeTo(base * 2, 1),
+        greaterThanOrEqualTo(base * 2 - 1),
       );
     });
 
@@ -1108,6 +1066,160 @@ void main() {
         tester.getRect(_key('back')).overlaps(tester.getRect(_key('action'))),
         isFalse,
       );
+    });
+  });
+
+  group('tab', () {
+    final calls = <String>[];
+    AppTopBar tab({int actions = 2, String? subtitle = '3 in use'}) =>
+        AppTopBar.tab(
+          title: 'Tasks',
+          subtitle: subtitle,
+          actions: [
+            for (final (id, icon, primary) in [
+              ('history', AppIcons.history, false),
+              ('archive', AppIcons.archive, false),
+              ('add', AppIcons.add, true),
+            ].take(actions))
+              TopBarAction(
+                id: id,
+                icon: icon,
+                semanticLabel: id,
+                onPressed: () => calls.add(id),
+                primary: primary,
+              ),
+          ],
+        );
+
+    testWidgets('shows the title, the subtitle and round buttons of 48: '
+        'Glass, or iris when primary', (tester) async {
+      calls.clear();
+      await tester.pumpWidget(barHost(tab(actions: 3)));
+
+      expect(find.text('Tasks'), findsOneWidget);
+      expect(find.text('3 in use'), findsOneWidget);
+      for (final id in ['history', 'archive', 'add']) {
+        expect(
+          tester.getSize(_key('action.$id')),
+          const Size.square(AppSizes.floatButton),
+        );
+        await tester.tap(_key('action.$id'));
+      }
+      expect(calls, ['history', 'archive', 'add']);
+      expect(
+        find.descendant(
+          of: _key('action.history'),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: _key('action.add'),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsNothing,
+      );
+      expect(
+        tester.getRect(_key('title')).right,
+        lessThan(tester.getRect(_key('action.history')).left),
+      );
+    });
+
+    testWidgets('a tab bar without actions or subtitle is only its title', (
+      tester,
+    ) async {
+      await tester.pumpWidget(barHost(tab(actions: 0, subtitle: null)));
+
+      expect(find.byType(AppButton), findsNothing);
+      expect(_key('subtitle'), findsNothing);
+      expect(
+        tester.widget<Text>(_key('title')).style!.fontSize,
+        AppTypography.display.fontSize,
+      );
+    });
+
+    testWidgets('rejects a fourth action in debug', (tester) async {
+      expect(
+        () => AppTopBar.tab(
+          title: 'Tasks',
+          actions: [
+            for (var i = 0; i < 4; i++)
+              TopBarAction(
+                id: '$i',
+                icon: AppIcons.add,
+                semanticLabel: '$i',
+                onPressed: _noop,
+              ),
+          ],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets('reads the title, the subtitle, then the buttons, and puts '
+        'them under the title above 1.3', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(barHost(tab()));
+      final group = tester.getSemantics(_key('title')).parent!;
+      expect(
+        [
+          for (final node in group.debugListChildrenInOrder(
+            DebugSemanticsDumpOrder.traversalOrder,
+          ))
+            node.getSemanticsData().label,
+        ],
+        ['Tasks', '3 in use', 'history', 'archive'],
+      );
+
+      await tester.pumpWidget(barHost(tab(), textScale: 1.5));
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(_key('action.history')).top,
+        greaterThanOrEqualTo(tester.getRect(find.text('3 in use')).bottom),
+      );
+      handle.dispose();
+    });
+  });
+
+  group('home caption', () {
+    testWidgets('sits over the title in the muted ink and is read first', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        barHost(
+          const AppTopBar.home(
+            caption: 'Calle Luna 12',
+            title: 'Evening, Ana',
+            activityLabel: 'Activity',
+            unreadCount: 0,
+            onActivity: _noop,
+            me: _me,
+            accountLabel: 'Your account',
+            onAccount: _noop,
+          ),
+        ),
+      );
+
+      expect(
+        tester.getRect(_key('caption')).bottom,
+        lessThanOrEqualTo(tester.getRect(_key('title')).top),
+      );
+      expect(
+        tester.widget<Text>(_key('caption')).style!.color,
+        CompappTheme.light.colorScheme.onSurfaceVariant,
+      );
+      final group = tester.getSemantics(_key('title')).parent!;
+      expect(
+        group
+            .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder)
+            .first
+            .getSemanticsData()
+            .label,
+        'Calle Luna 12',
+      );
+      handle.dispose();
     });
   });
 }

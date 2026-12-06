@@ -73,6 +73,7 @@ export 'src/models/task_submission.dart';
 export 'src/models/task_suggestion.dart';
 export 'src/models/task_target.dart';
 export 'src/models/task_view.dart';
+export 'src/models/top_bar_action.dart';
 export 'src/molecules/activity_row.dart';
 export 'src/molecules/app_confirm_dialog.dart';
 export 'src/molecules/app_empty_state.dart';

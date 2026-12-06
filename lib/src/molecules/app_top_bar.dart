@@ -1,32 +1,49 @@
 import 'package:compapp_design/src/atoms/app_badge.dart';
-import 'package:compapp_design/src/atoms/app_icon.dart';
+import 'package:compapp_design/src/atoms/app_button.dart';
+import 'package:compapp_design/src/atoms/app_glass_group.dart';
 import 'package:compapp_design/src/atoms/app_pebble.dart';
+import 'package:compapp_design/src/foundation/glass_group_registry.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/member_view.dart';
-import 'package:compapp_design/src/tokens/app_radius.dart';
+import 'package:compapp_design/src/models/top_bar_action.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
-/// Which bar it is: the one of a home tab or the one of a pushed screen.
-enum AppTopBarVariant { home, pushed }
+/// Which bar it is: the greeting of the home tab, the bar of a pushed screen,
+/// or the bar of another tab.
+enum AppTopBarVariant { home, pushed, tab }
 
-/// The bar on top of a screen.
+/// The bar on top of a screen, on the Air ground: a Display title and round
+/// Glass buttons that float over the page.
 ///
-/// [AppTopBar.home] shows the title with an optional subtitle, the activity
-/// bell with its unread count, and the account pebble. The pebble is drawn
-/// from [me], the signed-in member (initials and join order: the account is
-/// yours by definition, so the pebble has no "you" ring), and the button that
-/// holds it is named by [accountLabel], the name of
+/// The greeting of the home bar stays `font.title`: `AppHomeShell` keeps the
+/// bar on screen at every text scale, and a Display greeting at 2.0 would push
+/// its buttons off a small phone.
+///
+/// [AppTopBar.home] is the greeting of the home tab: an optional [caption]
+/// (the home's name) over the title ("Evening, Ana"), an optional subtitle,
+/// the activity bell, a Glass button with its unread count, and the account
+/// pebble. The pebble is drawn from [me], the signed-in member (initials and
+/// join order: the account is yours by definition, so the pebble has no "you"
+/// ring), and the button that holds it is named by [accountLabel], the name of
 /// the action ("Your account"), not by the member: `MemberView.semanticLabel`
 /// describes a person and is not read here. [me] is required: the home bar
-/// belongs to a signed-in member, and a screen with nobody signed in has no
-/// home bar (the board has no variant without the account button).
+/// belongs to a signed-in member.
 ///
-/// [AppTopBar.pushed] shows a back button and an optional text action such
-/// as "Mark all as read" on one row, and the title as a heading below it.
+/// [AppTopBar.tab] is the bar of the other tabs: the title, an optional
+/// subtitle and up to three [actions], round buttons of `size.float-button`
+/// (48), Glass unless an action is primary.
+///
+/// [AppTopBar.pushed] shows a round Glass back button beside the title and an
+/// optional text action such as "Mark all as read" at the end.
+///
+/// The Glass buttons of a bar share one backdrop: the bar puts them under an
+/// `AppGlassGroup` of their own, so they count towards the bar's three
+/// surfaces, not the screen's. With reduce transparency or high contrast they
+/// are Clay.
 ///
 /// Every string is a prop, and so is every spoken label: [activityLabel]
 /// carries the unread count in words ("Activity, 3 unread"), because the badge
@@ -37,18 +54,18 @@ enum AppTopBarVariant { home, pushed }
 /// grouping parent such as a `Card` or a list item. The title is a heading
 /// node of its own (and names the route that shows the bar when [namesRoute]
 /// is set: a screen's bar does, a bar inside a card or a sheet does not),
-/// and the parts are read in order: the title, the subtitle, the bell, the
-/// account (the title, the back button, the action, on the pushed bar). The
-/// buttons are 44 drawn with a 48 hit area. The bar has no router and no
-/// timers: the app passes the callbacks. A null [onAction] disables the
-/// action. It mirrors in right-to-left text, back arrow included.
+/// and the parts are read in order: the caption, the title, the subtitle, then
+/// the buttons (the title, the back button, the action, on the pushed bar).
+/// The buttons are 48. The bar has no router and no timers: the app passes the
+/// callbacks. A null [onAction] disables the action. It mirrors in
+/// right-to-left text, back arrow included.
 ///
 /// The bar takes the top inset of the screen (the status bar) into its own
 /// padding, as Material's `AppBar` does, so it needs no `SafeArea` above it.
 ///
 /// Text grows with the system text scale and never shrinks, so a long title
 /// wraps onto more lines and the bar grows with it. Above a scale of 1.3 the
-/// bell and the account of the home bar move to a row of their own under the
+/// buttons of the home and tab bars move to a row of their own under the
 /// title, so the title keeps the whole width instead of breaking inside its
 /// words. The count badge of the bell grows to the side of the glyph, never
 /// over it, and the bell takes the room it needs.
@@ -61,10 +78,12 @@ class AppTopBar extends StatelessWidget {
     required MemberView this.me,
     required String this.accountLabel,
     required VoidCallback this.onAccount,
+    this.caption,
     this.subtitle,
     this.namesRoute = false,
     super.key,
   }) : variant = AppTopBarVariant.home,
+       actions = const [],
        backLabel = null,
        onBack = null,
        actionLabel = null,
@@ -72,6 +91,29 @@ class AppTopBar extends StatelessWidget {
        assert(unreadCount >= 0, 'An unread count cannot be negative'),
        assert(activityLabel != '', 'The bell needs a spoken label'),
        assert(accountLabel != '', 'The account button needs a spoken label');
+
+  const new tab({
+    required this.title,
+    this.subtitle,
+    this.actions = const [],
+    this.namesRoute = false,
+    super.key,
+  }) : variant = AppTopBarVariant.tab,
+       caption = null,
+       activityLabel = null,
+       unreadCount = null,
+       onActivity = null,
+       me = null,
+       accountLabel = null,
+       onAccount = null,
+       backLabel = null,
+       onBack = null,
+       actionLabel = null,
+       onAction = null,
+       assert(
+         actions.length <= GlassGroupRegistry.maxSurfaces,
+         'A tab bar has at most three round buttons',
+       );
 
   const new pushed({
     required this.title,
@@ -82,7 +124,9 @@ class AppTopBar extends StatelessWidget {
     this.namesRoute = false,
     super.key,
   }) : variant = AppTopBarVariant.pushed,
+       caption = null,
        subtitle = null,
+       actions = const [],
        activityLabel = null,
        unreadCount = null,
        onActivity = null,
@@ -94,8 +138,14 @@ class AppTopBar extends StatelessWidget {
   final AppTopBarVariant variant;
   final String title;
 
-  /// Second line of the home bar, such as who is home.
+  /// Line over the title of the home bar: the home's name.
+  final String? caption;
+
+  /// Line under the title of the home and tab bars, such as who is home.
   final String? subtitle;
+
+  /// The round buttons of the tab bar, at most three.
+  final List<TopBarAction> actions;
 
   /// Spoken name of the bell, with the unread count in words.
   final String? activityLabel;
@@ -127,14 +177,15 @@ class AppTopBar extends StatelessWidget {
 
   static const double _gap = AppSpacing.sm + AppSpacing.xs;
 
-  /// Text scale above which the home bar puts its buttons under the title.
+  /// Text scale above which the home and tab bars put their buttons under the
+  /// title.
   static const double _stackActionsTextScale = 1.3;
 
-  /// Where the badge starts, measured from the start of the 48 wide bell: the
-  /// end edge of its glyph, so the badge sits beside the glyph and never
-  /// covers it.
+  /// Where the badge starts, measured from the start of the bell: the end
+  /// edge of its glyph, so the badge sits beside the glyph and never covers
+  /// it.
   static const double _badgeStart =
-      (AppSizes.minTarget + AppSizes.glyphAction) / 2;
+      (AppSizes.floatButton + AppSizes.glyphAction) / 2;
 
   @override
   Widget build(BuildContext context) {
@@ -148,7 +199,11 @@ class AppTopBar extends StatelessWidget {
       child: Text(
         title,
         key: const Key('topBar.title'),
-        style: AppTypography.title.copyWith(color: scheme.onSurface),
+        style:
+            (variant == AppTopBarVariant.home
+                    ? AppTypography.title
+                    : AppTypography.display)
+                .copyWith(color: scheme.onSurface),
       ),
     );
 
@@ -156,26 +211,40 @@ class AppTopBar extends StatelessWidget {
       container: true,
       explicitChildNodes: true,
       child: switch (variant) {
-        AppTopBarVariant.home => _home(context, scheme, heading, inset),
-        AppTopBarVariant.pushed => _pushed(scheme, heading, inset),
+        AppTopBarVariant.home ||
+        AppTopBarVariant.tab => _withButtons(context, scheme, heading, inset),
+        AppTopBarVariant.pushed => _pushed(heading, inset),
       },
     );
   }
 
-  Widget _home(
+  Widget _withButtons(
     BuildContext context,
     ColorScheme scheme,
     Widget heading,
     double inset,
   ) {
+    final caption = this.caption;
     final subtitle = this.subtitle;
     final stacked =
         MediaQuery.textScalerOf(context).scale(1) > _stackActionsTextScale;
+    final muted = TextStyle(color: scheme.onSurfaceVariant);
 
     final titles = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (caption != null && caption.isNotEmpty)
+          Semantics(
+            sortKey: const OrdinalSortKey(-1),
+            child: Text(
+              caption,
+              key: const Key('topBar.caption'),
+              style: AppTypography.caption
+                  .copyWith(fontWeight: FontWeight.w600)
+                  .merge(muted),
+            ),
+          ),
         heading,
         if (subtitle != null && subtitle.isNotEmpty)
           Semantics(
@@ -183,56 +252,70 @@ class AppTopBar extends StatelessWidget {
             child: Text(
               subtitle,
               key: const Key('topBar.subtitle'),
-              style: AppTypography.caption.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+              style:
+                  (variant == AppTopBarVariant.home
+                          ? AppTypography.caption
+                          : AppTypography.body)
+                      .merge(muted),
             ),
           ),
       ],
     );
-    final actions = Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _bell(),
-        const SizedBox(width: _gap),
-        _account(),
-      ],
-    );
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          _gap + inset,
-          AppSpacing.md,
-          _gap,
+    final buttons = <Widget>[
+      if (variant == AppTopBarVariant.home) ...[_bell(), _account()],
+      for (final (index, action) in actions.indexed)
+        MergeSemantics(
+          key: Key('topBar.action.${action.id}'),
+          child: Semantics(
+            sortKey: OrdinalSortKey(2.0 + index),
+            child: AppButton.icon(
+              icon: action.icon,
+              semanticLabel: action.semanticLabel,
+              onPressed: action.onPressed,
+              variant: action.primary
+                  ? AppButtonVariant.primary
+                  : AppButtonVariant.glass,
+            ),
+          ),
         ),
-        child: stacked
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  titles,
-                  const SizedBox(height: _gap),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: actions,
-                  ),
-                ],
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: titles),
-                  const SizedBox(width: _gap),
-                  actions,
-                ],
-              ),
+    ];
+    final row = buttons.isEmpty
+        ? null
+        : AppGlassGroup(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: _gap,
+              children: buttons,
+            ),
+          );
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        _gap + inset,
+        AppSpacing.md,
+        _gap,
       ),
+      child: row == null
+          ? Align(alignment: AlignmentDirectional.centerStart, child: titles)
+          : stacked
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                titles,
+                const SizedBox(height: _gap),
+                Align(alignment: AlignmentDirectional.centerEnd, child: row),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: titles),
+                const SizedBox(width: _gap),
+                row,
+              ],
+            ),
     );
   }
 
@@ -240,15 +323,16 @@ class AppTopBar extends StatelessWidget {
     final unread = unreadCount!;
     return Stack(
       children: [
-        OutlinedButton(
+        MergeSemantics(
           key: const Key('topBar.activity'),
-          onPressed: onActivity,
-          style: _squareStyle(),
           child: Semantics(
-            label: activityLabel,
             sortKey: const OrdinalSortKey(2),
-            excludeSemantics: true,
-            child: const AppIcon(AppIcons.bell, size: AppSizes.glyphAction),
+            child: AppButton.icon(
+              icon: AppIcons.bell,
+              semanticLabel: activityLabel!,
+              onPressed: onActivity,
+              variant: AppButtonVariant.glass,
+            ),
           ),
         ),
         // The badge is laid out beside the glyph, so the bell grows with it
@@ -270,7 +354,11 @@ class AppTopBar extends StatelessWidget {
     return TextButton(
       key: const Key('topBar.account'),
       onPressed: onAccount,
-      style: _squareStyle(radius: AppSizes.pebbleMd * AppRadius.pebbleFraction),
+      style: const ButtonStyle(
+        minimumSize: WidgetStatePropertyAll(Size.square(AppSizes.floatButton)),
+        padding: WidgetStatePropertyAll(EdgeInsets.zero),
+        shape: WidgetStatePropertyAll(CircleBorder()),
+      ),
       child: Semantics(
         label: label,
         sortKey: const OrdinalSortKey(3),
@@ -279,81 +367,56 @@ class AppTopBar extends StatelessWidget {
           initials: me.initials,
           joinOrder: me.joinOrder,
           semanticLabel: label,
+          size: AppPebbleSize.s48,
         ),
       ),
     );
   }
 
-  Widget _pushed(ColorScheme scheme, Widget heading, double inset) {
+  Widget _pushed(Widget heading, double inset) {
     final actionLabel = this.actionLabel;
     return Padding(
       padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        _gap + inset,
         AppSpacing.sm,
-        AppSpacing.sm + inset,
-        AppSpacing.sm,
-        AppSpacing.sm,
+        _gap,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              TextButton(
-                key: const Key('topBar.back'),
-                onPressed: onBack,
-                style: _squareStyle(foreground: scheme.onSurface),
-                child: Semantics(
-                  label: backLabel,
-                  sortKey: const OrdinalSortKey(1),
-                  excludeSemantics: true,
-                  child: const AppIcon(AppIcons.back, size: AppSizes.glyphNav),
+          MergeSemantics(
+            key: const Key('topBar.back'),
+            child: Semantics(
+              sortKey: const OrdinalSortKey(1),
+              child: AppGlassGroup(
+                child: AppButton.icon(
+                  icon: AppIcons.back,
+                  semanticLabel: backLabel!,
+                  onPressed: onBack,
+                  variant: AppButtonVariant.glass,
                 ),
               ),
-              if (actionLabel != null && actionLabel.isNotEmpty) ...[
-                const SizedBox(width: AppSpacing.sm),
-                Flexible(
-                  child: TextButton(
-                    key: const Key('topBar.action'),
-                    onPressed: onAction,
-                    style: const ButtonStyle(
-                      textStyle: WidgetStatePropertyAll(AppTypography.labelSm),
-                    ),
-                    child: Semantics(
-                      sortKey: const OrdinalSortKey(1),
-                      child: Text(actionLabel, textAlign: TextAlign.center),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
             ),
-            child: heading,
           ),
+          const SizedBox(width: _gap),
+          Expanded(child: heading),
+          if (actionLabel != null && actionLabel.isNotEmpty) ...[
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: TextButton(
+                key: const Key('topBar.action'),
+                onPressed: onAction,
+                style: const ButtonStyle(
+                  textStyle: WidgetStatePropertyAll(AppTypography.labelSm),
+                ),
+                child: Semantics(
+                  sortKey: const OrdinalSortKey(2),
+                  child: Text(actionLabel, textAlign: TextAlign.center),
+                ),
+              ),
+            ),
+          ],
         ],
-      ),
-    );
-  }
-
-  /// A 44 square button with no padding. Material pads the hit area to 48.
-  static ButtonStyle _squareStyle({
-    double radius = AppRadius.pill,
-    Color? foreground,
-  }) {
-    return ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size.square(AppSizes.minDrawn)),
-      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-      foregroundColor: foreground == null
-          ? null
-          : WidgetStatePropertyAll(foreground),
-      shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
       ),
     );
   }
