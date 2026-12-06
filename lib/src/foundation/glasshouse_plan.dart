@@ -1,7 +1,8 @@
 import 'dart:math' as math;
-import 'dart:ui' show Rect;
+import 'dart:ui' show Offset, Rect;
 
 import 'package:compapp_design/src/foundation/glasshouse_placement.dart';
+import 'package:compapp_design/src/foundation/isometric_projection.dart';
 import 'package:compapp_design/src/models/glasshouse_room.dart';
 import 'package:compapp_design/src/models/glasshouse_room_kind.dart';
 import 'package:flutter/foundation.dart';
@@ -150,6 +151,41 @@ class GlasshousePlan {
       if (placement.roomId == roomId) return placement;
     }
     return null;
+  }
+
+  /// The id of the room drawn at the screen [point] under [projection], or
+  /// null when [point] is on no room (the hall, the walls, the page around).
+  ///
+  /// It is arithmetic, no path is built: the point is turned back into the
+  /// plan by [IsometricProjection.unproject] at every height from the floor
+  /// to [reach] (the top of what stands in a room, such as its partitions),
+  /// which is a short line from the back of the plan to the front. A room is
+  /// hit when its floor crosses that line, and the room in front wins, since
+  /// it is drawn over the ones behind.
+  String? roomAt(
+    Offset point,
+    IsometricProjection projection, {
+    required double reach,
+  }) {
+    final floor = projection.unproject(point);
+    String? hit;
+    var front = double.negativeInfinity;
+    for (final placement in rooms) {
+      final rect = placement.floor;
+      // At height h the point lies on the plan at floor + (h, h).
+      final enter = math.max(
+        0,
+        math.max(rect.left - floor.dx, rect.top - floor.dy),
+      );
+      final leave = math.min(
+        reach,
+        math.min(rect.right - floor.dx, rect.bottom - floor.dy),
+      );
+      if (enter > leave || leave <= front) continue;
+      hit = placement.roomId;
+      front = leave;
+    }
+    return hit;
   }
 
   @override
