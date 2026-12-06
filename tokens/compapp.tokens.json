@@ -240,6 +240,7 @@
     "house-loader-width": { "$type": "dimension", "$value": "344px", "$description": "widest the house of the house loader draws, as on the Dashboard · loading artboard; it shrinks to fit a narrower column" },
     "house-shadow-blur": { "$type": "dimension", "$value": "14px", "$description": "blur sigma of the glow under the house loader, the CSS blur(14px)" },
     "house-edge": { "$type": "dimension", "$value": "0.7px", "$description": "white edge of every face and floor of the Glasshouse, at the artboard's scale; it scales with the house" },
+    "callout-width": { "$type": "dimension", "$value": "188px", "$description": "least width of the Glass callout of a selected room of the Glasshouse, as on the Dashboard artboard; it grows with its content up to the width of the house" },
     "house-outline": { "$type": "dimension", "$value": "2.4px", "$description": "iris outline of the floor of the selected room of the Glasshouse, at the artboard's scale; it scales with the house" }
   },
   "state-layer": {
