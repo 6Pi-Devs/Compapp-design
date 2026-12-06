@@ -1,5 +1,6 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
+import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
@@ -39,12 +40,16 @@ WidgetbookComponent buildTaskComposer() {
           name: 'composer-${state.id}',
           builder: (context) => FrozenMotion(
             child: barFrame(
-              child: TaskComposer(
-                view: _stateView(context, state),
-                onQuery: _ignore,
-                onPick: _ignore,
-                onLink: _ignoreTarget,
-                onSubmit: _ignoreSubmit,
+              // Glass over the four Air lights, as on the Tasks screen.
+              child: AirLightsBackdrop(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: TaskComposer(
+                  view: _stateView(context, state),
+                  onQuery: _ignore,
+                  onPick: _ignore,
+                  onLink: _ignoreTarget,
+                  onSubmit: _ignoreSubmit,
+                ),
               ),
             ),
           ),
@@ -313,39 +318,42 @@ WidgetbookUseCase _playground() {
       return SingleChildScrollView(
         child: FrozenMotion(
           child: barFrame(
-            child: SeededState<String>(
-              initial: query,
-              builder: (context, text, setText) => SeededState<TaskTarget?>(
-                initial: initialLink,
-                builder: (context, linked, setLinked) {
-                  final offered = [
-                    for (final s in suggestionPool) _suggestion(context, s),
-                  ];
-                  return TaskComposer(
-                    view: TaskComposerView(
-                      query: text,
-                      suggestions: offered,
-                      rooms: [for (final r in roomPool) _room(context, r)],
-                      items: [for (final i in itemPool) _item(context, i)],
-                      linked: linked,
-                      label: label,
-                      hint: hint,
-                      helperText: (helperText ?? '').isEmpty
-                          ? null
-                          : helperText,
-                      suggestionsLabel: suggestionsLabel,
-                      targetsLabel: targetsLabel,
-                      submitLabel: submitLabel,
-                      submitting: submitting,
-                      loadingLabel: loadingLabel,
-                    ),
-                    onQuery: setText,
-                    onPick: (id) =>
-                        setText(offered.firstWhere((s) => s.id == id).title),
-                    onLink: setLinked,
-                    onSubmit: _ignoreSubmit,
-                  );
-                },
+            child: AirLightsBackdrop(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: SeededState<String>(
+                initial: query,
+                builder: (context, text, setText) => SeededState<TaskTarget?>(
+                  initial: initialLink,
+                  builder: (context, linked, setLinked) {
+                    final offered = [
+                      for (final s in suggestionPool) _suggestion(context, s),
+                    ];
+                    return TaskComposer(
+                      view: TaskComposerView(
+                        query: text,
+                        suggestions: offered,
+                        rooms: [for (final r in roomPool) _room(context, r)],
+                        items: [for (final i in itemPool) _item(context, i)],
+                        linked: linked,
+                        label: label,
+                        hint: hint,
+                        helperText: (helperText ?? '').isEmpty
+                            ? null
+                            : helperText,
+                        suggestionsLabel: suggestionsLabel,
+                        targetsLabel: targetsLabel,
+                        submitLabel: submitLabel,
+                        submitting: submitting,
+                        loadingLabel: loadingLabel,
+                      ),
+                      onQuery: setText,
+                      onPick: (id) =>
+                          setText(offered.firstWhere((s) => s.id == id).title),
+                      onLink: setLinked,
+                      onSubmit: _ignoreSubmit,
+                    );
+                  },
+                ),
               ),
             ),
           ),

@@ -1104,8 +1104,8 @@ void main() {
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
 
-      _widgets('the card is the surface with a hairline edge, and the '
-          'suggestions are the sunken color ($name)', (tester) async {
+      _widgets('the form is Glass with radius.tile, and the suggestions are '
+          'iris-soft pills ($name)', (tester) async {
         await tester.pumpWidget(
           host(
             _composer(view: _view(suggestions: [_cleanKitchen, _cleanOven])),
@@ -1113,47 +1113,32 @@ void main() {
           ),
         );
 
-        final card =
-            tester
-                    .widget<DecoratedBox>(
-                      find
-                          .descendant(
-                            of: _composerFinder,
-                            matching: find.byType(DecoratedBox),
-                          )
-                          .first,
-                    )
-                    .decoration
-                as BoxDecoration;
-        expect(card.color, scheme.surfaceContainerLowest);
-        expect((card.border! as Border).top.color, scheme.outlineVariant);
-        expect(card.borderRadius, BorderRadius.circular(AppRadius.tile));
-        final list =
-            tester
-                    .widget<DecoratedBox>(
-                      find
-                          .descendant(
-                            of: _suggestionsList,
-                            matching: find.byType(DecoratedBox),
-                          )
-                          .first,
-                    )
-                    .decoration
-                as BoxDecoration;
-        expect(list.color, scheme.surfaceContainerHigh);
-        final dividers = tester
-            .widgetList<SizedBox>(
-              find.descendant(
-                of: _suggestionsList,
-                matching: find.byType(SizedBox),
-              ),
-            )
-            .where((box) => box.height == AppSizes.hairline)
-            .toList();
-        expect(dividers, hasLength(1), reason: 'between two suggestions');
+        final glass = tester.widget<AppGlass>(
+          find.descendant(of: _composerFinder, matching: find.byType(AppGlass)),
+        );
+        expect(glass.shape, AppGlassShape.tile);
+        for (final id in ['clean-kitchen', 'clean-oven']) {
+          final button = tester.widget<TextButton>(_suggestion(id));
+          expect(
+            button.style?.backgroundColor?.resolve({}),
+            scheme.primaryContainer,
+          );
+          final shape = button.style!.shape!.resolve({})!;
+          expect(
+            (shape as RoundedRectangleBorder).borderRadius,
+            BorderRadius.circular(AppRadius.pill),
+          );
+        }
         expect(
-          (dividers.single.child! as ColoredBox).color,
-          scheme.outlineVariant,
+          find.descendant(
+            of: _suggestionsList,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is SizedBox && widget.height == AppSizes.hairline,
+            ),
+          ),
+          findsNothing,
+          reason: 'pills need no dividers',
         );
       });
 

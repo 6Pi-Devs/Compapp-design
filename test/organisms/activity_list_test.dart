@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/bundled_fonts.dart';
 import '../helpers/contrast.dart';
 import '../helpers/host.dart';
-import '../helpers/painted_color.dart';
 import '../helpers/painted_pixels.dart';
 import '../helpers/word_breaks.dart';
 
@@ -692,28 +691,33 @@ void main() {
         );
       });
 
-      _widgets('the headings are muted ink on the page ($name)', (
+      _widgets('the headings are ink in the Title style on the page ($name)', (
         tester,
       ) async {
         await tester.pumpWidget(
           host(_list(), theme: theme, background: scheme.surface),
         );
 
-        final unread = tester.getCenter(
-          find.descendant(of: _unreadHeading, matching: find.text('New')),
+        final heading = find.descendant(
+          of: _unreadHeading,
+          matching: find.text('New'),
+        );
+        expect(
+          tester.widget<Text>(heading).style?.fontFamily,
+          contains(AppTypography.displayFamily),
         );
         final boundary = tester.getTopLeft(find.byKey(hostBoundaryKey));
-        final color = await paintedColorAt(
+        final pixels = await paintedPixels(
           tester,
           hostBoundaryKey,
-          unread - boundary,
+          region: tester.getRect(heading).shift(-boundary),
         );
-        expect(color, scheme.onSurfaceVariant);
+        expect(countPixels(pixels, scheme.onSurface), greaterThan(0));
       });
 
       test('the heading reaches 4.5:1 on the page ($name)', () {
         expectContrast(
-          {'heading': (scheme.onSurfaceVariant, scheme.surface)},
+          {'heading': (scheme.onSurface, scheme.surface)},
           minimum: 4.5,
           reason: name,
         );

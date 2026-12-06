@@ -656,6 +656,49 @@ void main() {
   });
 
   group('look', () {
+    _widgets('the members at home lead with their count as the iris numeral '
+        'and their orbs, both drawn only', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(_panel()));
+
+      final count = find.byKey(const Key('presence.count'));
+      final numeral = tester.widget<Text>(count);
+      expect(numeral.data, '2');
+      expect(numeral.style?.fontSize, AppTypography.numeral.fontSize);
+      expect(numeral.style?.color, CompappTheme.light.colorScheme.primary);
+      final orbs = find.descendant(
+        of: find.byKey(const Key('presence.orbs')),
+        matching: find.byType(AppPebble),
+      );
+      expect(orbs, findsNWidgets(2));
+      expect(
+        tester.widgetList<AppPebble>(orbs).map((orb) => orb.size).toSet(),
+        {AppPebbleSize.s28},
+      );
+      expect(
+        find.descendant(
+          of: _section('away'),
+          matching: find.byKey(const Key('presence.count')),
+        ),
+        findsNothing,
+        reason: 'only the members at home are counted',
+      );
+      expect(
+        find.descendant(
+          of: _panelFinder,
+          matching: find.byType(BackdropFilter),
+        ),
+        findsNothing,
+        reason: 'the knock button is Clay in the card: the panel adds no glass',
+      );
+      expect(
+        semanticsLabels(tester).where((label) => label == '2'),
+        isEmpty,
+        reason: 'the list says how many; the numeral is not read',
+      );
+      handle.dispose();
+    });
+
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
 
@@ -710,8 +753,8 @@ void main() {
         }
       });
 
-      _widgets('the headings and the empty label are muted ink, the message '
-          'is ink ($name)', (tester) async {
+      _widgets('the headings are ink in the Title style, the empty label muted '
+          'ink, the message ink ($name)', (tester) async {
         await tester.pumpWidget(
           host(
             _panel(
@@ -737,15 +780,22 @@ void main() {
           tester.getTopLeft(finder) + const Offset(2, 4) - boundary,
         );
 
-        expect(
-          await colorOf(
-            find.descendant(
-              of: _section('home'),
-              matching: find.text('At home'),
-            ),
-          ),
-          scheme.onSurfaceVariant,
+        final heading = find.descendant(
+          of: _section('home'),
+          matching: find.text('At home'),
         );
+        expect(
+          tester.widget<Text>(heading).style?.fontFamily,
+          contains(AppTypography.displayFamily),
+        );
+        // The glyphs of the Title font leave its corner blank: look for ink
+        // anywhere in the heading.
+        final pixels = await paintedPixels(
+          tester,
+          hostBoundaryKey,
+          region: tester.getRect(heading).shift(-boundary),
+        );
+        expect(countPixels(pixels, scheme.onSurface), greaterThan(0));
         expect(
           await colorOf(find.byKey(const Key('presence.empty.home'))),
           scheme.onSurfaceVariant,
