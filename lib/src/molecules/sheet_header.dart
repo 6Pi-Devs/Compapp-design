@@ -10,7 +10,10 @@ import 'package:flutter/semantics.dart';
 /// The top of a bottom sheet: a drag handle, the title and a close button.
 ///
 /// The header draws no surface, shadow or corners: the sheet around it owns
-/// them. The [title] is a heading. The close button is 44 drawn with a 48 hit
+/// them. In the Glasshouse that is the Glass sheet (`radius.sheet`, 36), Clay
+/// under reduce transparency or high contrast: the title in ink, the handle
+/// and the close glyph in the muted ink, which read on both. The [title] is a
+/// heading. The close button is 44 drawn with a 48 hit
 /// area, named by [closeLabel] for assistive technology and calls [onClose].
 /// The handle only hints that the sheet can be dragged: it is decorative and
 /// excluded from semantics, because the close button is the way out that

@@ -937,8 +937,10 @@
       "playground": "Molecules/AppTopBar/playground",
       "path": "molecules/app_top_bar.dart",
       "props": [
-        { "name": "title", "type": "String", "required": true },
-        { "name": "subtitle", "type": "String?", "required": false, "default": "home only; null or empty leaves the line out" },
+        { "name": "title", "type": "String", "required": true, "default": "font.title on the home bar (the greeting), font.display on the tab and pushed bars" },
+        { "name": "caption", "type": "String?", "required": false, "default": "home only; the line over the title (the home's name), font.caption 600 in the muted ink; null or empty leaves it out" },
+        { "name": "subtitle", "type": "String?", "required": false, "default": "home and tab; the line under the title (font.caption on home, font.body on tab); null or empty leaves it out" },
+        { "name": "actions", "type": "List<TopBarAction>", "required": false, "default": "tab only; at most three round buttons of 48 (id, icon, semanticLabel, onPressed, primary): Glass, or iris when primary; empty by default" },
         { "name": "activityLabel", "type": "String", "required": true, "default": "home only; spoken name of the bell with the unread count in words" },
         { "name": "unreadCount", "type": "int", "required": true, "default": "home only; zero draws no badge" },
         { "name": "onActivity", "type": "VoidCallback", "required": true, "default": "home only" },
@@ -951,15 +953,22 @@
         { "name": "onAction", "type": "VoidCallback?", "required": false, "default": "pushed only; null disables the action" },
         { "name": "namesRoute", "type": "bool", "required": false, "default": "false: set it for the bar of a screen, so the title names the route and assistive technology announces it when the screen opens (as the title of Material's AppBar does on Android); leave it off for a bar inside a card or a sheet" }
       ],
-      "variants": ["home", "pushed"],
+      "variants": ["home", "pushed", "tab"],
       "states": ["default", "long-text"],
-      "semantics": "The bar is its own semantics group, so under a Card or a list item the title stays a heading node of its own and the buttons stay buttons. The parts are read in order: the title, the subtitle, the bell, the account (the title, the back button, the action on the pushed bar). The subtitle is plain text. The bell, the account pebble, the back arrow and the action are focusable buttons named by their label props, which are never empty (the badge on the bell is merged into its button and read once, as part of activityLabel); targets are 44 drawn with a 48 hit area. The bar pads itself by the top inset of the screen (no SafeArea needed). It mirrors in right-to-left text, back arrow included, and grows with large text instead of clipping: above a text scale of 1.3 the bell and the account of the home bar drop under the title, and the badge sits beside the bell glyph, never over it",
-      "key": "topBar.<part> (title, subtitle, activity, account, back, action)",
+      "semantics": "The bar is its own semantics group, so under a Card or a list item the title stays a heading node of its own and the buttons stay buttons. The parts are read in order: the caption, the title, the subtitle, the bell, the account, the tab actions (the title, the back button, the action on the pushed bar). The caption and subtitle are plain text. The bell, the account pebble, the back arrow, the tab actions and the text action are focusable buttons named by their label props, which are never empty (the badge on the bell is merged into its button and read once, as part of activityLabel); the round buttons are 48. The bar pads itself by the top inset of the screen (no SafeArea needed). It mirrors in right-to-left text, back arrow included, and grows with large text instead of clipping: above a text scale of 1.3 the buttons of the home and tab bars drop under the title, and the badge sits beside the bell glyph, never over it",
+      "key": "topBar.<part> (title, caption, subtitle, activity, account, back, action, action.<id>)",
+      "notes": [
+        "Glasshouse (Compapp-design#61, the Dashboard, Tasks, Items, Calendar and Account artboards): the bar sits on Air with no hairline. The bell, the back button and the tab actions are AppButton.icon, Glass (iris for a primary action), 48 round; the account is an AppPebble s48. The round Glass buttons of one bar share an AppGlassGroup of their own, so they count towards the bar's three surfaces and not the screen's (the issue's 'the header buttons share the backdrop group'). Reduce transparency or high contrast: Clay.",
+        "Board gap: the greeting of the home bar stays font.title where the Dashboard artboard draws a 23 px title: AppHomeShell keeps the bar on screen at every text scale, and a larger greeting at 2.0 pushes its buttons off a 568 phone. The tab and pushed titles are font.display (30/36), as the artboards. The caption over the greeting is new and optional, so the app keeps its current title and subtitle until it passes the home's name and a greeting.",
+        "The pushed bar puts the title beside the back button, as the Account artboard, instead of under it; the optional text action stays at the end of the row."
+      ],
       "stories": [
         "Molecules/AppTopBar/home-default",
         "Molecules/AppTopBar/home-long-text",
         "Molecules/AppTopBar/pushed-default",
-        "Molecules/AppTopBar/pushed-long-text"
+        "Molecules/AppTopBar/pushed-long-text",
+        "Molecules/AppTopBar/tab-default",
+        "Molecules/AppTopBar/tab-long-text"
       ]
     },
     {
@@ -1003,16 +1012,18 @@
         { "name": "namesRoute", "type": "bool", "required": false, "default": "false: with true the title heading node names the route that holds the header" }
       ],
       "variants": ["default"],
-      "states": ["default", "long-title"],
+      "states": ["default", "long-title", "reduce-transparency"],
       "semantics": "The header is its own semantics group: under a Card or a list item the title stays a heading node of its own, read before the close button, and the button stays a button. The close button is a focusable button named by closeLabel, which is never empty, 44 drawn with a 48 hit area. The drag handle is decorative and excluded from semantics. A long title wraps and the header grows while the close button stays at the top end; the layout mirrors in right-to-left text. The title is centered on the 48 hit area of the close button (15 below the handle, board 12). With a titleFocusNode the title node is focusable and reports focused, still the heading, and the ring (2 px of ink outside the text, shown only for keyboard highlight) is drawn above it",
       "key": "sheet.<part> (title, close, handle, titleRing while the ring shows)",
       "notes": [
         "titleFocusNode exists for sheets that open with focus on the title (ItemSheet). The board draws no focus state for a title, so the ring is the house one of RoomTile and the buttons. The playground forces the focused look with a node that reports focus, but the ring itself also needs keyboard highlight, so it stays off while the catalog is driven by a pointer.",
-        "namesRoute puts the route-naming flag on the title's heading node, so a sheet shown in a route (showModalBottomSheet) names that route by its title instead of repeating the title in a node of its own. It is off by default, because the flag only means something under a route scope."
+        "namesRoute puts the route-naming flag on the title's heading node, so a sheet shown in a route (showModalBottomSheet) names that route by its title instead of repeating the title in a node of its own. It is off by default, because the flag only means something under a route scope.",
+        "Glasshouse (Compapp-design#61): the header sits on the Glass sheet (radius.sheet, 36), Clay under reduce transparency or high contrast; its stories show it on an AppGlass sheet over the Air lights. The header itself is unchanged: the title in ink, the handle and close glyph in the muted ink read on Glass and Clay. The sheet that owns the surface (AppSheet, ItemSheet) moves onto Glass with Compapp-design#62."
       ],
       "stories": [
         "Molecules/SheetHeader/default-default",
-        "Molecules/SheetHeader/default-long-title"
+        "Molecules/SheetHeader/default-long-title",
+        "Molecules/SheetHeader/default-reduce-transparency"
       ]
     },
     {
@@ -1050,14 +1061,20 @@
         { "name": "visible", "type": "bool", "required": false, "default": "true; changing it plays the enter or the exit over motion.snackbar, at once under disableAnimations" }
       ],
       "variants": ["info", "error"],
-      "states": ["default", "with-action"],
-      "semantics": "A live region named by message (never empty), announced once when it appears; the glyph and the text are excluded. The action is a focusable button named by actionLabel after the message (44 drawn, 48 hit area, light focus ring, an overlay of the soft primary, a dimmer disabled state); an action wider than a quarter of the bar moves under the message, end-aligned, as Material does, so the message keeps its words whole at 2.0. The tone is a glyph (check or circled exclamation mark), never color alone and never a danger color. No timer: the app decides when to show and dismiss it by flipping visible. After the exit the bar takes no space and leaves the semantics and the focus order, and while it leaves the action cannot take focus",
+      "states": ["default", "with-action", "reduce-transparency"],
+      "semantics": "A live region named by message (never empty), announced once when it appears; the glyph and the text are excluded. The action is a focusable button named by actionLabel after the message (44 drawn, 48 hit area, iris-deep, the ink focus ring, an iris overlay, the muted ink when disabled); an action wider than a quarter of the bar moves under the message, end-aligned, as Material does, so the message keeps its words whole at 2.0. The tone is a glyph (check or circled exclamation mark), never color alone and never a danger color. No timer: the app decides when to show and dismiss it by flipping visible. After the exit the bar takes no space and leaves the semantics and the focus order, and while it leaves the action cannot take focus",
+      "notes": [
+        "Glasshouse (Compapp-design#61, the Tasks artboard): a floating Glass pill (GlassSurface) at least size.control-md (44) tall, the message in ink and font.label, the check in mint-ink for a confirmation and the alert in ink for a failure, the action in iris-deep. It counts towards the three glass surfaces of a screen while it shows. Reduce transparency or high contrast: Clay. The corner is half of control-md (22): a pill on one line and the same corner when the message wraps, so the pill never cuts into it. With an action beside the message the bar is 48 tall, the hit area of the action.",
+        "The Material SnackBar theme (SurfaceThemes) still draws the v1 inverse bar for a raw SnackBar; the app shows AppSnackbar inside its SnackBar content or on its own."
+      ],
       "key": "snackbar.<part> (message, icon, action)",
       "stories": [
         "Molecules/AppSnackbar/info-default",
         "Molecules/AppSnackbar/info-with-action",
+        "Molecules/AppSnackbar/info-reduce-transparency",
         "Molecules/AppSnackbar/error-default",
-        "Molecules/AppSnackbar/error-with-action"
+        "Molecules/AppSnackbar/error-with-action",
+        "Molecules/AppSnackbar/error-reduce-transparency"
       ]
     },
     {
@@ -1196,7 +1213,10 @@
       ],
       "variants": ["default", "destructive"],
       "states": ["default", "long-text"],
-      "semantics": "A route scope named by title; the title is a heading and the message follows it. The cancel button comes first in focus order and the confirm button after it, both named by their visible labels and both the md AppButton (44 drawn, 48 hit area). The confirm button is primary, or danger when destructive, so red only shows where something is lost. The buttons wrap onto two lines when text or large text leaves no room, and the dialog grows with its text. The static show(context, ...) helper opens it with showDialog and completes with true on confirm and false on cancel, barrier tap or back, popping with the Navigator so the package needs no router",
+      "semantics": "A route scope named by title; the title is a heading and the message follows it. The cancel button comes first in focus order and the confirm button after it, both named by their visible labels and both the md AppButton pills (44 drawn, 48 hit area), cancel secondary. The confirm button is primary, or danger when destructive, so red only shows where something is lost. The buttons wrap onto two lines when text or large text leaves no room, and the dialog grows with its text. The static show(context, ...) helper opens it with showDialog and completes with true on confirm and false on cancel, barrier tap or back, popping with the Navigator so the package needs no router",
+      "notes": [
+        "Glasshouse (Compapp-design#61): Clay (AppClay, radius.sheet 36), not Glass, so its text stays readable over anything; the Material Dialog around it is transparent with no elevation. The cancel button is the secondary pill instead of the v1 ghost one, so both actions are pills."
+      ],
       "key": "confirmDialog.<part> (title, message, cancel, confirm)",
       "stories": [
         "Molecules/AppConfirmDialog/default-default",

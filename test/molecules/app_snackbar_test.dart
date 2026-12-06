@@ -1,4 +1,5 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -36,12 +37,15 @@ Finder get _opacity => find.descendant(
 );
 
 /// The drawn bar: it moves with the slide, the widget around it does not.
-Finder get _surface => find
-    .descendant(
-      of: find.byType(SlideTransition),
-      matching: find.byType(DecoratedBox),
-    )
-    .first;
+Finder get _surface => find.descendant(
+  of: find.byType(SlideTransition),
+  matching: find.byType(GlassSurface),
+);
+
+/// [bar] on Clay, as reduce transparency draws it: Glass over a plain
+/// background is a blend no test can name, Clay is opaque.
+Widget _onClay(Widget bar) =>
+    AppAccessibilityScope(reduceTransparency: true, child: bar);
 
 double _opacityNow(WidgetTester tester) =>
     tester.widget<FadeTransition>(_opacity).opacity.value;
@@ -111,14 +115,14 @@ void main() {
       expect(tester.hasRunningAnimations, isFalse);
     });
 
-    testWidgets('is at least 52 tall and as wide as it is given', (
+    testWidgets('is at least 44 tall and as wide as it is given', (
       tester,
     ) async {
       await _pumpShown(tester, _bar());
 
       expect(
         tester.getSize(find.byType(AppSnackbar)).height,
-        greaterThanOrEqualTo(AppSizes.controlLg),
+        greaterThanOrEqualTo(AppSizes.controlMd),
       );
       expect(tester.getSize(find.byType(AppSnackbar)).width, 360);
     });
@@ -126,44 +130,37 @@ void main() {
 
   group('look', () {
     for (final (name, theme) in themes) {
-      testWidgets('inverse fill, light text and soft glyph ($name)', (
-        tester,
-      ) async {
+      testWidgets('Glass, ink text, a mint-ink check and an iris-deep action '
+          '($name)', (tester) async {
         await _pumpShown(tester, _bar(actionLabel: 'Retry'), theme: theme);
         final scheme = theme.colorScheme;
-        final origin = tester.getTopLeft(find.byKey(barBoundaryKey));
-        final bar = tester.getRect(find.byType(AppSnackbar)).shift(-origin);
+        final colors = theme.extension<AppColors>()!;
 
+        expect(_surface, findsOneWidget);
         expect(
-          await paintedColorAt(
-            tester,
-            barBoundaryKey,
-            Offset(bar.center.dx, bar.top + 2),
-          ),
-          isSameColorAs(scheme.inverseSurface),
-          reason: 'fill',
+          find.descendant(of: _surface, matching: find.byType(BackdropFilter)),
+          findsOneWidget,
         );
-        expect(
-          tester.widget<Text>(_message).style!.color,
-          scheme.onInverseSurface,
-        );
-        expect(tester.widget<AppIcon>(_icon).color, scheme.inversePrimary);
+        expect(tester.widget<Text>(_message).style!.color, scheme.onSurface);
+        expect(tester.widget<AppIcon>(_icon).color, colors.mintInk);
         expect(
           tester
               .widget<TextButton>(_action)
               .style!
               .foregroundColor!
               .resolve({}),
-          scheme.inversePrimary,
+          colors.irisDeep,
         );
       });
 
-      testWidgets('the glyph is really painted in the soft primary ($name)', (
+      testWidgets('the check is really painted in mint-ink on Clay ($name)', (
         tester,
       ) async {
-        await _pumpShown(tester, _bar(tone: SnackTone.error), theme: theme);
+        await tester.pumpWidget(barHost(_onClay(_bar()), theme: theme));
+        await tester.pumpAndSettle();
         final origin = tester.getTopLeft(find.byKey(barBoundaryKey));
         final icon = tester.getRect(_icon).shift(-origin);
+        final mint = theme.extension<AppColors>()!.mintInk;
 
         var hits = 0;
         for (var y = icon.top; y < icon.bottom; y++) {
@@ -173,62 +170,52 @@ void main() {
               barBoundaryKey,
               Offset(x, y),
             );
-            if (isSameColorAs(theme.colorScheme.inversePrimary)
-                .matches(color, {})) {
-              hits++;
-            }
+            if (isSameColorAs(mint).matches(color, {})) hits++;
           }
         }
 
         expect(hits, greaterThan(3), reason: 'pixels of the glyph stroke');
+        expect(
+          find.descendant(of: _surface, matching: find.byType(BackdropFilter)),
+          findsNothing,
+          reason: 'Clay has no blur',
+        );
       });
 
-      testWidgets('both tones use the same calm colors ($name)', (
-        tester,
-      ) async {
-        Future<List<Object?>> look(SnackTone tone) async {
-          await _pumpShown(
-            tester,
-            _bar(tone: tone, actionLabel: 'Retry'),
-            theme: theme,
-          );
-          return [
-            tester.widget<AppIcon>(_icon).color,
-            tester.widget<Text>(_message).style!.color,
-            tester
-                .widget<TextButton>(_action)
-                .style!
-                .foregroundColor!
-                .resolve({}),
-          ];
-        }
-
+      testWidgets('a failure is the alert in ink, never a danger color '
+          '($name)', (tester) async {
+        await _pumpShown(
+          tester,
+          _bar(tone: SnackTone.error, actionLabel: 'Retry'),
+          theme: theme,
+        );
         final scheme = theme.colorScheme;
-        final info = await look(SnackTone.info);
-        final error = await look(SnackTone.error);
+        final colors = [
+          tester.widget<AppIcon>(_icon).color,
+          tester.widget<Text>(_message).style!.color,
+          tester
+              .widget<TextButton>(_action)
+              .style!
+              .foregroundColor!
+              .resolve({}),
+        ];
 
-        expect(error, info, reason: 'the tone is the glyph, not the color');
-        expect(error, isNot(contains(scheme.error)));
-        expect(error, isNot(contains(scheme.errorContainer)));
+        expect(colors.first, scheme.onSurface);
+        expect(colors, isNot(contains(scheme.error)));
+        expect(colors, isNot(contains(scheme.errorContainer)));
       });
     }
 
-    testWidgets('the corners are rounded with radius.row', (tester) async {
-      await _pumpShown(tester, _bar());
+    testWidgets('is a pill of 44: its corner is half of control-md', (
+      tester,
+    ) async {
+      await _pumpShown(tester, _bar(message: 'Sent'));
 
-      final decoration =
-          tester
-                  .widget<DecoratedBox>(
-                    find
-                        .descendant(
-                          of: find.byType(AppSnackbar),
-                          matching: find.byType(DecoratedBox),
-                        )
-                        .first,
-                  )
-                  .decoration
-              as BoxDecoration;
-      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.row));
+      expect(
+        tester.widget<GlassSurface>(_surface).borderRadius,
+        BorderRadius.circular(AppSizes.controlMd / 2),
+      );
+      expect(tester.getSize(_surface).height, AppSizes.controlMd);
     });
   });
 
@@ -349,9 +336,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('keyboard focus draws a ring in the light color of the bar', (
-      tester,
-    ) async {
+    testWidgets('keyboard focus draws the ink ring', (tester) async {
       await _pumpShown(tester, _bar(actionLabel: 'Retry'));
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
@@ -360,7 +345,7 @@ void main() {
       final side = style.side!.resolve({WidgetState.focused})!;
       final scheme = CompappTheme.light.colorScheme;
 
-      expect(side.color, scheme.onInverseSurface);
+      expect(side.color, scheme.onSurface);
       expect(side.width, AppSizes.borderEmphasis);
       expect(side.strokeAlign, BorderSide.strokeAlignOutside);
       expect(style.side!.resolve({}), isNull);
@@ -530,46 +515,26 @@ void main() {
 
   group('action states', () {
     for (final (name, theme) in themes) {
-      testWidgets(
-        'overlay of the soft primary, not of the page primary ($name)',
-        (tester) async {
-          await _pumpShown(tester, _bar(actionLabel: 'Retry'), theme: theme);
-          final scheme = theme.colorScheme;
-          final overlay = tester
-              .widget<TextButton>(_action)
-              .style!
-              .overlayColor!;
+      testWidgets('the action overlay is iris ($name)', (tester) async {
+        await _pumpShown(tester, _bar(actionLabel: 'Retry'), theme: theme);
+        final scheme = theme.colorScheme;
+        final overlay = tester.widget<TextButton>(_action).style!.overlayColor!;
 
+        expect(
+          overlay.resolve({WidgetState.pressed}),
+          scheme.primary.withValues(alpha: AppStateLayers.pressedPrimary),
+        );
+        for (final state in [WidgetState.hovered, WidgetState.focused]) {
           expect(
-            overlay.resolve({WidgetState.pressed}),
-            scheme.inversePrimary.withValues(
-              alpha: AppStateLayers.pressedPrimary,
-            ),
+            overlay.resolve({state}),
+            scheme.primary.withValues(alpha: AppStateLayers.pressedSecondary),
           );
-          for (final state in [WidgetState.hovered, WidgetState.focused]) {
-            expect(
-              overlay.resolve({state}),
-              scheme.inversePrimary.withValues(
-                alpha: AppStateLayers.pressedSecondary,
-              ),
-            );
-          }
-          expect(overlay.resolve({}), isNull);
-          final pressed = Color.alphaBlend(
-            overlay.resolve({WidgetState.pressed})!,
-            scheme.inverseSurface,
-          );
-          expect(
-            contrastRatio(pressed, scheme.inverseSurface),
-            greaterThan(1.1),
-            reason: 'visible on the bar, unlike the 1.05 of the page primary',
-          );
-        },
-      );
+        }
+        expect(overlay.resolve({}), isNull);
+      });
 
-      testWidgets('a disabled action is dimmer but still legible ($name)', (
-        tester,
-      ) async {
+      testWidgets('a disabled action is the muted ink, still legible '
+          '($name)', (tester) async {
         await _pumpShown(
           tester,
           _bar(actionLabel: 'Retry', onAction: null),
@@ -580,19 +545,9 @@ void main() {
             .widget<TextButton>(_action)
             .style!
             .foregroundColor!;
-        final enabled = color.resolve({});
-        final disabled = color.resolve({WidgetState.disabled})!;
 
-        expect(disabled, isNot(enabled));
-        expect(disabled.a, lessThan(1));
-        expect(
-          contrastRatio(
-            Color.alphaBlend(disabled, scheme.inverseSurface),
-            scheme.inverseSurface,
-          ),
-          greaterThanOrEqualTo(4.5),
-          reason: 'dim, but as legible as the repo disabled stories',
-        );
+        expect(color.resolve({WidgetState.disabled}), scheme.onSurfaceVariant);
+        expect(color.resolve({}), isNot(scheme.onSurfaceVariant));
       });
     }
   });
@@ -718,9 +673,9 @@ void main() {
     testWidgets('the size in an intrinsic parent is the size it has alone', (
       tester,
     ) async {
-      // 52 for a message alone, 52 with a short action beside it, and 98 with
-      // a long one on its own line.
-      const heights = {null: 52.0, 'Undo': 52.0, 'Deshacer la solicitud': 98.0};
+      // 44 for a message alone, 48 (the hit area of the action) with a short
+      // action beside it, and 96 with a long one on its own line.
+      const heights = {null: 44.0, 'Undo': 48.0, 'Deshacer la solicitud': 96.0};
       for (final MapEntry(key: label, value: height) in heights.entries) {
         final bar = _bar(actionLabel: label);
         await tester.pumpWidget(barHost(bar));
@@ -811,21 +766,24 @@ void main() {
 
   group('contrast', () {
     for (final (name, theme) in themes) {
-      test('text 4.5:1 and graphics 3:1 on the bar ($name)', () {
+      test('text 4.5:1 and graphics 3:1 on the Clay bar ($name)', () {
         final scheme = theme.colorScheme;
-        final bar = scheme.inverseSurface;
+        final colors = theme.extension<AppColors>()!;
+        final bar = scheme.surfaceContainerLowest;
         expectContrast(
           {
-            'message/bar': (scheme.onInverseSurface, bar),
-            'action/bar': (scheme.inversePrimary, bar),
+            'message/bar': (scheme.onSurface, bar),
+            'action/bar': (colors.irisDeep, bar),
+            'disabled action/bar': (scheme.onSurfaceVariant, bar),
           },
           minimum: 4.5,
           reason: name,
         );
         expectContrast(
           {
-            'glyph/bar': (scheme.inversePrimary, bar),
-            'focus ring/bar': (scheme.onInverseSurface, bar),
+            'check/bar': (colors.mintInk, bar),
+            'alert/bar': (scheme.onSurface, bar),
+            'focus ring/bar': (scheme.onSurface, bar),
           },
           minimum: 3,
           reason: name,
@@ -933,12 +891,12 @@ void main() {
       }
     });
 
-    testWidgets('one line of real text still makes a 52 tall bar', (
+    testWidgets('one line of real text still makes a 44 tall bar', (
       tester,
     ) async {
       await _pumpShown(tester, _bar(message: 'Hola'));
 
-      expect(tester.getSize(find.byType(AppSnackbar)).height, 52);
+      expect(tester.getSize(find.byType(AppSnackbar)).height, 44);
     });
 
     testWidgets('the action sits 8 from the end edge, a message alone 16', (

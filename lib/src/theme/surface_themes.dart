@@ -93,9 +93,10 @@ abstract final class SurfaceThemes {
     );
   }
 
-  /// Snackbar: floating on the inverse surface, rounded by `radius.row` (26),
-  /// as `AppSnackbar`: a pill on one line, a row when the message wraps. The
-  /// action and its disabled label are those of `AppSnackbar` too.
+  /// Snackbar: floating on the inverse surface, rounded by `radius.row` (26):
+  /// a pill on one line, a row when the message wraps. A theme cannot paint
+  /// Glass, so a raw `SnackBar` keeps this v1 bar; `AppSnackbar` is the Glass
+  /// one.
   static SnackBarThemeData snackBar(ColorScheme scheme, TextTheme text) {
     return SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

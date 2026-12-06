@@ -1,5 +1,6 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
+import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
@@ -7,7 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// One use case per variant and text length. The dialog is drawn in place,
-/// without a route, so the goldens and the catalog can show it.
+/// without a route, over the four Air lights, so the goldens and the catalog
+/// show its Clay against the page.
 WidgetbookComponent buildAppConfirmDialog() {
   return WidgetbookComponent(
     name: 'AppConfirmDialog',
@@ -24,18 +26,21 @@ WidgetbookComponent buildAppConfirmDialog() {
           WidgetbookUseCase(
             name: '$variant-$state',
             builder: (context) => barFrame(
-              child: AppConfirmDialog(
-                title: _title(context, destructive: destructive, long: long),
-                message: _message(
-                  context,
+              child: AirLightsBackdrop(
+                padding: EdgeInsets.zero,
+                child: AppConfirmDialog(
+                  title: _title(context, destructive: destructive, long: long),
+                  message: _message(
+                    context,
+                    destructive: destructive,
+                    long: long,
+                  ),
+                  confirmLabel: _confirm(context, destructive: destructive),
+                  cancelLabel: _cancel(context),
+                  onConfirm: _noop,
+                  onCancel: _noop,
                   destructive: destructive,
-                  long: long,
                 ),
-                confirmLabel: _confirm(context, destructive: destructive),
-                cancelLabel: _cancel(context),
-                onConfirm: _noop,
-                onCancel: _noop,
-                destructive: destructive,
               ),
             ),
           ),

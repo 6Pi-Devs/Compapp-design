@@ -257,6 +257,7 @@ class AppButton extends StatelessWidget {
         // ring of the button stays outside it and the text style of the
         // button reaches the label (the Material of Glass would reset it).
         AppButtonVariant.glass => (context, states, child) => Stack(
+          alignment: Alignment.center,
           children: [
             const Positioned.fill(
               child: GlassSurface(
