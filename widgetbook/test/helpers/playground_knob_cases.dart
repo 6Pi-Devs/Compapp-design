@@ -1657,6 +1657,16 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'false',
       (t) => expect(_widget<Glasshouse>(t).onSelect, isNull),
     ),
+    KnobCase(
+      'freeLabel',
+      'Zed',
+      (t) => expect(_widget<Glasshouse>(t).freeLabel, 'Zed'),
+    ),
+    KnobCase(
+      'collapsed',
+      'true',
+      (t) => expect(_widget<Glasshouse>(t).collapsed, isTrue),
+    ),
   ],
   'ItemSheet': [
     KnobCase(
