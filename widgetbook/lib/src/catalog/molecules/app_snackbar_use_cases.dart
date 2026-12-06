@@ -1,28 +1,32 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design_widgetbook/src/catalog/atoms/app_glass_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
+import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
 import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 
-/// One use case per tone, plain and with an action. Motion is frozen, so the
-/// bar is fully shown in every golden.
+/// One use case per tone: plain, with an action, and the Clay its Glass
+/// becomes with reduce transparency, each over the four Air lights. Motion is
+/// frozen, so the bar is fully shown in every golden.
 WidgetbookComponent buildAppSnackbar() {
   return WidgetbookComponent(
     name: 'AppSnackbar',
     useCases: [
       _playground(),
       for (final tone in SnackTone.values)
-        for (final (state, withAction) in const [
-          ('default', false),
-          ('with-action', true),
+        for (final (state, withAction, look) in const [
+          ('default', false, GlassLook.glass),
+          ('with-action', true, GlassLook.glass),
+          ('reduce-transparency', false, GlassLook.reduceTransparency),
         ])
           WidgetbookUseCase(
             name: '${tone.name}-$state',
-            builder: (context) => barFrame(
-              child: FrozenMotion(
-                child: AppSnackbar(
+            builder: (context) => _onAir(
+              look.wrap(
+                AppSnackbar(
                   message: _message(context, tone),
                   tone: tone,
                   actionLabel: withAction ? _action(context, tone) : null,
@@ -36,6 +40,16 @@ WidgetbookComponent buildAppSnackbar() {
 }
 
 void _noop() {}
+
+/// [bar] over the four Air lights, with motion frozen.
+Widget _onAir(Widget bar) => barFrame(
+  child: FrozenMotion(
+    child: AirLightsBackdrop(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      child: bar,
+    ),
+  ),
+);
 
 String _message(BuildContext context, SnackTone tone) => switch (tone) {
   SnackTone.info => context.sample(

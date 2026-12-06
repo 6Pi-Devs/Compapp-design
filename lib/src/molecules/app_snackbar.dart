@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
+import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_motion.dart';
-import 'package:compapp_design/src/tokens/app_opacity.dart';
-import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_state_layers.dart';
@@ -16,14 +16,14 @@ import 'package:flutter/rendering.dart';
 /// What a snackbar reports. The tone changes the glyph and nothing else: there
 /// is no danger color, because a failed request is not an alarm.
 enum SnackTone {
-  /// A check: something went through.
+  /// A check in mint-ink: something went through.
   info,
 
-  /// A circled exclamation mark: something did not go through.
+  /// A circled exclamation mark in ink: something did not go through.
   error,
 }
 
-/// A short message on the inverse surface, with an optional action.
+/// A short message on a floating Glass pill, with an optional action.
 ///
 /// The bar renders the message and calls [onAction]. It keeps no timer: when
 /// to show it, when to take it away (the auto-dismiss) and whether a second
@@ -34,8 +34,11 @@ enum SnackTone {
 /// to reduce motion the bar appears and disappears at once. After the exit it
 /// takes no space and leaves the semantics and the focus order.
 ///
-/// The tone is a glyph ([AppIcons.check] or [AppIcons.alert]) in the soft
-/// primary color: color never carries the tone alone, and the message says
+/// The bar is Glass (`GlassSurface`), so it counts towards the three glass
+/// surfaces of a screen while it shows; with reduce transparency or high
+/// contrast it is Clay. The message is ink in `font.label`. The tone is a
+/// glyph: [AppIcons.check] in mint-ink for a confirmation, [AppIcons.alert] in
+/// ink for a failure. Color never carries the tone alone, and the message says
 /// what happened in words.
 ///
 /// For assistive technology the bar is a live region named by [message], so it
@@ -43,14 +46,16 @@ enum SnackTone {
 /// semantics, and the action is a focusable button named by [actionLabel],
 /// after the message. The action is shown when [actionLabel] is a non-empty
 /// string and a null [onAction] disables it. It is 44 drawn with a 48 hit
-/// area and shows a focus ring in the light color of the bar.
+/// area, in iris-deep, and shows the ink focus ring.
 ///
-/// The bar is at least 52 tall and grows when the text wraps with large text.
+/// The bar is a pill at least 44 tall (`size.control-md`) and grows when the
+/// text wraps with large text, keeping the corner of the pill (22) so a wrapped
+/// message is never cut by it.
 /// An action wider than a quarter of the bar (as Material's
 /// `actionOverflowThreshold`) moves under the message, end-aligned, so the
-/// message keeps its words whole at 2.0. A disabled action is drawn in a
-/// dimmer light, and a pressed, hovered or focused one gets an overlay of the
-/// soft primary. It mirrors in right-to-left text.
+/// message keeps its words whole at 2.0. A disabled action is drawn in the
+/// muted ink, and a pressed, hovered or focused one gets an overlay of iris.
+/// It mirrors in right-to-left text.
 ///
 /// [message] is never empty.
 class AppSnackbar extends StatefulWidget {
@@ -182,6 +187,10 @@ class _Bar extends StatelessWidget {
 
   static const double _gap = AppSpacing.sm + AppSpacing.xs;
 
+  /// Room above and below the message: a line of `font.label` (20) in a pill
+  /// of `size.control-md` (44).
+  static const double _textInset = AppSpacing.sm + AppSpacing.xs;
+
   /// The share of the bar the action may take beside the message. A wider
   /// action goes on a line of its own under the message, so the message keeps
   /// its words whole. It is the default of Material's
@@ -202,33 +211,33 @@ class _Bar extends StatelessWidget {
         },
         key: const Key('snackbar.icon'),
         size: AppSizes.glyphLg,
-        color: scheme.inversePrimary,
+        color: switch (tone) {
+          SnackTone.info => context.appColors.mintInk,
+          SnackTone.error => scheme.onSurface,
+        },
       ),
     );
     final text = Padding(
-      padding: const EdgeInsets.symmetric(vertical: _gap),
+      padding: const EdgeInsets.symmetric(vertical: _textInset),
       child: ExcludeSemantics(
         child: Text(
           message,
           key: const Key('snackbar.message'),
-          style: AppTypography.body.copyWith(color: scheme.onInverseSurface),
+          style: AppTypography.label.copyWith(color: scheme.onSurface),
         ),
       ),
     );
-    final action = hasAction ? _action(scheme, label) : null;
+    final action = hasAction ? _action(context, scheme, label) : null;
 
     return Semantics(
       container: true,
       explicitChildNodes: true,
       liveRegion: true,
       label: message,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.inverseSurface,
-          borderRadius: BorderRadius.circular(AppRadius.row),
-        ),
+      child: GlassSurface(
+        borderRadius: BorderRadius.circular(AppSizes.controlMd / 2),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.controlLg),
+          constraints: const BoxConstraints(minHeight: AppSizes.controlMd),
           child: Padding(
             padding: EdgeInsetsDirectional.only(
               start: AppSpacing.md,
@@ -253,29 +262,25 @@ class _Bar extends StatelessWidget {
     );
   }
 
-  Widget _action(ColorScheme scheme, String label) {
+  Widget _action(BuildContext context, ColorScheme scheme, String label) {
     return TextButton(
       key: const Key('snackbar.action'),
       onPressed: onAction,
       style: ButtonStyle(
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
-              ? scheme.onInverseSurface.withValues(
-                  alpha: AppOpacity.disabledInverseLabel,
-                )
-              : scheme.inversePrimary,
+              ? scheme.onSurfaceVariant
+              : context.appColors.irisDeep,
         ),
-        // The overlay is made of the soft primary the label is drawn in, not
-        // of the page primary, so it shows on the bar.
         overlayColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.pressed)) {
-            return scheme.inversePrimary.withValues(
+            return scheme.primary.withValues(
               alpha: AppStateLayers.pressedPrimary,
             );
           }
           if (states.contains(WidgetState.hovered) ||
               states.contains(WidgetState.focused)) {
-            return scheme.inversePrimary.withValues(
+            return scheme.primary.withValues(
               alpha: AppStateLayers.pressedSecondary,
             );
           }
@@ -284,7 +289,7 @@ class _Bar extends StatelessWidget {
         side: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.focused)
               ? BorderSide(
-                  color: scheme.onInverseSurface,
+                  color: scheme.onSurface,
                   width: AppSizes.borderEmphasis,
                   strokeAlign: BorderSide.strokeAlignOutside,
                 )
