@@ -1284,6 +1284,35 @@ void main() {
       );
     });
 
+    testWidgets('the content of a glass button is centered on the glass', (
+      tester,
+    ) async {
+      for (final button in [
+        AppButton(
+          label: 'Later',
+          variant: AppButtonVariant.glass,
+          onPressed: () {},
+        ),
+        AppButton.icon(
+          icon: AppIcons.back,
+          semanticLabel: 'Back',
+          variant: AppButtonVariant.glass,
+          onPressed: () {},
+        ),
+      ]) {
+        await tester.pumpWidget(_host(Center(child: button)));
+        final content = button.round
+            ? find.byType(AppIcon)
+            : find.text('Later');
+
+        expect(
+          tester.getCenter(content),
+          offsetMoreOrLessEquals(tester.getCenter(find.byType(GlassSurface))),
+          reason: button.round ? 'icon' : 'label',
+        );
+      }
+    });
+
     testWidgets('a pressed glass button lays the ink layer over the glass', (
       tester,
     ) async {

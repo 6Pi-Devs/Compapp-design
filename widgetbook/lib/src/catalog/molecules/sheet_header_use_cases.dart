@@ -1,26 +1,31 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design_widgetbook/src/catalog/atoms/app_glass_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
+import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
 import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 
-/// One use case per title: a short one and a long one that has to wrap. The
-/// header sits in a stand-in for the sheet that owns the surface.
+/// One use case per title, a short one and a long one that has to wrap, and the
+/// Clay the sheet becomes with reduce transparency. The header sits on a
+/// stand-in for the Glass sheet that owns the surface, over the Air lights.
 WidgetbookComponent buildSheetHeader() {
   return WidgetbookComponent(
     name: 'SheetHeader',
     useCases: [
       _playground(),
-      for (final (state, long) in const [
-        ('default', false),
-        ('long-title', true),
+      for (final (state, long, look) in const [
+        ('default', false, GlassLook.glass),
+        ('long-title', true, GlassLook.glass),
+        ('reduce-transparency', false, GlassLook.reduceTransparency),
       ])
         WidgetbookUseCase(
           name: 'default-$state',
           builder: (context) => barFrame(
             child: _sheet(
+              look: look,
               SheetHeader(
                 title: long
                     ? context.sample(
@@ -47,20 +52,12 @@ WidgetbookComponent buildSheetHeader() {
 
 void _noop() {}
 
-/// The sheet surface around the header: the sheet fill, top corners and shadow
-/// the real sheet draws.
-Widget _sheet(Widget child) {
-  return Builder(
-    builder: (context) => DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.sheet),
-        ),
-        boxShadow: AppShadows.sheet,
-      ),
-      child: child,
-    ),
+/// The Glass sheet around the header (radius.sheet, 36), over the four Air
+/// lights, as the sheet that owns the surface draws it.
+Widget _sheet(Widget child, {GlassLook look = GlassLook.glass}) {
+  return AirLightsBackdrop(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+    child: look.wrap(AppGlass(shape: AppGlassShape.sheet, child: child)),
   );
 }
 

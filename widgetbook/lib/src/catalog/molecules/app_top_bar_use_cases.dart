@@ -1,5 +1,6 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
+import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
@@ -7,7 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// One use case per bar and text: the plain bar and one with long Spanish-like
-/// text that has to wrap.
+/// text that has to wrap, each over the four Air lights so its Glass buttons
+/// show.
 WidgetbookComponent buildAppTopBar() {
   return WidgetbookComponent(
     name: 'AppTopBar',
@@ -20,14 +22,42 @@ WidgetbookComponent buildAppTopBar() {
         ])
           WidgetbookUseCase(
             name: '${variant.name}-$state',
-            builder: (context) =>
-                barFrame(child: _bar(context, variant, long: long)),
+            builder: (context) => _onAir(_bar(context, variant, long: long)),
           ),
     ],
   );
 }
 
 void _noop() {}
+
+/// [bar] across the four Air lights, edge to edge.
+Widget _onAir(Widget bar) => barFrame(
+  child: AirLightsBackdrop(padding: EdgeInsets.zero, child: bar),
+);
+
+/// The round buttons of the tab bar of the Tasks artboard, and the add button
+/// of the Items one, which is primary.
+List<TopBarAction> _actions(BuildContext context, int count) => [
+  TopBarAction(
+    id: 'history',
+    icon: AppIcons.history,
+    semanticLabel: context.sample(en: 'History', es: 'Historial'),
+    onPressed: _noop,
+  ),
+  TopBarAction(
+    id: 'archive',
+    icon: AppIcons.archive,
+    semanticLabel: context.sample(en: 'Archived', es: 'Archivadas'),
+    onPressed: _noop,
+  ),
+  TopBarAction(
+    id: 'add',
+    icon: AppIcons.add,
+    semanticLabel: context.sample(en: 'Add a task', es: 'Añadir una tarea'),
+    onPressed: _noop,
+    primary: true,
+  ),
+].take(count).toList();
 
 /// The member behind the account pebble. The bar reads only the initials and
 /// the join order, so the other fields are plumbing the story owns.
@@ -54,12 +84,13 @@ Widget _bar(
 }) {
   return switch (variant) {
     AppTopBarVariant.home => AppTopBar.home(
+      caption: context.sample(en: 'Calle Luna 12', es: 'Calle Luna 12'),
       title: long
           ? context.sample(
               en: 'The shared flat on Doctor Fleming street, number twelve',
               es: 'El piso compartido de la calle Doctor Fleming, número doce',
             )
-          : 'Calle Luna 12',
+          : context.sample(en: 'Evening, Ana', es: 'Buenas noches, Ana'),
       subtitle: long
           ? context.sample(
               en: '2 people at home and 1 person away until tomorrow',
@@ -93,16 +124,35 @@ Widget _bar(
           : context.sample(en: 'Mark all as read', es: 'Marcar como leído'),
       onAction: _noop,
     ),
+    AppTopBarVariant.tab => AppTopBar.tab(
+      title: long
+          ? context.sample(
+              en: 'Everything the flat has to do',
+              es: 'Todo lo que hay que hacer en el piso',
+            )
+          : context.sample(en: 'Tasks', es: 'Tareas'),
+      subtitle: long
+          ? context.sample(
+              en: 'Three tasks waiting since yesterday afternoon',
+              es: 'Tres tareas esperando desde ayer por la tarde',
+            )
+          : context.sample(en: '3 waiting', es: '3 pendientes'),
+      actions: _actions(context, long ? 3 : 2),
+    ),
   };
 }
 
 const _maxPlaygroundUnread = 150;
+
+/// A tab bar holds at most three round buttons.
+const _maxActions = 3;
 const _maxPlaygroundJoinOrder = 10;
 
 /// Every prop of [AppTopBar] as a knob, `me` through the three fields the bar
-/// reads. The form picks the home or the pushed
-/// constructor, and only the knobs of that form show an effect. All knobs are
-/// registered in both forms. The callbacks are plumbing the story owns.
+/// reads and `actions` through how many of the sample buttons show. The form
+/// picks the home, the pushed or the tab constructor, and only the knobs of
+/// that form show an effect. All knobs are registered in every form. The
+/// callbacks are plumbing the story owns.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
@@ -114,12 +164,26 @@ WidgetbookUseCase _playground() {
         home
             ? 'Calle Luna 12'
             : context.sample(en: 'Activity', es: 'Actividad'),
-        description: 'Both forms',
+        description: 'Every form',
       );
+      final caption = context.textKnobOrNull(
+        'caption',
+        'Calle Luna 12',
+        description: 'Home form. Empty leaves the line out',
+      );
+      final actionCount = context.knobs.int
+          .slider(
+            label: 'actions',
+            description: 'Tab form. How many round buttons, at most three',
+            initialValue: 2,
+            max: _maxActions,
+            divisions: _maxActions,
+          )
+          .clamp(0, _maxActions);
       final subtitle = context.textKnobOrNull(
         'subtitle',
         context.sample(en: '2 home · 1 away', es: '2 en casa · 1 fuera'),
-        description: 'Home form. Empty leaves the line out',
+        description: 'Home and tab forms. Empty leaves the line out',
       );
       final activitySample = context.sample(
         en: 'Activity, 3 unread',
@@ -184,31 +248,37 @@ WidgetbookUseCase _playground() {
       );
       final namesRoute = context.knobs.boolean(
         label: 'namesRoute',
-        description: 'Both forms. The title names the route that shows the bar',
+        description: 'Every form. The title names the route that shows it',
       );
 
-      return useCaseFrame(
-        child: home
-            ? AppTopBar.home(
-                title: title,
-                subtitle: subtitle,
-                activityLabel: activityLabel,
-                unreadCount: unreadCount,
-                onActivity: _noop,
-                me: _member(context, initials: initials, joinOrder: joinOrder),
-                accountLabel: accountLabel,
-                onAccount: _noop,
-                namesRoute: namesRoute,
-              )
-            : AppTopBar.pushed(
-                title: title,
-                backLabel: backLabel,
-                onBack: _noop,
-                actionLabel: actionLabel,
-                onAction: actionEnabled ? _noop : null,
-                namesRoute: namesRoute,
-              ),
-      );
+      return _onAir(switch (form) {
+        AppTopBarVariant.home => AppTopBar.home(
+          caption: caption,
+          title: title,
+          subtitle: subtitle,
+          activityLabel: activityLabel,
+          unreadCount: unreadCount,
+          onActivity: _noop,
+          me: _member(context, initials: initials, joinOrder: joinOrder),
+          accountLabel: accountLabel,
+          onAccount: _noop,
+          namesRoute: namesRoute,
+        ),
+        AppTopBarVariant.pushed => AppTopBar.pushed(
+          title: title,
+          backLabel: backLabel,
+          onBack: _noop,
+          actionLabel: actionLabel,
+          onAction: actionEnabled ? _noop : null,
+          namesRoute: namesRoute,
+        ),
+        AppTopBarVariant.tab => AppTopBar.tab(
+          title: title,
+          subtitle: subtitle,
+          actions: _actions(context, actionCount),
+          namesRoute: namesRoute,
+        ),
+      });
     },
   );
 }

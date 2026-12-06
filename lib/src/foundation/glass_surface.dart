@@ -87,13 +87,25 @@ class _GlassSurfaceState extends State<GlassSurface> {
     );
   }
 
+  // A surface leaves its group as soon as it leaves the tree, before the
+  // build that replaces it mounts the new one, so a rebuild that swaps the
+  // subtree (an accessibility setting, a moved key) never counts both.
   @override
-  void dispose() {
+  void deactivate() {
     assert(
       _group?.debugRemove(this) ?? true,
       'a glass surface leaves its group',
     );
-    super.dispose();
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    assert(
+      _group?.debugAdd(this) ?? true,
+      'a group holds at most ${GlassGroupRegistry.maxSurfaces} glass surfaces',
+    );
   }
 
   @override
