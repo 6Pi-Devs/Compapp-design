@@ -730,16 +730,18 @@
         { "name": "numeral", "type": "String?", "required": false, "default": "null; tile only: the large number of the person's own running item (\"12\"), in font.display before statusLabel" },
         { "name": "level", "type": "double?", "required": false, "default": "null draws no liquid; tile only: how full the liquid of a running item is, 0 to 1, the remaining time over the usual duration (AppLiquidFill)" },
         { "name": "holder", "type": "MemberView?", "required": false, "default": "null; tile only: who has a running item, drawn as their s32 orb; the liquid of someone else's item is their light at decor.liquid-tint (24%) over clay, iris without a holder" },
-        { "name": "actionLabel", "type": "String?", "required": false, "default": "null draws no pill; tile only: the word of the pill at the bottom (\"Start\" with a play glyph on iris, \"Finish\" light on iris, \"Nudge\" outlined with the nudge glyph). Drawn, not a button: the whole tile is the button" }
+        { "name": "actionLabel", "type": "String?", "required": false, "default": "null draws no pill; tile only: the word of the pill at the bottom (\"Start\" with a play glyph on iris, \"Finish\" light on iris, \"Nudge\" outlined with the nudge glyph). Drawn, not a button: the whole tile is the button" },
+        { "name": "overdueLabel", "type": "String?", "required": false, "default": "null; tile only, ignored while free: set on a running item that should have finished (\"Should have finished by now\"), drawn in ember-ink under the status on an ember-soft tile with an ember border and no liquid, which wiggles 2.5 degrees over motion.wiggle (600 ms) at once and every 6 s, and stops after 3 times (none under reduce motion)" }
       ],
       "variants": ["beacon", "beacon-large"],
-      "states": ["free", "mine", "others", "busy", "busy-mine", "busy-others"],
+      "states": ["free", "mine", "others", "busy", "busy-mine", "busy-others", "overdue"],
       "semantics": "One focusable button named by semanticLabel (\"Washer, in use by Carlos, 34 minutes\"; on a free tile the hint the app passes, \"Start Washer. Hold to choose for how long.\"), activated by tap, Enter and Space, with a long press action when onLongPress is set; the ring, the orb, the liquid, the pill, the glyphs and the visible texts add nothing of their own. While busy it is still that button with its focus, with busySemanticLabel as its value in a live region and no tap or long press action. Drawn at least 44 tall, hit area at least 48",
       "key": "item.beacon.<itemId>",
       "notes": [
         "Who has the item is never said by color alone: free has no ring and a muted status, a used item has the busy ring, and a glyph before the status text tells mine (a check) from others (a lock). The status and the spoken label say the rest in words, in the app's own wording. Busy is the state of an action started from the beacon, not of the item: it replaces the busy ring with a primary one so the two are not confused, and keeps the layout so nothing jumps.",
         "The large size is the liquid timer tile of Compapp-design#64, as on the Items artboard and the In use now section of the Dashboard artboard: the 40 glyph tile (size.beacon-lg, a 22 glyph) and a mint chip or the holder's orb on top, the name, the status, and the pill at the bottom. It stays a size of ItemBeacon, with the same key and semantics, so the app keeps its keys and its one-tap start (the whole tile is one button, the pill shows what the tap does). Free and others are Clay; mine is iris with the iris glow (elevation.nav-active). The tile keeps the item, the number and the words visible in every state, so the liquid is redundant; the stories turn the tickers off, so the wave stands at phase 0. The large one grows with text and never clips; its hit area is far above 48.",
-        "The tile differs from the artboard where the grid needs it: every tile of the grid has the same shape (the artboard's full-width and two-row iris tiles are a page layout the app may build from two tiles), the numeral is font.display (30/36) and not the 54 to 60 of the artboard, so three digits fit a 160 column at text scale 2.0, and the busy ring sits on a clay circle so it shows on the iris tile too."
+        "The tile differs from the artboard where the grid needs it: every tile of the grid has the same shape (the artboard's full-width and two-row iris tiles are a page layout the app may build from two tiles), the numeral is font.display (30/36) and not the 54 to 60 of the artboard, so three digits fit a 160 column at text scale 2.0, and the busy ring sits on a clay circle so it shows on the iris tile too.",
+        "Overdue is calm: ember, never a danger colour, and always said in words (overdueLabel), never by colour alone. The chip of a room ignores overdueLabel, so the beacon-overdue story is the others chip: a room chip never says who is late. An overdue item of the person's own is ember too, with an outlined pill. The stories turn the tickers off, so the overdue tile stands at rest."
       ],
       "stories": [
         "Molecules/ItemBeacon/beacon-free",
@@ -748,12 +750,14 @@
         "Molecules/ItemBeacon/beacon-busy",
         "Molecules/ItemBeacon/beacon-busy-mine",
         "Molecules/ItemBeacon/beacon-busy-others",
+        "Molecules/ItemBeacon/beacon-overdue",
         "Molecules/ItemBeacon/beacon-large-free",
         "Molecules/ItemBeacon/beacon-large-mine",
         "Molecules/ItemBeacon/beacon-large-others",
         "Molecules/ItemBeacon/beacon-large-busy",
         "Molecules/ItemBeacon/beacon-large-busy-mine",
-        "Molecules/ItemBeacon/beacon-large-busy-others"
+        "Molecules/ItemBeacon/beacon-large-busy-others",
+        "Molecules/ItemBeacon/beacon-large-overdue"
       ]
     },
     {
