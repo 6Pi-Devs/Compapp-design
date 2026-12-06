@@ -4,8 +4,10 @@ import 'package:compapp_design/src/foundation/glasshouse_life.dart';
 import 'package:compapp_design/src/foundation/glasshouse_life_atlas.dart';
 import 'package:compapp_design/src/foundation/glasshouse_life_motion.dart';
 import 'package:compapp_design/src/foundation/glasshouse_life_palette.dart';
+import 'package:compapp_design/src/foundation/glasshouse_outline_motion.dart';
 import 'package:compapp_design/src/foundation/glasshouse_plan.dart';
 import 'package:compapp_design/src/foundation/glasshouse_scene.dart';
+import 'package:compapp_design/src/foundation/isometric_projection.dart';
 import 'package:compapp_design/src/tokens/app_decor.dart';
 import 'package:compapp_design/src/tokens/app_motion.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
@@ -13,8 +15,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Draws the animated layer of the Glasshouse above the static one, at the
-/// moment [clock] holds: the light pools on the floors, the lit windows,
-/// then the orbs and the beacons back to front.
+/// moment [clock] holds: the outline of the selected room, the light pools
+/// on the floors, the lit windows, then the orbs and the beacons back to
+/// front.
 ///
 /// Every picture comes from the [atlas], so a frame is one `drawAtlas`: a
 /// transform per picture places, floats and scales it, and a colour per
@@ -36,6 +39,7 @@ class GlasshouseLifePainter extends CustomPainter {
     required this.plan,
     required this.scene,
     required this.motion,
+    required this.outline,
     required this.clock,
     required this.palette,
     required this.atlas,
@@ -47,6 +51,7 @@ class GlasshouseLifePainter extends CustomPainter {
   final GlasshousePlan plan;
   final GlasshouseScene scene;
   final GlasshouseLifeMotion motion;
+  final GlasshouseOutlineMotion outline;
   final ValueListenable<Duration> clock;
   final GlasshouseLifePalette palette;
   final GlasshouseLifeAtlas atlas;
@@ -63,6 +68,7 @@ class GlasshouseLifePainter extends CustomPainter {
     if (size.isEmpty || scene.isEmpty) return;
     final projection = scene.projectionFor(size, margin: AppSizes.houseEdge);
     final now = clock.value;
+    _paintOutlines(canvas, projection, now);
     final sprites = motion.spritesAt(now);
     if (sprites.isEmpty) return;
     final (image, cells) = atlas.of(
@@ -157,6 +163,47 @@ class GlasshouseLifePainter extends CustomPainter {
     );
   }
 
+  /// The outline of each room [outline] shows at [now], on its floor.
+  void _paintOutlines(
+    Canvas canvas,
+    IsometricProjection projection,
+    Duration now,
+  ) {
+    final outlines = [
+      for (final (roomId, alpha) in outline.outlinesAt(now))
+        if (plan.placementOf(roomId) case final placement?)
+          (placement.floor, alpha),
+    ];
+    if (outlines.isEmpty) return;
+    canvas
+      ..save()
+      ..transform(projection.floorTransform);
+    for (final (floor, alpha) in outlines) {
+      final rounded = RRect.fromRectAndRadius(
+        floor,
+        const Radius.circular(GlasshouseScene.floorRadius),
+      );
+      canvas
+        ..drawRRect(
+          rounded,
+          Paint()
+            ..color = palette.outlineFill.withValues(
+              alpha: palette.outlineFill.a * alpha,
+            ),
+        )
+        ..drawRRect(
+          rounded,
+          Paint()
+            ..color = palette.outline.withValues(
+              alpha: palette.outline.a * alpha,
+            )
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = AppSizes.houseOutline,
+        );
+    }
+    canvas.restore();
+  }
+
   /// How present a pool or lit windows are.
   double _fade(GlasshouseLifeSprite sprite) => reduced
       ? sprite.presence(AppMotion.presenceReduced.duration, Curves.linear)
@@ -191,6 +238,7 @@ class GlasshouseLifePainter extends CustomPainter {
       oldDelegate.plan != plan ||
       oldDelegate.scene != scene ||
       oldDelegate.motion != motion ||
+      oldDelegate.outline != outline ||
       oldDelegate.revision != revision ||
       oldDelegate.clock != clock ||
       oldDelegate.palette != palette ||
