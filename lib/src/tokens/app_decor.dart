@@ -93,6 +93,10 @@ abstract final class AppDecor {
   /// light (`decor.house-orb-glow`). A radial gradient, never a blur.
   static const double houseOrbGlow = 0.4;
 
+  /// Fill of the floor of the selected room of the Glasshouse, inside its
+  /// outline, as a share of iris (`decor.house-outline`).
+  static const double houseOutline = 0.1;
+
   /// Every token by its JSON name, checked by the parity test.
   static const Map<String, double> values = {
     'room-edge': roomEdge,
@@ -118,5 +122,6 @@ abstract final class AppDecor {
     'house-pool': housePool,
     'house-pool-breathe': housePoolBreathe,
     'house-orb-glow': houseOrbGlow,
+    'house-outline': houseOutline,
   };
 }

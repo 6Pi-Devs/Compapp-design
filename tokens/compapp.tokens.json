@@ -247,7 +247,8 @@
     "wire-dash-gap": { "$type": "dimension", "$value": "5px", "$description": "gap of the outline of the house loader" },
     "house-loader-width": { "$type": "dimension", "$value": "344px", "$description": "widest the house of the house loader draws, as on the Dashboard · loading artboard; it shrinks to fit a narrower column" },
     "house-shadow-blur": { "$type": "dimension", "$value": "14px", "$description": "blur sigma of the glow under the house loader, the CSS blur(14px)" },
-    "house-edge": { "$type": "dimension", "$value": "0.7px", "$description": "white edge of every face and floor of the Glasshouse, at the artboard's scale; it scales with the house" }
+    "house-edge": { "$type": "dimension", "$value": "0.7px", "$description": "white edge of every face and floor of the Glasshouse, at the artboard's scale; it scales with the house" },
+    "house-outline": { "$type": "dimension", "$value": "2.4px", "$description": "iris outline of the floor of the selected room of the Glasshouse, at the artboard's scale; it scales with the house" }
   },
   "state-layer": {
     "pressed-primary": { "$type": "number", "$value": 0.12, "$description": "ink over a primary fill when pressed" },
@@ -286,7 +287,8 @@
     "house-window-lit": { "$type": "number", "$value": 0.7, "$description": "pane of a window of a room of the Glasshouse that glows, as a share of the white of glass" },
     "house-pool": { "$type": "number", "$value": 0.8, "$description": "centre of the light pool of a member on the floor of the Glasshouse, as a share of their light; a radial gradient that fades out to its edge, never a blur" },
     "house-pool-breathe": { "$type": "number", "$value": 0.55, "$description": "lowest opacity of a light pool of the Glasshouse while it breathes; under reduce motion it rests at full opacity" },
-    "house-orb-glow": { "$type": "number", "$value": 0.4, "$description": "glow around an orb or a late beacon of the Glasshouse, as a share of its light; a radial gradient, never a blur" }
+    "house-orb-glow": { "$type": "number", "$value": 0.4, "$description": "glow around an orb or a late beacon of the Glasshouse, as a share of its light; a radial gradient, never a blur" },
+    "house-outline": { "$type": "number", "$value": 0.1, "$description": "fill of the floor of the selected room of the Glasshouse, inside its outline, as a share of iris" }
   },
   "opacity": {
     "disabled-inverse-label": { "$type": "number", "$value": 0.65, "$description": "label drawn on the inverse surface, such as a snackbar action, when its control is disabled; 4.5:1 in both themes" }
