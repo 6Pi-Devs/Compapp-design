@@ -79,6 +79,7 @@
     "row": { "$type": "dimension", "$value": "26px", "$description": "a reading row or a field, the smallest container step" },
     "tile": { "$type": "dimension", "$value": "32px", "$description": "a tile or a card, the middle container step" },
     "sheet": { "$type": "dimension", "$value": "36px", "$description": "a sheet or a dialog, the largest container step" },
+    "type-tile": { "$type": "dimension", "$value": "28px", "$description": "a type tile of a tap-first picker, as on the Items · empty artboard: a square button, between the row and tile steps" },
     "orb": { "$type": "number", "$value": 0.5, "$description": "fraction of the side: a circle, for a member orb or a glyph tile" },
     "pebble": { "$type": "number", "$value": 0.3, "$description": "fraction of the pebble size" }
   },
@@ -235,6 +236,8 @@
     "ribbon": { "$type": "dimension", "$value": "28px", "$description": "least height of an event ribbon, it grows with its text" },
     "activity-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the glyph tile of an activity row" },
     "code-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the round glyph tile beside the title of the code card" },
+    "type-tile": { "$type": "dimension", "$value": "92px", "$description": "least height of a type tile of a tap-first picker; it grows with its text" },
+    "type-tile-glyph": { "$type": "dimension", "$value": "40px", "$description": "side of the round glyph plate of a type tile" },
     "presence-control": { "$type": "dimension", "$value": "68px", "$description": "v1 height of the presence controls; no component uses it since #61, kept until a breaking release" },
     "presence-switch": { "$type": "dimension", "$value": "60px", "$description": "height of the Glass presence switch, it grows with its text, and side of the round knock button beside it" },
     "nav-tab": { "$type": "dimension", "$value": "56px", "$description": "height of a tab of the floating nav bar and of its active pill" },

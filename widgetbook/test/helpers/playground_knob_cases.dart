@@ -1147,6 +1147,23 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<SheetHeader>(t).namesRoute, isTrue),
     ),
   ],
+  'AppTypeTile': [
+    KnobCase(
+      'label',
+      'Zed',
+      (t) => expect(_widget<AppTypeTile>(t).label, 'Zed'),
+    ),
+    KnobCase(
+      'icon',
+      'oven',
+      (t) => expect(_widget<AppTypeTile>(t).icon, AppIcons.oven),
+    ),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<AppTypeTile>(t).onTap, isNull),
+    ),
+  ],
   'AppEmptyState': [
     KnobCase(
       'title',
