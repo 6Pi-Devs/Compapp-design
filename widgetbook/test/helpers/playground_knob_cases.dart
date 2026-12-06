@@ -1671,6 +1671,16 @@ final playgroundKnobCases = <String, List<KnobCase>>{
         isTrue,
       ),
     ),
+    KnobCase(
+      'selected',
+      '4',
+      (t) => expect(_widget<Glasshouse>(t).view.selectedRoomId, 'room-3'),
+    ),
+    KnobCase(
+      'selectable',
+      'false',
+      (t) => expect(_widget<Glasshouse>(t).onSelect, isNull),
+    ),
   ],
   'ItemSheet': [
     KnobCase(

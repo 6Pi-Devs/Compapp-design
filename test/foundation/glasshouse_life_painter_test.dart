@@ -4,6 +4,7 @@ import 'package:compapp_design/src/foundation/glasshouse_life_atlas.dart';
 import 'package:compapp_design/src/foundation/glasshouse_life_motion.dart';
 import 'package:compapp_design/src/foundation/glasshouse_life_painter.dart';
 import 'package:compapp_design/src/foundation/glasshouse_life_palette.dart';
+import 'package:compapp_design/src/foundation/glasshouse_outline_motion.dart';
 import 'package:compapp_design/src/foundation/glasshouse_plan.dart';
 import 'package:compapp_design/src/foundation/glasshouse_scene.dart';
 import 'package:flutter/material.dart';
@@ -62,6 +63,7 @@ GlasshouseLifePainter _painter({
     plan: plan,
     scene: scene,
     motion: GlasshouseLifeMotion(GlasshouseLife.of(plan, scene, rooms)),
+    outline: GlasshouseOutlineMotion(null),
     clock: ValueNotifier(clock),
     palette: GlasshouseLifePalette.of(
       theme.colorScheme,
@@ -214,6 +216,7 @@ void main() {
         plan: painter.plan,
         scene: painter.scene,
         motion: painter.motion,
+        outline: painter.outline,
         clock: painter.clock,
         palette: painter.palette,
         atlas: painter.atlas,
