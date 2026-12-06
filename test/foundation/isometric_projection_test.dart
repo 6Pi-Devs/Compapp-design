@@ -99,6 +99,30 @@ void main() {
       }
     });
 
+    test('the front face transform maps a face point as project does', () {
+      const projection = IsometricProjection(
+        origin: Offset(12, 30),
+        scale: 1.4,
+      );
+      const foot = Offset(64, 44);
+      final matrix = projection.frontFaceTransform(foot, height: 3);
+      for (final (along, up) in const [
+        (0.0, 0.0),
+        (22.0, 26.0),
+        (44.0, 52.0),
+      ]) {
+        final mapped = Offset(
+          matrix[0] * along + matrix[4] * up + matrix[12],
+          matrix[1] * along + matrix[5] * up + matrix[13],
+        );
+
+        expect(
+          mapped,
+          _near(projection.project(foot + Offset(along, 0), height: 3 + up)),
+        );
+      }
+    });
+
     test('compares by origin and scale', () {
       const a = IsometricProjection(origin: Offset(1, 2), scale: 3);
       const b = IsometricProjection(origin: Offset(1, 2), scale: 3);

@@ -27,6 +27,23 @@ abstract final class AppDecor {
   /// (`decor.house-shadow`).
   static const double houseShadow = 0.1;
 
+  /// Top of a box of an empty state illustration, as a share of clay
+  /// (`decor.illustration-top`).
+  static const double illustrationTop = 0.85;
+
+  /// Front face of a box of an empty state illustration, as a share of clay
+  /// (`decor.illustration-front`).
+  static const double illustrationFront = 0.55;
+
+  /// Side face of a box of an empty state illustration, as a share of
+  /// iris-soft (`decor.illustration-side`).
+  static const double illustrationSide = 0.7;
+
+  /// Glow under an empty state illustration at its centre, as a share of
+  /// iris-deep (`decor.illustration-shadow`). It is a radial gradient, never
+  /// a blur.
+  static const double illustrationShadow = 0.14;
+
   /// Fill of a skeleton block, as a share of clay (`decor.skeleton`). Under
   /// reduce motion the block stays at this fill.
   static const double skeleton = 0.5;
@@ -106,6 +123,10 @@ abstract final class AppDecor {
     'wire-floor': wireFloor,
     'scan-band': scanBand,
     'house-shadow': houseShadow,
+    'illustration-top': illustrationTop,
+    'illustration-front': illustrationFront,
+    'illustration-side': illustrationSide,
+    'illustration-shadow': illustrationShadow,
     'skeleton': skeleton,
     'skeleton-edge': skeletonEdge,
     'house-glow': houseGlow,
