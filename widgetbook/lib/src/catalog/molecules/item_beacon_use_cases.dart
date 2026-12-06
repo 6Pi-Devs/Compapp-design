@@ -6,12 +6,17 @@ import 'package:compapp_design_widgetbook/src/support/story_support.dart';
 import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 
-/// One use case per state and size of the Molecules board: the oven free, the
-/// washer in use by the person (a check before the status) and by someone else
-/// (a lock), the oven busy while an action runs, and the washer busy while in
-/// use (the amber glyph inside the primary ring), as the regular chip and as
-/// the large dashboard button. The rings breathe unless frozen, so the use
-/// cases that show one are frozen to keep the golden deterministic.
+/// One column of the two-column item grid of a 360 phone: the 328 of a bar
+/// story less the 8 between the columns, halved.
+const double _tileWidth = 160;
+
+/// One use case per state and size: the oven free, the washer in use by the
+/// person and by someone else, the oven busy while an action runs, and the
+/// washer busy while in use, as the regular chip of a room (a check or a lock
+/// before the status) and as the liquid timer tile of the grid. The rings
+/// breathe and the liquid waves unless frozen, so the chips are frozen and
+/// the tiles have their tickers off: the wave stands at phase 0 and the level
+/// shows without the rise, so the goldens are deterministic.
 WidgetbookComponent buildItemBeacon() {
   return WidgetbookComponent(
     name: 'ItemBeacon',
@@ -25,153 +30,143 @@ WidgetbookComponent buildItemBeacon() {
 
 /// The six states of one size, named `<prefix>-<state>`.
 List<WidgetbookUseCase> _sizeUseCases(String prefix, ItemBeaconSize size) {
+  final states = <String, Widget Function(BuildContext)>{
+    'free': (context) => _free(context, size),
+    'mine': (context) => _mine(context, size),
+    'others': (context) => _others(context, size),
+    'busy': (context) => _free(context, size, busy: true),
+    'busy-mine': (context) => _mine(context, size, busy: true),
+    'busy-others': (context) => _others(context, size, busy: true),
+  };
   return [
-    _useCase(
-      '$prefix-free',
-      (context) => _beacon(
-        context,
-        id: 'oven',
-        icon: AppIcons.oven,
-        name: context.sample(en: 'Oven', es: 'Horno'),
-        status: ItemStatus.free,
-        statusLabel: context.sample(en: 'free', es: 'libre'),
-        semanticLabel: context.sample(en: 'Oven, free', es: 'Horno, libre'),
-        size: size,
-      ),
-    ),
-    _useCase(
-      '$prefix-mine',
-      (context) => _beacon(
-        context,
-        id: 'washer',
-        icon: AppIcons.washer,
-        name: context.sample(en: 'Washer', es: 'Lavadora'),
-        status: ItemStatus.mine,
-        statusLabel: context.sample(en: 'You, 12 min', es: 'Tú, 12 min'),
-        semanticLabel: context.sample(
-          en: 'Washer, in use by you, 12 minutes',
-          es: 'Lavadora, en uso por ti, 12 minutos',
+    for (final MapEntry(key: state, value: beacon) in states.entries)
+      WidgetbookUseCase(
+        name: '$prefix-$state',
+        builder: (context) => useCaseFrame(
+          child: size == ItemBeaconSize.large
+              ? TickerMode(
+                  enabled: false,
+                  child: SizedBox(width: _tileWidth, child: beacon(context)),
+                )
+              : FrozenMotion(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: beacon(context),
+                  ),
+                ),
         ),
-        size: size,
       ),
-    ),
-    _useCase(
-      '$prefix-others',
-      (context) => _beacon(
-        context,
-        id: 'washer',
-        icon: AppIcons.washer,
-        name: context.sample(en: 'Washer', es: 'Lavadora'),
-        status: ItemStatus.others,
-        statusLabel: context.sample(en: '34 min', es: '34 min'),
-        semanticLabel: context.sample(
-          en: 'Washer, in use by Carlos, 34 minutes',
-          es: 'Lavadora, en uso por Carlos, 34 minutos',
-        ),
-        size: size,
-      ),
-    ),
-    _useCase(
-      '$prefix-busy',
-      (context) => _beacon(
-        context,
-        id: 'oven',
-        icon: AppIcons.oven,
-        name: context.sample(en: 'Oven', es: 'Horno'),
-        status: ItemStatus.free,
-        statusLabel: context.sample(en: 'free', es: 'libre'),
-        semanticLabel: context.sample(en: 'Oven, free', es: 'Horno, libre'),
-        busy: true,
-        busySemanticLabel: context.sample(en: 'Updating', es: 'Actualizando'),
-        size: size,
-      ),
-    ),
-    _useCase(
-      '$prefix-busy-mine',
-      (context) => _beacon(
-        context,
-        id: 'washer',
-        icon: AppIcons.washer,
-        name: context.sample(en: 'Washer', es: 'Lavadora'),
-        status: ItemStatus.mine,
-        statusLabel: context.sample(en: 'You, 12 min', es: 'Tú, 12 min'),
-        semanticLabel: context.sample(
-          en: 'Washer, in use by you, 12 minutes',
-          es: 'Lavadora, en uso por ti, 12 minutos',
-        ),
-        busy: true,
-        busySemanticLabel: context.sample(en: 'Updating', es: 'Actualizando'),
-        size: size,
-      ),
-    ),
-    _useCase(
-      '$prefix-busy-others',
-      (context) => _beacon(
-        context,
-        id: 'washer',
-        icon: AppIcons.washer,
-        name: context.sample(en: 'Washer', es: 'Lavadora'),
-        status: ItemStatus.others,
-        statusLabel: context.sample(en: '34 min', es: '34 min'),
-        semanticLabel: context.sample(
-          en: 'Washer, in use by Carlos, 34 minutes',
-          es: 'Lavadora, en uso por Carlos, 34 minutos',
-        ),
-        busy: true,
-        busySemanticLabel: context.sample(en: 'Updating', es: 'Actualizando'),
-        size: size,
-      ),
-    ),
   ];
 }
 
-WidgetbookUseCase _useCase(
-  String name,
-  Widget Function(BuildContext context) beacon,
-) {
-  return WidgetbookUseCase(
-    name: name,
-    builder: (context) => useCaseFrame(
-      child: FrozenMotion(
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: beacon(context),
-        ),
-      ),
-    ),
+String _busyLabel(BuildContext context) =>
+    context.sample(en: 'Updating', es: 'Actualizando');
+
+Widget _free(BuildContext context, ItemBeaconSize size, {bool busy = false}) {
+  final large = size == ItemBeaconSize.large;
+  final name = context.sample(en: 'Oven', es: 'Horno');
+  return ItemBeacon(
+    item: ItemView(id: 'oven', name: name, icon: AppIcons.oven),
+    status: ItemStatus.free,
+    statusLabel: large
+        ? context.sample(en: 'Free', es: 'Libre')
+        : context.sample(en: 'free', es: 'libre'),
+    semanticLabel: large
+        ? context.sample(
+            en: 'Start Oven. Hold to choose for how long.',
+            es: 'Encender Horno. Mantén pulsado para elegir cuánto tiempo.',
+          )
+        : context.sample(en: 'Oven, free', es: 'Horno, libre'),
+    onTap: () {},
+    onLongPress: () {},
+    busy: busy,
+    busySemanticLabel: busy ? _busyLabel(context) : null,
+    size: size,
+    caption: context.sample(en: 'Usually 20 min', es: 'Suele durar 20 min'),
+    actionLabel: context.sample(en: 'Start', es: 'Encender'),
   );
 }
 
-Widget _beacon(
-  BuildContext context, {
-  required String id,
-  required AppIcons icon,
-  required String name,
-  required ItemStatus status,
-  required String statusLabel,
-  required String semanticLabel,
-  bool busy = false,
-  String? busySemanticLabel,
-  ItemBeaconSize size = ItemBeaconSize.regular,
-}) {
+Widget _mine(BuildContext context, ItemBeaconSize size, {bool busy = false}) {
+  final large = size == ItemBeaconSize.large;
   return ItemBeacon(
-    item: ItemView(id: id, name: name, icon: icon),
-    status: status,
-    statusLabel: statusLabel,
-    semanticLabel: semanticLabel,
+    item: ItemView(
+      id: 'washer',
+      name: context.sample(en: 'Washer', es: 'Lavadora'),
+      icon: AppIcons.washer,
+    ),
+    status: ItemStatus.mine,
+    statusLabel: large
+        ? context.sample(en: 'min left', es: 'min restantes')
+        : context.sample(en: 'You, 12 min', es: 'Tú, 12 min'),
+    semanticLabel: context.sample(
+      en: 'Washer, in use by you, 12 minutes left',
+      es: 'Lavadora, en uso por ti, quedan 12 minutos',
+    ),
     onTap: () {},
     busy: busy,
-    busySemanticLabel: busySemanticLabel,
+    busySemanticLabel: busy ? _busyLabel(context) : null,
     size: size,
+    numeral: '12',
+    level: 0.4,
+    holder: _you(context),
+    actionLabel: context.sample(en: 'Finish', es: 'Terminar'),
   );
 }
+
+Widget _others(BuildContext context, ItemBeaconSize size, {bool busy = false}) {
+  final large = size == ItemBeaconSize.large;
+  return ItemBeacon(
+    item: ItemView(
+      id: 'washer',
+      name: context.sample(en: 'Washer', es: 'Lavadora'),
+      icon: AppIcons.washer,
+    ),
+    status: ItemStatus.others,
+    statusLabel: large
+        ? context.sample(
+            en: 'Carlos · 24 min left',
+            es: 'Carlos · quedan 24 min',
+          )
+        : context.sample(en: '34 min', es: '34 min'),
+    semanticLabel: context.sample(
+      en: 'Washer, in use by Carlos, 24 minutes left',
+      es: 'Lavadora, en uso por Carlos, quedan 24 minutos',
+    ),
+    onTap: () {},
+    busy: busy,
+    busySemanticLabel: busy ? _busyLabel(context) : null,
+    size: size,
+    level: 0.5,
+    holder: _carlos,
+    actionLabel: context.sample(en: 'Nudge', es: 'Avisar'),
+  );
+}
+
+MemberView _you(BuildContext context) => MemberView(
+  id: 'ana',
+  name: context.sample(en: 'Ana (you)', es: 'Ana (tú)'),
+  initials: 'A',
+  joinOrder: 0,
+  semanticLabel: context.sample(en: 'Ana, you', es: 'Ana, tú'),
+  isYou: true,
+);
+
+const MemberView _carlos = MemberView(
+  id: 'carlos',
+  name: 'Carlos',
+  initials: 'C',
+  joinOrder: 1,
+  semanticLabel: 'Carlos',
+);
 
 /// Every prop of [ItemBeacon] as a knob: the item (its name and glyph), who
 /// has it, the status line, the spoken label, whether a long press is wired,
-/// and the busy state with its announced label. The callbacks are plumbing:
-/// the story owns them, and a long press is an "enabled" switch because null
-/// means no secondary action. A used beacon or a busy one breathes unless the
-/// system reduces motion.
+/// the busy state with its announced label, the size, and the props of the
+/// tile (caption, numeral, liquid level, holder and pill). The callbacks are
+/// plumbing: the story owns them, and a long press is an "enabled" switch
+/// because null means no secondary action. A used chip or a busy one
+/// breathes and a tile's liquid waves unless the system reduces motion.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
@@ -207,7 +202,7 @@ WidgetbookUseCase _playground() {
       final size = context.enumKnob(
         'size',
         ItemBeaconSize.values,
-        description: 'Regular: the chip of a room. Large: the dashboard button',
+        description: 'Regular: the chip of a room. Large: the liquid tile',
       );
       final longPressEnabled = context.knobs.boolean(
         label: 'longPressEnabled',
@@ -217,34 +212,69 @@ WidgetbookUseCase _playground() {
         label: 'busy',
         description: 'An action is running: a ring, and every tap is ignored',
       );
-      final sampleBusyLabel = context.sample(
-        en: 'Updating',
-        es: 'Actualizando',
-      );
+      final sampleBusyLabel = _busyLabel(context);
       final typedBusyLabel = context.textKnob(
         'busySemanticLabel',
         sampleBusyLabel,
         description:
             'Must not be empty while busy: empty falls back to the sample',
       );
+      final caption = context.textKnobOrNull(
+        'caption',
+        context.sample(en: 'Usually 20 min', es: 'Suele durar 20 min'),
+        description: 'Tile only: the line under the name of a free item',
+      );
+      final numeral = context.textKnobOrNull(
+        'numeral',
+        '12',
+        description: 'Tile only: the large number of your running item',
+      );
+      final liquid = context.knobs.boolean(
+        label: 'liquid',
+        description: 'Tile only: a running item shows its level as a liquid',
+        initialValue: true,
+      );
+      final rawLevel = context.knobs.double.slider(
+        label: 'level',
+        description: 'Tile only: remaining time over the usual duration',
+        initialValue: 0.5,
+        max: 1,
+        precision: 2,
+      );
+      final level = rawLevel.isFinite ? rawLevel.clamp(0.0, 1.0) : 0.0;
+      final holder = context.knobs.boolean(
+        label: 'holder',
+        description: 'Tile only: the orb of who has a running item',
+        initialValue: true,
+      );
+      final actionLabel = context.textKnobOrNull(
+        'actionLabel',
+        context.sample(en: 'Start', es: 'Encender'),
+        description: 'Tile only: the word of the pill, null draws none',
+      );
 
+      final beacon = ItemBeacon(
+        item: ItemView(id: 'playground', name: name, icon: icon),
+        status: status,
+        statusLabel: statusLabel,
+        semanticLabel: typedLabel.isEmpty ? sampleLabel : typedLabel,
+        onTap: () {},
+        onLongPress: longPressEnabled ? () {} : null,
+        busy: busy,
+        busySemanticLabel: typedBusyLabel.isEmpty
+            ? sampleBusyLabel
+            : typedBusyLabel,
+        size: size,
+        caption: caption,
+        numeral: numeral,
+        level: liquid ? level : null,
+        holder: holder ? _carlos : null,
+        actionLabel: actionLabel,
+      );
       return useCaseFrame(
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: ItemBeacon(
-            item: ItemView(id: 'playground', name: name, icon: icon),
-            status: status,
-            statusLabel: statusLabel,
-            semanticLabel: typedLabel.isEmpty ? sampleLabel : typedLabel,
-            onTap: () {},
-            onLongPress: longPressEnabled ? () {} : null,
-            busy: busy,
-            busySemanticLabel: typedBusyLabel.isEmpty
-                ? sampleBusyLabel
-                : typedBusyLabel,
-            size: size,
-          ),
-        ),
+        child: size == ItemBeaconSize.large
+            ? SizedBox(width: _tileWidth, child: beacon)
+            : Align(alignment: AlignmentDirectional.centerStart, child: beacon),
       );
     },
   );
