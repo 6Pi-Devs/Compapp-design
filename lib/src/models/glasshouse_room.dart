@@ -8,10 +8,13 @@ import 'package:flutter/foundation.dart';
 /// name), what it is ([kind]), whether it [glow]s, who is in it and what runs
 /// in it.
 ///
-/// [semanticLabel] is the spoken name of the room ("Kitchen, Marta is here,
-/// oven running"), which must contain the visible name of the room in the
-/// same words (WCAG 2.5.3, label in name). The [occupants] are drawn as orbs
-/// in the room, each in their own light, and the [beacons] float above it.
+/// [semanticLabel] is the spoken label of the room's chip, the semantic twin
+/// of the room in the house, so it says everything the house shows of it:
+/// who is in, what runs and whether it is free ("Kitchen, Marta is here,
+/// oven running", "Kitchen, free. Tap to use it."). It must contain the
+/// visible name of the room in the same words (WCAG 2.5.3, label in name).
+/// The [occupants] are drawn as orbs in the room, each in their own light,
+/// and the [beacons] float above it.
 /// The app decides who is where and what glows; the design system only draws
 /// it.
 @immutable
