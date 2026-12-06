@@ -1174,28 +1174,37 @@
       "playground": "Molecules/CodeCard/playground",
       "path": "molecules/code_card.dart",
       "props": [
-        { "name": "code", "type": "String", "required": true, "default": "the code as shown, already grouped by the app (\"4829 1736\"); it wraps at the spaces and always reads left to right" },
-        { "name": "label", "type": "String", "required": true, "default": "caption over the code, which also names it for assistive technology (\"Your personal code\")" },
+        { "name": "code", "type": "String", "required": true, "default": "the code as shown, already grouped by the app (\"K7M4 QX2P\"); it wraps at the spaces and always reads left to right" },
+        { "name": "label", "type": "String", "required": true, "default": "title over the code, which also names it for assistive technology (\"Your personal code\")" },
         { "name": "copyLabel", "type": "String", "required": true, "default": "label of the copy button" },
         { "name": "copiedLabel", "type": "String", "required": true, "default": "label of the copy button once copied" },
         { "name": "shareLabel", "type": "String", "required": true, "default": "label of the share button" },
         { "name": "copied", "type": "bool", "required": false, "default": "false; true shows copiedLabel and a check on the copy button. The app must announce the copy too, for example with an AppSnackbar" },
         { "name": "onCopy", "type": "VoidCallback", "required": true, "default": "the app does the clipboard" },
-        { "name": "onShare", "type": "VoidCallback", "required": true, "default": "the app does the share sheet" }
+        { "name": "onShare", "type": "VoidCallback", "required": true, "default": "the app does the share sheet" },
+        { "name": "hint", "type": "String?", "required": false, "default": "null; the line under the title that says what the code is for, also the spoken hint of the code" },
+        { "name": "regenerateLabel", "type": "String?", "required": false, "default": "null leaves the \"Generate a new code\" action out (Onboarding); a label shows it (Account)" },
+        { "name": "onRegenerate", "type": "VoidCallback?", "required": false, "default": "null disables the regenerate action" },
+        { "name": "sheenPosition", "type": "ValueListenable<double>?", "required": false, "default": "null sweeps the sheen on a timer (motion.sheen, 5 s); a listenable stands it at -1 (off the left edge) to 1 (off the right edge) and runs no ticker, so the app can drive it from the gyroscope and a fixed value freezes it" }
       ],
-      "variants": ["card"],
-      "states": ["default", "copied"],
-      "semantics": "The code is one node named by label whose value is the code spelled out character by character; the visible texts add nothing. Copy and share are their own focusable buttons named by their visible labels, activated by tap, Enter and Space. The card is not interactive. Copied is a label and a check, never color alone",
-      "key": "account.code, account.code.value, account.code.copy, account.code.share",
+      "variants": ["default", "regenerate"],
+      "states": ["default", "copied", "static"],
+      "semantics": "The title, the hint and the code are one node named by label, whose value is the code spelled out character by character and whose hint is hint; the visible texts add nothing. Copy, share and regenerate are their own focusable buttons named by their visible labels, activated by tap, Enter and Space. The card, the foil and the sheen are not interactive and add nothing. Copied is a label and a check, never color alone",
+      "key": "account.code, account.code.value, account.code.copy, account.code.share, account.code.regenerate",
       "notes": [
-        "The contract lists code, onCopy and onShare. Every visible string is a prop, so label, copyLabel, copiedLabel and shareLabel are added, with copied for the state the app sets.",
-        "Board gaps: the board's buttons have no glyphs and these show the copy, check and share ones; the buttons are AppButton secondary, 52 tall and a pill, where the board draws 48; the card radius is radius.tile (32), as the Glasshouse personal code card.",
-        "The buttons stack at large text, which the board's two-column grid cannot. The dashed edge is decoration in the hairline color, as on RoomTile, because the card is not a control.",
-        "A code that is not grouped (eight digits with no space) is one word: at 2.0x it can be wider than the card and is cut inside the word. The app groups it."
+        "Glasshouse (Compapp-design#65): the personal code card of the Onboarding (default) and Account (regenerate) artboards. A foil of the CSS linear-gradient(120deg) through iris-soft, foil-sky, ember-soft, foil-butter and mint-soft, radius.tile (32), elevation.glass with the glass border; a round clay tile with the key glyph beside the title in font.title; the hint in font.caption; the code in font.code on a foil-plate plate with the glass border. The night foil (the soft stops at night) is provisional until the night review (Compapp-design#79).",
+        "The sheen is a band a third of the card wide, slanted by 20 degrees, from clear to foil-sheen and back, painted with the foil under the content by one painter with no saveLayer and no blur (instead of the ShaderMask of the feasibility page). Timed, it crosses in the first motion.sheen sweep share (55%) of each 5 s loop, eased, and rests off the card for the rest. The ticker follows TickerMode. Reduce motion: no sheen, driven or not, and no ticker; the static use cases show it. The fixed use cases freeze the band with a fixed sheenPosition. The package reads no sensor: the app drives sheenPosition from the gyroscope (Compapp-app#225).",
+        "Text contrast: ink on every point of the foil gradient, bare and under the sheen, ink on the plate and iris-deep (the regenerate action) reach 4.5:1 in both themes (test/tokens/glasshouse_contrast_test.dart).",
+        "Board gaps: the board draws copy as an ink pill and share as a translucent pill with an ink border; both are the AppButton secondary pill (52 tall, the board draws 48), so a screen keeps one primary action. The plate radius is radius.row (26, the board draws 24) and 66 tall at 1.0 (the board draws 68). The title tile uses the adminKey glyph, the key of the board. Regenerate is the md ghost AppButton with the new regenerate glyph.",
+        "The buttons stack at large text, which the board's two-column grid cannot. A code that is not grouped (eight characters with no space) is one word: at 2.0x it can be wider than the card and is cut inside the word. The app groups it."
       ],
       "stories": [
-        "Molecules/CodeCard/card-default",
-        "Molecules/CodeCard/card-copied"
+        "Molecules/CodeCard/default-default",
+        "Molecules/CodeCard/default-copied",
+        "Molecules/CodeCard/default-static",
+        "Molecules/CodeCard/regenerate-default",
+        "Molecules/CodeCard/regenerate-copied",
+        "Molecules/CodeCard/regenerate-static"
       ]
     },
     {
@@ -1362,7 +1371,7 @@
         { "name": "onSubmit", "type": "ValueChanged<TaskSubmission>", "required": true, "default": "called by the button, or the keyboard's done key, with a TaskSubmission (the name in the field without the spaces around it, and the link); only while the field has more than spaces and the view is not submitting" }
       ],
       "variants": ["composer"],
-      "states": ["empty", "typing", "match", "new-task", "submitting"],
+      "states": ["empty", "typing", "match", "new-task", "submitting", "reduce-transparency"],
       "semantics": "A form container. The field is AppTextField, named by the visible label. The suggestions, when there are any, are a list node named by suggestionsLabel with one list item per suggestion, each a single button node whose name is its title and subtitle together, so the spoken name is the visible text (label in name). The chips are a container named by targetsLabel; each is an AppChip button named by its label, selected when linked, with the check and the border as the visible cue, and an item is dashed where a room is solid. The button is an AppButton named by its label, disabled until the name has more than spaces; while submitting it stays the same focusable button, ignores every activation and adds loadingLabel as its value in a live region, the field is read-only and the suggestions and chips are disabled. Calm: no danger color, never who is behind",
       "key": "tasks.composer (also tasks.composer.field, tasks.composer.suggestions, tasks.composer.suggestion.<taskId> on the button of a suggestion, tasks.composer.targets, tasks.composer.room.<roomId> and tasks.composer.item.<itemId> on a chip, and tasks.composer.submit)",
       "notes": [
@@ -1380,7 +1389,8 @@
         "Organisms/TaskComposer/composer-typing",
         "Organisms/TaskComposer/composer-match",
         "Organisms/TaskComposer/composer-new-task",
-        "Organisms/TaskComposer/composer-submitting"
+        "Organisms/TaskComposer/composer-submitting",
+        "Organisms/TaskComposer/composer-reduce-transparency"
       ]
     },
     {
@@ -1424,14 +1434,15 @@
       "playground": "Organisms/Glasshouse/playground",
       "path": "organisms/glasshouse.dart",
       "props": [
-        { "name": "view", "type": "GlasshouseView", "required": true, "default": "the rooms of the home in creation order (each a GlasshouseRoom: a RoomView, its GlasshouseRoomKind, its spoken label, whether it glows, its occupants as MemberView and its running items as GlasshouseBeacon) and the id of the selected room. The static layer draws the plan, from the kinds and the order of the rooms; the animated layer draws the occupants, the running items and the rooms that glow" }
+        { "name": "view", "type": "GlasshouseView", "required": true, "default": "the rooms of the home in creation order (each a GlasshouseRoom: a RoomView, its GlasshouseRoomKind, its spoken label, whether it glows, its occupants as MemberView and its running items as GlasshouseBeacon) and the id of the selected room. The static layer draws the plan, from the kinds and the order of the rooms; the animated layer draws the occupants, the running items, the rooms that glow and the outline of the selected room" },
+        { "name": "onSelect", "type": "ValueChanged<String?>?", "required": true, "default": "called with the id of the room tapped in the house, or null when the tap is on the selected room or off every room while one is selected; the app passes the new selection back in view. Null: the house is not selectable" }
       ],
       "variants": ["one-room", "four-rooms", "reference", "eight-rooms", "twelve-rooms", "every-kind"],
-      "states": ["nobody-home", "lived-in"],
+      "states": ["nobody-home", "lived-in", "selected"],
       "semantics": "Decorative for assistive technology: the house, with its orbs and beacons, is excluded from semantics. The room chips of Compapp-design#74 are its semantic twin, with every room and occupant as a labelled button. Each orb shows the initials of its member, so nobody is told apart by colour alone",
       "key": "none",
       "notes": [
-        "The static layer of the Glasshouse (Compapp-design#72), from the house of the Dashboard artboard: the plan of the internal GlasshousePlan becomes a GlasshouseScene (a slab, two glass walls with windows, the floors and the hall with its runner, partitions with doorways, curbs and the furniture preset of each kind), projected by IsometricProjection and drawn back to front by GlasshouseStaticPicture. The animated layer (Compapp-design#73) draws who is in and what runs above it, and selection, the callout, the room chips and the collapsed fallback (Compapp-design#74) build on it; until #74 a crowded home (more than 12 rooms) is drawn whole.",
+        "The static layer of the Glasshouse (Compapp-design#72), from the house of the Dashboard artboard: the plan of the internal GlasshousePlan becomes a GlasshouseScene (a slab, two glass walls with windows, the floors and the hall with its runner, partitions with doorways, curbs and the furniture preset of each kind), projected by IsometricProjection and drawn back to front by GlasshouseStaticPicture. The animated layer (Compapp-design#73) draws who is in and what runs above it, and the callout, the room chips and the collapsed fallback (Compapp-design#74) build on it; until they land a crowded home (more than 12 rooms) is drawn whole.",
         "Board gaps, the house is generated: the artboard draws one house by hand, with the bathroom between the bedrooms. The plan packs bedrooms in the back strip and every other kind in the front one (Compapp-design#71), so the reference story is the artboard's home packed by that rule. The walls run along the far edges of the plan's bounds and the curbs along the near ones; every room has a partition with a doorway (14 wide, from 35% of its width) on its hall side; neighbours in a row are parted the depth of a bedroom, or 53% of the depth of a common room, from the hall, as the artboard's open plan front.",
         "Board gaps, room names: the artboard draws none in the house (the Unbounded 10 px text there is the initial of an orb), so the names are left to the room chips of #74, which also keeps text scale out of the drawing. Windows: a room against the back wall has an unlit bedroom pane (ink at decor.house-window, 16%), lit by the animated layer when the room glows; a common room against the left wall has a sky pane (air-sky at decor.house-sky, 45%). The artboard tints beds and appliances in the light of their owner or of what runs; GlasshouseRoom has no owner and a beacon already carries the light of who started its item, so the furniture keeps one colour per kind and the light is carried by the orbs, pools and beacons.",
         "Colours come from the theme, so night follows: one light from the front right, the top of a box in its own colour, the side face under iris at decor.house-side (18%) and the front face under iris at decor.house-front (35%), a lilac shade instead of grey. The slab top is clay at decor.house-slab (75%), floors clay at decor.house-floor (86%), the inner face of a glass wall a gradient from clay at decor.house-wall-top (95%) to air-lilac at decor.house-wall-bottom (55%), and every face and floor has a white edge (the white of glass at decor.house-edge, 95%) of size.house-edge (0.7 at the artboard's scale, scaling with the house). The glow under it is iris-deep at decor.house-glow (22%) as a radial gradient, not the artboard's blur. Night values are provisional with the rest of the night palette (Compapp-design#79).",
@@ -1439,21 +1450,28 @@
         "The animated layer (Compapp-design#73), from the Dashboard artboard and the rows Presence switch and Idle life of the motion spec: GlasshouseLifePainter, in its own RepaintBoundary above the static image, driven by one Ticker through a ValueListenable clock, so it repaints without a rebuild and never repaints the static layer. Each occupant is an orb (a Light disc of radius 11.5 at the artboard's scale with its 1.5 white ring, a glow of its light at decor.house-orb-glow, 40%, as a radial gradient instead of the artboard's blur, and the initials in font.pebble-xs-pair scaled with the house: Figtree as on AppPebble, since Unbounded is too wide for two initials) floating 14 over a light pool (a radial gradient of radius 30 on the floor, its light at decor.house-pool, 80%, at the centre, clipped to its room). Each running item is a beacon floating 22 over its room: a clay disc of radius 11 with a line track 3 wide, the arc of its progress in the light of who started it (no arc without a usual duration) and its glyph in ink; an overdue one has a full ember ring and an ember glow. A room that glows lights its windows with the white of glass at decor.house-window-lit (70%).",
         "Placement: when a room has people and running items, the beacons take the far 40% of its floor and the orbs the rest. A group is spread along the line through the centre of its part that runs across the screen (x up, y down), 26 apart on the screen (an orb and a gap) or closer when the part is too small, never on one spot; four orbs fit in a bedroom without touching. Pools are drawn over the static image, so a pool lights the furniture of its room too: the artboard draws them under the furniture, which would need the static image redrawn on every arrival.",
         "Motion: orbs and beacons float by motion.float-distance (3, scaled with the house) and pools breathe from decor.house-pool-breathe (55%) to full, each on its own loop between motion.float and motion.float-max (staggered by join order, or by the index of the beacon). Someone arriving scales in over motion.presence-orb (500 ms ease-out) and their pool and the lit windows fade in over motion.presence (600 ms ease-out); leaving plays the same back where they stood, and changing rooms is both at once. Someone who only moves up in their room (another arrived or left) slides there over motion.presence. Reduce motion: nothing floats or breathes, and arrivals and departures are a fade of motion.presence-orb-reduced (150 ms), with no scale and no slide.",
-        "Budget: under 2 ms raster on a mid-range Android phone. No blur, no saveLayer, no mask or image filter: pools and glows are radial gradients and a fade multiplies the alpha of each paint. The initials are laid out once per size and kept. The ticker runs only while something moves (anyone home or anything running, or a transition under way), so nobody home, or reduce motion at rest, runs none. It follows TickerMode (off screen it does not tick) and no frames are scheduled while the app is hidden. The stories are frozen under FrozenMotion, so their goldens hold still; the playground moves for real."
+        "Budget: under 2 ms raster on a mid-range Android phone. No blur, no saveLayer, no mask or image filter: pools and glows are radial gradients and a fade multiplies the alpha of each paint. The initials are laid out once per size and kept. The ticker runs only while something moves (anyone home or anything running, or a transition under way), so nobody home, or reduce motion at rest, runs none. It follows TickerMode (off screen it does not tick) and no frames are scheduled while the app is hidden. The stories are frozen under FrozenMotion, so their goldens hold still; the playground moves for real.",
+        "Selection (Compapp-design#74), from the Dashboard artboard and the row Select a room of the motion spec: selection is a prop (view.selectedRoomId) and a callback (onSelect), the organism keeps no selection of its own. A tap is turned back into the plan by IsometricProjection.unproject (GlasshousePlan.roomAt: arithmetic, no path is hit tested) at every height from the floor to the top of the partitions (13), and the room in front wins where two are drawn on one spot. The floor of the selected room is outlined by the animated layer, under the pools and the orbs: iris at size.house-outline (2.4 at the artboard's scale, scaling with the house) over iris at decor.house-outline (10%), the artboard's rect with fill-opacity .10 and stroke-width 2.4, faded in over motion.room-outline (250 ms ease) while the outline of the room selected before fades out; under reduce motion both are a linear 150 ms fade. The ticker runs during the fade and stops after it. The selected stories show the outline settled; their selection lives in a SeededState, so a tap selects for real in the catalog."
       ],
       "stories": [
         "Organisms/Glasshouse/one-room-nobody-home",
         "Organisms/Glasshouse/one-room-lived-in",
+        "Organisms/Glasshouse/one-room-selected",
         "Organisms/Glasshouse/four-rooms-nobody-home",
         "Organisms/Glasshouse/four-rooms-lived-in",
+        "Organisms/Glasshouse/four-rooms-selected",
         "Organisms/Glasshouse/reference-nobody-home",
         "Organisms/Glasshouse/reference-lived-in",
+        "Organisms/Glasshouse/reference-selected",
         "Organisms/Glasshouse/eight-rooms-nobody-home",
         "Organisms/Glasshouse/eight-rooms-lived-in",
+        "Organisms/Glasshouse/eight-rooms-selected",
         "Organisms/Glasshouse/twelve-rooms-nobody-home",
         "Organisms/Glasshouse/twelve-rooms-lived-in",
+        "Organisms/Glasshouse/twelve-rooms-selected",
         "Organisms/Glasshouse/every-kind-nobody-home",
-        "Organisms/Glasshouse/every-kind-lived-in"
+        "Organisms/Glasshouse/every-kind-lived-in",
+        "Organisms/Glasshouse/every-kind-selected"
       ]
     },
     {
@@ -1468,7 +1486,7 @@
         { "name": "onClose", "type": "VoidCallback", "required": true, "default": "called by the close button and by the Escape key" }
       ],
       "variants": ["sheet"],
-      "states": ["start", "finish", "nudge", "remind", "cooldown"],
+      "states": ["start", "finish", "nudge", "remind", "cooldown", "reduce-transparency"],
       "semantics": "A container holding the SheetHeader (the title is a heading that names the route that shows the sheet, so the route announces the question once, and takes the initial focus, then the close button), the usage as one merged MemberRow node (the member's spoken label, then the subtitle), the message as a text and the confirm button, a single button node named by its visible label (disabled in cooldown, so it is announced as unavailable and the message before it says why). Focus starts on the title once the sheet is laid out, only if the title is still attached; a rebuild never asks for it again, and a view that disables the button while it has focus moves focus to the title instead of dropping it to the route. Escape closes. Nothing is told by color alone: the wait is in the message and the disabled button",
       "key": "itemSheet.<itemId> (also sheet.title, sheet.close and sheet.handle from the header, member.<memberId> on the usage row, itemSheet.message and itemSheet.confirm)",
       "notes": [
@@ -1486,7 +1504,8 @@
         "Organisms/ItemSheet/sheet-finish",
         "Organisms/ItemSheet/sheet-nudge",
         "Organisms/ItemSheet/sheet-remind",
-        "Organisms/ItemSheet/sheet-cooldown"
+        "Organisms/ItemSheet/sheet-cooldown",
+        "Organisms/ItemSheet/sheet-reduce-transparency"
       ]
     },
     {

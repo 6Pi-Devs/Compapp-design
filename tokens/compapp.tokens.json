@@ -22,6 +22,10 @@
     "mint": { "$type": "color", "$value": "#2FD6A3", "$extensions": { "mode": { "dark": "#2FD6A3" } }, "$description": "free or done, always with a word or an icon; text on it is on-light" },
     "mint-ink": { "$type": "color", "$value": "#0A6149", "$extensions": { "mode": { "dark": "#7BE8C6" } }, "$description": "mint text and glyph; night value provisional" },
     "mint-soft": { "$type": "color", "$value": "#D2F7EA", "$extensions": { "mode": { "dark": "#0E3B2F" } }, "$description": "night value provisional" },
+    "foil-sky": { "$type": "color", "$value": "#CFE9FF", "$extensions": { "mode": { "dark": "#163552" } }, "$description": "pale sky stop of the code card foil, between iris-soft and ember-soft; night value provisional" },
+    "foil-butter": { "$type": "color", "$value": "#FFF3C4", "$extensions": { "mode": { "dark": "#3B2F0C" } }, "$description": "pale butter stop of the code card foil, between ember-soft and mint-soft; night value provisional" },
+    "foil-plate": { "$type": "color", "$value": "#FFFFFFB3", "$extensions": { "mode": { "dark": "#1A1236B3" } }, "$description": "the plate under the code on the foil: white at 70% (#RRGGBBAA), at night night-raise at 70%; night value provisional" },
+    "foil-sheen": { "$type": "color", "$value": "#FFFFFFD9", "$extensions": { "mode": { "dark": "#FFFFFF1F" } }, "$description": "the heart of the sheen band that sweeps the foil: white at 85%, at night white at 12%; night value provisional" },
     "danger": { "$type": "color", "$value": "#B81F47", "$extensions": { "mode": { "dark": "#FF8FAA" } }, "$description": "night value provisional" },
     "danger-soft": { "$type": "color", "$value": "#FBDCE4", "$extensions": { "mode": { "dark": "#4D1428" } }, "$description": "error container; not on the Glasshouse sheet, kept for the Material error container" },
     "on-light": { "$type": "color", "$value": "#1B1235", "$extensions": { "mode": { "dark": "#1B1235" } }, "$description": "initials on a member light and text on mint or ember: these fills stay bright at night, so the text is ink in both themes" }
@@ -158,7 +162,7 @@
     "bubble-pop": { "$type": "duration", "$value": "420ms", "$description": "log a task: the bubble swells, pops and fades", "$extensions": { "curve": "cubic-bezier(0.3, 0, 0.8, 0.15)", "reduced": "150ms" } },
     "float": { "$type": "duration", "$value": "4000ms", "$description": "idle life: orbs float by distance, one loop from 4 to 5 s", "$extensions": { "curve": "easeInOut", "repeat": true, "max": "5000ms", "distance": "3px", "reduced": "none" } },
     "air-drift": { "$type": "duration", "$value": "16000ms", "$description": "idle life: the Air mesh drifts, one loop from 16 to 24 s", "$extensions": { "curve": "easeInOut", "repeat": true, "max": "24000ms", "reduced": "none" } },
-    "sheen": { "$type": "duration", "$value": "5000ms", "$description": "idle life: the sheen sweeps the code card", "$extensions": { "curve": "easeInOut", "repeat": true, "reduced": "none" } },
+    "sheen": { "$type": "duration", "$value": "5000ms", "$description": "idle life: the sheen sweeps the code card in the first sweep share of each loop, then rests off the card", "$extensions": { "curve": "easeInOut", "repeat": true, "sweep": 0.55, "reduced": "none" } },
     "loading-dash": { "$type": "duration", "$value": "1200ms", "$description": "loading: the house outline's dashes march", "$extensions": { "curve": "linear", "repeat": true, "reduced": "none" } },
     "loading-scan": { "$type": "duration", "$value": "2400ms", "$description": "loading: the scan band sweeps, one way per loop, alternating", "$extensions": { "curve": "easeInOut", "repeat": true, "alternate": true, "reduced": "none" } },
     "shimmer": { "$type": "duration", "$value": "1600ms", "$description": "loading: the skeleton shimmer sweeps; reduced, skeletons stay at a fixed opacity", "$extensions": { "curve": "linear", "repeat": true, "reduced": "none" } }
@@ -227,6 +231,7 @@
     "border-control": { "$type": "dimension", "$value": "1.5px", "$description": "ink border of an outlined control: the secondary button" },
     "ribbon": { "$type": "dimension", "$value": "28px", "$description": "least height of an event ribbon, it grows with its text" },
     "activity-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the glyph tile of an activity row" },
+    "code-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the round glyph tile beside the title of the code card" },
     "presence-control": { "$type": "dimension", "$value": "68px", "$description": "v1 height of the presence controls; no component uses it since #61, kept until a breaking release" },
     "presence-switch": { "$type": "dimension", "$value": "60px", "$description": "height of the Glass presence switch, it grows with its text, and side of the round knock button beside it" },
     "nav-tab": { "$type": "dimension", "$value": "56px", "$description": "height of a tab of the floating nav bar and of its active pill" },
@@ -239,7 +244,8 @@
     "wire-dash-gap": { "$type": "dimension", "$value": "5px", "$description": "gap of the outline of the house loader" },
     "house-loader-width": { "$type": "dimension", "$value": "344px", "$description": "widest the house of the house loader draws, as on the Dashboard · loading artboard; it shrinks to fit a narrower column" },
     "house-shadow-blur": { "$type": "dimension", "$value": "14px", "$description": "blur sigma of the glow under the house loader, the CSS blur(14px)" },
-    "house-edge": { "$type": "dimension", "$value": "0.7px", "$description": "white edge of every face and floor of the Glasshouse, at the artboard's scale; it scales with the house" }
+    "house-edge": { "$type": "dimension", "$value": "0.7px", "$description": "white edge of every face and floor of the Glasshouse, at the artboard's scale; it scales with the house" },
+    "house-outline": { "$type": "dimension", "$value": "2.4px", "$description": "iris outline of the floor of the selected room of the Glasshouse, at the artboard's scale; it scales with the house" }
   },
   "state-layer": {
     "pressed-primary": { "$type": "number", "$value": 0.12, "$description": "ink over a primary fill when pressed" },
@@ -278,7 +284,8 @@
     "house-window-lit": { "$type": "number", "$value": 0.7, "$description": "pane of a window of a room of the Glasshouse that glows, as a share of the white of glass" },
     "house-pool": { "$type": "number", "$value": 0.8, "$description": "centre of the light pool of a member on the floor of the Glasshouse, as a share of their light; a radial gradient that fades out to its edge, never a blur" },
     "house-pool-breathe": { "$type": "number", "$value": 0.55, "$description": "lowest opacity of a light pool of the Glasshouse while it breathes; under reduce motion it rests at full opacity" },
-    "house-orb-glow": { "$type": "number", "$value": 0.4, "$description": "glow around an orb or a late beacon of the Glasshouse, as a share of its light; a radial gradient, never a blur" }
+    "house-orb-glow": { "$type": "number", "$value": 0.4, "$description": "glow around an orb or a late beacon of the Glasshouse, as a share of its light; a radial gradient, never a blur" },
+    "house-outline": { "$type": "number", "$value": 0.1, "$description": "fill of the floor of the selected room of the Glasshouse, inside its outline, as a share of iris" }
   },
   "opacity": {
     "disabled-inverse-label": { "$type": "number", "$value": 0.65, "$description": "label drawn on the inverse surface, such as a snackbar action, when its control is disabled; 4.5:1 in both themes" }

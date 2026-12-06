@@ -183,6 +183,10 @@ abstract final class AppSizes {
   /// Side of the glyph tile of an activity row (`size.activity-tile`).
   static const double activityTile = 40;
 
+  /// Side of the round glyph tile beside the title of the code card
+  /// (`size.code-tile`).
+  static const double codeTile = 40;
+
   /// The v1 height of the presence controls (`size.presence-control`). No
   /// component uses it since #61; it stays until a breaking release.
   static const double presenceControl = 68;
@@ -231,6 +235,10 @@ abstract final class AppSizes {
   /// White edge of every face and floor of the Glasshouse, at the scale of
   /// the artboard (`size.house-edge`). It scales with the house.
   static const double houseEdge = 0.7;
+
+  /// Iris outline of the floor of the selected room of the Glasshouse, at the
+  /// scale of the artboard (`size.house-outline`). It scales with the house.
+  static const double houseOutline = 2.4;
 
   /// Every token by its JSON name, checked by the parity test.
   static const Map<String, double> values = {
@@ -288,6 +296,7 @@ abstract final class AppSizes {
     'size.border-control': borderControl,
     'size.ribbon': ribbon,
     'size.activity-tile': activityTile,
+    'size.code-tile': codeTile,
     'size.presence-control': presenceControl,
     'size.presence-switch': presenceSwitch,
     'size.nav-tab': navTab,
@@ -301,5 +310,6 @@ abstract final class AppSizes {
     'size.house-loader-width': houseLoaderWidth,
     'size.house-shadow-blur': houseShadowBlur,
     'size.house-edge': houseEdge,
+    'size.house-outline': houseOutline,
   };
 }

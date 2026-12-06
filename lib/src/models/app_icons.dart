@@ -118,6 +118,10 @@ enum AppIcons {
     'M12 15V4M8 7.5L12 3.5l4 4M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11 '
     'a1.5 1.5 0 0 0 1.5-1.5V12',
   ),
+
+  /// A circular arrow: "Generate a new code" on the code card of the Account
+  /// artboard.
+  regenerate('M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 5v3.5H16'),
   edit('M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'),
   email(
     'M6 5.5H18A2.5 2.5 0 0 1 20.5 8V16A2.5 2.5 0 0 1 18 18.5H6 '

@@ -21,6 +21,10 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.mint,
     required this.mintInk,
     required this.mintSoft,
+    required this.foilSky,
+    required this.foilButter,
+    required this.foilPlate,
+    required this.foilSheen,
     required this.lights,
     required this.onLight,
   });
@@ -40,6 +44,10 @@ class AppColors extends ThemeExtension<AppColors> {
     mint: Color(0xFF2FD6A3),
     mintInk: Color(0xFF0A6149),
     mintSoft: Color(0xFFD2F7EA),
+    foilSky: Color(0xFFCFE9FF),
+    foilButter: Color(0xFFFFF3C4),
+    foilPlate: Color(0xB3FFFFFF),
+    foilSheen: Color(0xD9FFFFFF),
     lights: _lights,
     onLight: Color(0xFF1B1235),
   );
@@ -59,6 +67,10 @@ class AppColors extends ThemeExtension<AppColors> {
     mint: Color(0xFF2FD6A3),
     mintInk: Color(0xFF7BE8C6),
     mintSoft: Color(0xFF0E3B2F),
+    foilSky: Color(0xFF163552),
+    foilButter: Color(0xFF3B2F0C),
+    foilPlate: Color(0xB31A1236),
+    foilSheen: Color(0x1FFFFFFF),
     lights: _lights,
     onLight: Color(0xFF1B1235),
   );
@@ -110,6 +122,20 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color mintInk;
   final Color mintSoft;
 
+  /// The two pale stops of the code card foil that have no other use: a sky
+  /// between iris-soft and ember-soft, and a butter between ember-soft and
+  /// mint-soft. Ink keeps 4.5:1 on every stop.
+  final Color foilSky;
+  final Color foilButter;
+
+  /// The plate under the code on the foil: white at 70%, at night night-raise
+  /// at 70%.
+  final Color foilPlate;
+
+  /// The heart of the sheen band that sweeps the foil: white at 85%, at night
+  /// white at 12%.
+  final Color foilSheen;
+
   /// Member lights in join order.
   final List<Color> lights;
 
@@ -137,6 +163,10 @@ class AppColors extends ThemeExtension<AppColors> {
     'mint': mint,
     'mint-ink': mintInk,
     'mint-soft': mintSoft,
+    'foil-sky': foilSky,
+    'foil-butter': foilButter,
+    'foil-plate': foilPlate,
+    'foil-sheen': foilSheen,
     'on-light': onLight,
   };
 
@@ -168,6 +198,10 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? mint,
     Color? mintInk,
     Color? mintSoft,
+    Color? foilSky,
+    Color? foilButter,
+    Color? foilPlate,
+    Color? foilSheen,
     List<Color>? lights,
     Color? onLight,
   }) {
@@ -186,6 +220,10 @@ class AppColors extends ThemeExtension<AppColors> {
       mint: mint ?? this.mint,
       mintInk: mintInk ?? this.mintInk,
       mintSoft: mintSoft ?? this.mintSoft,
+      foilSky: foilSky ?? this.foilSky,
+      foilButter: foilButter ?? this.foilButter,
+      foilPlate: foilPlate ?? this.foilPlate,
+      foilSheen: foilSheen ?? this.foilSheen,
       lights: lights ?? this.lights,
       onLight: onLight ?? this.onLight,
     );
@@ -210,6 +248,10 @@ class AppColors extends ThemeExtension<AppColors> {
       mint: mix(mint, other.mint),
       mintInk: mix(mintInk, other.mintInk),
       mintSoft: mix(mintSoft, other.mintSoft),
+      foilSky: mix(foilSky, other.foilSky),
+      foilButter: mix(foilButter, other.foilButter),
+      foilPlate: mix(foilPlate, other.foilPlate),
+      foilSheen: mix(foilSheen, other.foilSheen),
       lights: [
         for (var i = 0; i < lights.length; i++) mix(lights[i], other.lights[i]),
       ],
