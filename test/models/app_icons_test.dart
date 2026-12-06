@@ -5,14 +5,22 @@ import 'package:path_parsing/path_parsing.dart';
 
 void main() {
   test('defines the glyphs of the canvas boards, alert included', () {
-    expect(AppIcons.values, hasLength(34));
+    expect(AppIcons.values, hasLength(35));
     expect(AppIcons.values.map((icon) => icon.name), contains('alert'));
   });
 
   test('has the glyphs the Glasshouse artboards add', () {
     expect(
       AppIcons.values.map((icon) => icon.name),
-      containsAll(<String>['bell', 'ask', 'nudge', 'play', 'check', 'back']),
+      containsAll(<String>[
+        'bell',
+        'ask',
+        'nudge',
+        'play',
+        'check',
+        'back',
+        'regenerate',
+      ]),
     );
   });
 

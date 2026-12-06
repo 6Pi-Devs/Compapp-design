@@ -43,6 +43,8 @@ void main() {
       'ink on ember': (c.onLight, [c.ember]),
       'ink on member lights': (c.onLight, c.lights),
       'ink on the code card': (p.ink, _codeCard(p, c)),
+      'ink on the code plate': (p.ink, _codePlate(p, c)),
+      'iris-deep on the code card (regenerate)': (c.irisDeep, _codeCard(p, c)),
     };
 
     for (final MapEntry(key: name, value: (text, backdrops)) in pairs.entries) {
@@ -90,6 +92,12 @@ void main() {
       'on-night on the liquid tint of a light': (p.ink, _tints(p, c)),
       'ember-ink on ember-soft (night)': (c.emberInk, [c.emberSoft]),
       'mint-ink on mint-soft (night)': (c.mintInk, [c.mintSoft]),
+      'on-night on the code card': (p.ink, _codeCard(p, c)),
+      'on-night on the code plate': (p.ink, _codePlate(p, c)),
+      'iris-deep on the code card (night regenerate)': (
+        c.irisDeep,
+        _codeCard(p, c),
+      ),
     };
 
     for (final MapEntry(key: name, value: (text, backdrops)) in pairs.entries) {
@@ -135,15 +143,41 @@ void _clayBoundary() {
 /// it arrives with the task bubbles.
 const _bubbleEdge = Color(0xFFFFCDB3);
 
-/// The gradient stops of the code card: iris-soft, a pale sky, ember-soft, a
-/// pale butter and mint-soft. The two pale stops are not tokens yet: they
-/// arrive with the holographic code card.
-List<Color> _codeCard(AppPalette p, AppColors c) => [
+/// The gradient stops of the code card foil: iris-soft, foil-sky,
+/// ember-soft, foil-butter and mint-soft.
+List<Color> _foil(AppPalette p, AppColors c) => [
   p.irisSoft,
-  const Color(0xFFCFE9FF),
+  c.foilSky,
   c.emberSoft,
-  const Color(0xFFFFF3C4),
+  c.foilButter,
   c.mintSoft,
+];
+
+/// Every ground the title, the hint and the regenerate action of the code card
+/// can sit on: [_samples] points between each pair of neighbouring foil stops,
+/// as the gradient blends them, each bare and under the sheen band at
+/// [_samples] strengths from clear to its heart. A blend between two stops can
+/// be darker or lighter than both, so the stops alone are not enough.
+List<Color> _codeCard(AppPalette p, AppColors c) {
+  final foil = _foil(p, c);
+  return [
+    for (var stop = 0; stop < foil.length - 1; stop++)
+      for (var i = 0; i <= _samples; i++)
+        for (var j = 0; j <= _samples; j++)
+          Color.alphaBlend(
+            c.foilSheen.withValues(alpha: c.foilSheen.a * j / _samples),
+            Color.lerp(foil[stop], foil[stop + 1], i / _samples)!,
+          ),
+  ];
+}
+
+/// How many steps [_codeCard] samples between two stops and between a clear
+/// and a full sheen.
+const _samples = 20;
+
+/// The plate under the code, over every ground of [_codeCard].
+List<Color> _codePlate(AppPalette p, AppColors c) => [
+  for (final ground in _codeCard(p, c)) Color.alphaBlend(c.foilPlate, ground),
 ];
 
 List<Color> _air(AppPalette p, AppColors c) => [
