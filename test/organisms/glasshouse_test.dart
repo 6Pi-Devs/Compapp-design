@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/glasshouse_life_motion.dart';
 import 'package:compapp_design/src/foundation/glasshouse_life_painter.dart';
