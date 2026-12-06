@@ -1,59 +1,51 @@
-import 'dart:math' as math;
-
-import 'package:compapp_design/src/atoms/app_pebble.dart';
-import 'package:compapp_design/src/foundation/calendar_lanes.dart';
+import 'package:compapp_design/src/foundation/calendar_event_style.dart';
+import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/equal_row.dart';
 import 'package:compapp_design/src/foundation/focus_last.dart';
+import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:compapp_design/src/foundation/widen.dart';
+import 'package:compapp_design/src/models/calendar_event_kind.dart';
 import 'package:compapp_design/src/models/calendar_month_day.dart';
 import 'package:compapp_design/src/models/calendar_month_view.dart';
-import 'package:compapp_design/src/models/calendar_strip_event.dart';
-import 'package:compapp_design/src/molecules/event_ribbon.dart';
+import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
+import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:flutter/material.dart';
 
-/// A month on one card: a header of weekdays, then one row per week, each day
-/// with its number, who is away and the events that cover it.
+/// A month on a Clay card: a row of weekdays, then one row per week, each day
+/// a disc with its number over a band of markers.
 ///
-/// It composes [AppPebble] and [EventRibbon] and takes plain data
-/// ([CalendarMonthView]) and one callback, [onDayTap], with the date of the
-/// tapped day. Dates are `YYYY-MM-DD` strings in the home's time zone and are
-/// only compared as strings: the app owns the calendar and the clock, the grid
-/// does no date maths. A null [onDayTap] disables the days.
+/// It takes plain data ([CalendarMonthView]) and one callback, [onDayTap],
+/// with the date of the tapped day. Dates are `YYYY-MM-DD` strings in the
+/// home's time zone and are only compared as strings: the app owns the
+/// calendar, the first day of the week and the clock, the grid does no date
+/// maths. A null [onDayTap] disables the days.
 ///
-/// A day shows its number (today filled with the primary color, the selected
-/// day ringed in ink on a soft primary fill, both when it is both, and a day
-/// outside the month muted). Under it, the first member away that day as the
-/// smallest pebble, colored by their join order, and `+N` for the others.
-/// Under that, every event is drawn as a compact ribbon on each day it covers
-/// (the glyph and the fill tell the kind, never the color alone), the pieces
-/// of one event joining across the days of a week and keeping a flat edge
-/// where it goes on into the next or the previous week, or past the grid.
-/// Events are placed per week in the first lane they do not overlap, in the
-/// order of [CalendarMonthView.events], and a week shows at most [maxLanes]
-/// lanes: a day with events in the lanes left out shows `+N` under them.
-///
-/// The `+N` counts are numbers, not words: like the `99+` of `AppBadge`, the
-/// grid derives them from the count and draws them left to right in every
-/// language. Everything else the grid shows comes from the view.
+/// Today is an iris disc that glows. The selected day is the lens: a clay disc
+/// ringed in iris that glows, its number heavier in iris-deep; when it is also
+/// today it stays iris, ringed in ink. The rings are drawn outside the disc.
+/// A day outside the month is muted. Under the disc, the band of the week
+/// holds one dot per kind of event of the day
+/// ([CalendarMonthDay.eventKinds]), in the colour of its kind. The band is
+/// the slot of the ribbons of a week (#68).
 ///
 /// Each day is one button node named by the app's spoken label of the day,
-/// which says who is away and what happens (the grid adds nothing), with a
-/// selected state. Its pebble, ribbons and counts say nothing of their own,
-/// and the header is excluded: a screen reader reads the days, in order. The
-/// whole cell takes a tap, and the button of the number is at least
-/// `AppSizes.minTarget` wide and tall: in a phone column narrower than that it
-/// spills over its neighbors by a pixel or two, as in `CalendarStrip`. The
-/// day with focus paints after its neighbors, so its focus ring is never
-/// hidden by a filled day beside it.
+/// which says how many events it has and what they are (the grid adds colour
+/// only), with a selected state. The weekdays and the markers say nothing: a
+/// screen reader reads the days, in order. The whole cell takes the tap and is
+/// at least `AppSizes.minTarget` wide and tall: in a phone column narrower
+/// than that it spills over its neighbors by a pixel or two. The day with
+/// focus draws the theme's ink ring around its cell and paints after its
+/// neighbors, so the ring is never hidden. A press springs the cell through
+/// `PressFeedback`.
 ///
 /// It is a plain column that takes its height from its content and needs a
-/// bounded width. It grows with large text instead of clipping, never clamps
-/// the text scale and mirrors in right-to-left (the first weekday at the
-/// right). It has no motion of its own.
+/// bounded width. It grows with large text instead of clipping (a disc grows
+/// with its number), never clamps the text scale and mirrors in right-to-left
+/// (the first weekday at the right).
 class CalendarMonth extends StatelessWidget {
   const new({required this.view, required this.onDayTap, super.key});
 
@@ -62,28 +54,15 @@ class CalendarMonth extends StatelessWidget {
   /// Called with the date of the tapped day; null disables the days.
   final ValueChanged<String>? onDayTap;
 
-  /// The most lanes of ribbons a week shows.
-  static const int maxLanes = 2;
-
   @override
   Widget build(BuildContext context) {
     final days = view.days;
     assert(view.weekdays.length == 7, 'A week has seven weekdays');
     assert(days.isNotEmpty && days.length % 7 == 0, 'The days are whole weeks');
     assert(_datesInOrder(days), 'The dates of the days are unique, in order');
-    assert(_uniqueEventIds(view), 'The ids of the events are unique');
-    assert(
-      view.events.every((e) => e.startDate.compareTo(e.endDate) <= 0),
-      'An event does not end before it starts',
-    );
     assert(
       days.every((day) => day.semanticLabel.contains(day.dayNumber)),
       'The spoken label of a day contains its number (label in name)',
-    );
-    final scheme = Theme.of(context).colorScheme;
-    final hairline = SizedBox(
-      height: AppSizes.hairline,
-      child: ColoredBox(color: scheme.outlineVariant),
     );
 
     return Semantics(
@@ -91,32 +70,25 @@ class CalendarMonth extends StatelessWidget {
       container: true,
       explicitChildNodes: true,
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLowest,
-          border: Border.all(color: scheme.outlineVariant),
+        decoration: ClayDecoration.of(
+          context,
           borderRadius: BorderRadius.circular(AppRadius.tile),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xs,
-            vertical: AppSpacing.sm,
-          ),
+          padding: const EdgeInsets.all(AppSpacing.sm + AppSpacing.xs),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              ExcludeSemantics(child: _Header(weekdays: view.weekdays)),
-              for (var start = 0; start < days.length; start += 7) ...[
-                if (start > 0) hairline,
+              ExcludeSemantics(child: _Weekdays(weekdays: view.weekdays)),
+              for (var start = 0; start < days.length; start += 7)
                 _Week(
                   key: Key('calendar.week.${days[start].date}'),
                   days: days.sublist(start, start + 7),
-                  events: view.events,
                   today: view.today,
                   selected: view.selected,
                   onDayTap: onDayTap,
                 ),
-              ],
             ],
           ),
         ),
@@ -130,15 +102,10 @@ class CalendarMonth extends StatelessWidget {
     }
     return true;
   }
-
-  static bool _uniqueEventIds(CalendarMonthView view) {
-    final ids = [for (final e in view.events) e.event.id];
-    return ids.length == ids.toSet().length;
-  }
 }
 
 /// The seven weekdays over the columns, muted.
-class _Header extends StatelessWidget {
+class _Weekdays extends StatelessWidget {
   const new({required this.weekdays});
 
   final List<String> weekdays;
@@ -147,7 +114,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -158,6 +125,7 @@ class _Header extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: AppTypography.caption.copyWith(
                   color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -167,12 +135,11 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// One week: the day buttons, then who is away, the lanes of ribbons and the
-/// counts of the events left out, each a row of seven columns.
+/// One week: the buttons of its days, with the band of its markers over the
+/// bottom of their cells.
 class _Week extends StatelessWidget {
   const new({
     required this.days,
-    required this.events,
     required this.today,
     required this.selected,
     required this.onDayTap,
@@ -180,112 +147,112 @@ class _Week extends StatelessWidget {
   });
 
   final List<CalendarMonthDay> days;
-  final List<CalendarStripEvent> events;
   final String? today;
   final String? selected;
   final ValueChanged<String>? onDayTap;
 
   @override
   Widget build(BuildContext context) {
-    final dates = [for (final day in days) day.date];
-    final placed = placeCalendarLanes(dates, events);
-    final laneCount = placed.isEmpty
-        ? 0
-        : placed.map((p) => p.lane).reduce(math.max) + 1;
-    final lanes = math.min(laneCount, CalendarMonth.maxLanes);
-    final hidden = [
-      for (var i = 0; i < days.length; i++)
-        placed
-            .where((p) => p.lane >= CalendarMonth.maxLanes && p.covers(i))
-            .length,
-    ];
+    final onDayTap = this.onDayTap;
+    return Stack(
+      children: [
+        EqualRow(
+          textDirection: Directionality.of(context),
+          children: [
+            for (final day in days)
+              FocusLast(
+                key: ValueKey(day.date),
+                child: Widen(
+                  minWidth: AppSizes.minTarget,
+                  child: _DayButton(
+                    day: day,
+                    isToday: day.date == today,
+                    isSelected: day.date == selected,
+                    onTap: onDayTap == null ? null : () => onDayTap(day.date),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        PositionedDirectional(
+          start: 0,
+          end: 0,
+          bottom: 0,
+          height: AppSizes.calendarBand,
+          child: IgnorePointer(
+            child: ExcludeSemantics(child: _Band(days: days)),
+          ),
+        ),
+      ],
+    );
+  }
+}
 
-    Widget row(Widget Function(int index) cell) => Row(
+/// The band of a week: under each day, one dot per kind of its events.
+class _Band extends StatelessWidget {
+  const new({required this.days});
+
+  final List<CalendarMonthDay> days;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < days.length; i++)
+        for (final day in days)
           Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              onTap: _tap(days[i].date),
-              child: cell(i),
-            ),
+            child: day.eventKinds.isEmpty
+                ? const SizedBox.shrink()
+                : _Markers(
+                    key: Key('calendar.markers.${day.date}'),
+                    kinds: day.eventKinds.toSet().toList(),
+                  ),
           ),
       ],
     );
+  }
+}
 
+/// One dot per kind, in the order the kinds first appear.
+class _Markers extends StatelessWidget {
+  const new({required this.kinds, super.key});
+
+  final List<CalendarEventKind> kinds;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.xs,
+      padding: const EdgeInsets.only(top: AppSpacing.xs / 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: AppSpacing.xs / 2,
         children: [
-          EqualRow(
-            textDirection: Directionality.of(context),
-            children: [
-              for (final day in days)
-                FocusLast(
-                  key: ValueKey(day.date),
-                  child: Widen(
-                    minWidth: AppSizes.minTarget,
-                    child: _DayButton(
-                      day: day,
-                      isToday: day.date == today,
-                      isSelected: day.date == selected,
-                      onTap: _tap(day.date),
-                    ),
-                  ),
+          for (final kind in kinds)
+            SizedBox.square(
+              key: Key('calendar.marker.${kind.name}'),
+              dimension: AppSizes.calendarMarker,
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: markerColor(context, kind),
+                  shape: const CircleBorder(),
                 ),
-            ],
-          ),
-          if (days.any((day) => day.away.isNotEmpty))
-            row((i) => _Away(day: days[i])),
-          for (var lane = 0; lane < lanes; lane++)
-            SizedBox(
-              height: AppSizes.ribbon,
-              child: row((i) => _pieceAt(placed, lane, i, dates)),
-            ),
-          if (hidden.any((count) => count > 0))
-            row(
-              (i) => hidden[i] == 0
-                  ? const SizedBox.shrink()
-                  : _More(
-                      key: Key('calendar.more.${dates[i]}'),
-                      count: hidden[i],
-                    ),
+              ),
             ),
         ],
       ),
     );
   }
 
-  VoidCallback? _tap(String date) {
-    final onDayTap = this.onDayTap;
-    return onDayTap == null ? null : () => onDayTap(date);
-  }
-
-  static Widget _pieceAt(
-    List<CalendarLanePlacement> placed,
-    int lane,
-    int index,
-    List<String> dates,
-  ) {
-    for (final p in placed) {
-      if (p.lane != lane || !p.covers(index)) continue;
-      return _Piece(
-        key: Key('calendar.ribbon.${p.event.event.id}.${dates[index]}'),
-        event: p.event,
-        continuesBefore: p.continuesBefore(index, dates),
-        continuesAfter: p.continuesAfter(index, dates),
-      );
-    }
-    return const SizedBox.expand();
+  /// The colour of the marker of [kind]: the fill of its kind, or its glyph
+  /// for an absence, whose fill is the sunken clay of the card.
+  static Color markerColor(BuildContext context, CalendarEventKind kind) {
+    final style = calendarEventStyle(context, kind);
+    return style.border ? style.glyph : style.fill;
   }
 }
 
-/// The number of a day as a button named by the spoken label of the day.
+/// The cell of a day as a button named by the spoken label of the day: its
+/// disc over room for the band.
 class _DayButton extends StatelessWidget {
   const new({
     required this.day,
@@ -299,176 +266,105 @@ class _DayButton extends StatelessWidget {
   final bool isSelected;
   final VoidCallback? onTap;
 
+  static const _shape = StadiumBorder();
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final (Color fill, Color ink) = switch ((isToday, isSelected)) {
-      (true, _) => (scheme.primary, scheme.onPrimary),
-      (false, true) => (scheme.primaryContainer, scheme.onSurface),
-      (false, false) => (
-        Colors.transparent,
+    final colors = context.appColors;
+    final ink = switch ((isToday, isSelected)) {
+      (true, _) => scheme.onPrimary,
+      (false, true) => colors.irisDeep,
+      (false, false) =>
         day.inMonth ? scheme.onSurface : scheme.onSurfaceVariant,
+    };
+    final weight = isSelected
+        ? FontWeight.w800
+        : day.inMonth || isToday
+        ? FontWeight.w700
+        : FontWeight.w500;
+    final disc = switch ((isToday, isSelected)) {
+      (false, false) => null,
+      (true, false) => BoxDecoration(
+        color: scheme.primary,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.pill)),
+        boxShadow: AppShadows.navActive,
+      ),
+      (_, true) => BoxDecoration(
+        color: isToday ? scheme.primary : scheme.surfaceContainerLowest,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.pill)),
+        // Outside the disc, so the number keeps its fill all around it.
+        border: Border.all(
+          color: isToday ? scheme.onSurface : scheme.primary,
+          width: AppSizes.borderEmphasis,
+          strokeAlign: BorderSide.strokeAlignOutside,
+        ),
+        boxShadow: AppShadows.navActive,
       ),
     };
 
-    return TextButton(
-      key: Key('calendar.day.${day.date}'),
-      onPressed: onTap,
-      style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size(0, AppSizes.minTarget)),
-        // The tap target is the 48 of the button itself: the padded one would
-        // make a day need 48 of width in its column.
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(
-            horizontal: AppSpacing.xs / 2,
-            vertical: AppSpacing.xs,
+    return PressFeedback(
+      enabled: onTap != null,
+      child: TextButton(
+        key: Key('calendar.day.${day.date}'),
+        onPressed: onTap,
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(
+            Size(AppSizes.minTarget, AppSizes.minTarget),
           ),
-        ),
-        backgroundColor: WidgetStatePropertyAll(fill),
-        foregroundColor: WidgetStatePropertyAll(ink),
-        // Focus is the theme's ink ring outside the shape; it takes the place
-        // of the selected ring, which is drawn inside it.
-        side: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.focused)
-              ? BorderSide(
-                  color: scheme.onSurface,
-                  width: AppSizes.borderEmphasis,
-                  strokeAlign: BorderSide.strokeAlignOutside,
-                )
-              : isSelected
-              ? BorderSide(
-                  color: scheme.onSurface,
-                  width: AppSizes.borderEmphasis,
-                )
-              : BorderSide.none,
-        ),
-        shape: const WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
+          // The tap target is the cell itself: the padded one would make a
+          // day need 48 of width in its column.
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.only(
+              top: AppSpacing.xs / 2,
+              bottom: AppSpacing.xs / 2 + AppSizes.calendarBand,
+            ),
           ),
-        ),
-      ),
-      child: Semantics(
-        label: day.semanticLabel,
-        selected: isSelected,
-        excludeSemantics: true,
-        child: Text(
-          day.dayNumber,
-          textAlign: TextAlign.center,
-          style: AppTypography.label.copyWith(
-            color: ink,
-            fontWeight: day.inMonth || isToday || isSelected
-                ? null
-                : FontWeight.w400,
+          alignment: Alignment.topCenter,
+          backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+          foregroundColor: WidgetStatePropertyAll(ink),
+          // Focus is the theme's ink ring outside the cell.
+          side: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.focused)
+                ? BorderSide(
+                    color: scheme.onSurface,
+                    width: AppSizes.borderEmphasis,
+                    strokeAlign: BorderSide.strokeAlignOutside,
+                  )
+                : BorderSide.none,
           ),
+          shape: const WidgetStatePropertyAll(_shape),
         ),
-      ),
-    );
-  }
-}
-
-/// Who is away on a day: the first member as the smallest pebble and `+N` for
-/// the others, wrapping onto a second line when the column is too narrow for
-/// both. It says nothing: the spoken label of the day does.
-class _Away extends StatelessWidget {
-  const new({required this.day});
-
-  final CalendarMonthDay day;
-
-  @override
-  Widget build(BuildContext context) {
-    final away = day.away;
-    if (away.isEmpty) return const SizedBox.shrink();
-    final first = away.first;
-    return ExcludeSemantics(
-      child: Wrap(
-        key: Key('calendar.away.${day.date}'),
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpacing.xs / 2,
-        runSpacing: AppSpacing.xs / 2,
-        children: [
-          AppPebble(
-            key: Key('calendar.away.${day.date}.${first.id}'),
-            initials: first.initials,
-            joinOrder: first.joinOrder,
-            semanticLabel: first.semanticLabel,
-            size: AppPebbleSize.s28,
-            isYou: first.isYou,
+        child: Semantics(
+          label: day.semanticLabel,
+          selected: isSelected,
+          excludeSemantics: true,
+          child: ConstrainedBox(
+            key: Key('calendar.disc.${day.date}'),
+            constraints: const BoxConstraints(
+              minWidth: AppSizes.calendarDay,
+              minHeight: AppSizes.calendarDay,
+            ),
+            child: DecoratedBox(
+              decoration: disc ?? const BoxDecoration(),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    day.dayNumber,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.label.copyWith(
+                      color: ink,
+                      fontWeight: weight,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
-          if (away.length > 1) _Count(count: away.length - 1),
-        ],
-      ),
-    );
-  }
-}
-
-/// The count of the events of a day left out of its lanes.
-class _More extends StatelessWidget {
-  const new({required this.count, super.key});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Center(heightFactor: 1, child: _Count(count: count)),
-    );
-  }
-}
-
-/// `+N`, muted, left to right in every language.
-class _Count extends StatelessWidget {
-  const new({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Text(
-      '+$count',
-      textDirection: TextDirection.ltr,
-      textAlign: TextAlign.center,
-      style: AppTypography.caption.copyWith(
-        color: scheme.onSurfaceVariant,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-  }
-}
-
-/// One piece of an event ribbon, on one day: the compact ribbon, inset where
-/// the event starts or ends so two events side by side do not touch. It says
-/// nothing to assistive technology: the day does.
-class _Piece extends StatelessWidget {
-  const new({
-    required this.event,
-    required this.continuesBefore,
-    required this.continuesAfter,
-    super.key,
-  });
-
-  final CalendarStripEvent event;
-  final bool continuesBefore;
-  final bool continuesAfter;
-
-  @override
-  Widget build(BuildContext context) {
-    const inset = AppSpacing.xs / 2;
-    return ExcludeSemantics(
-      child: Padding(
-        padding: EdgeInsetsDirectional.only(
-          start: continuesBefore ? 0 : inset,
-          end: continuesAfter ? 0 : inset,
-        ),
-        child: EventRibbon(
-          event: event.event,
-          semanticLabel: event.semanticLabel,
-          continuesBefore: continuesBefore,
-          continuesAfter: continuesAfter,
-          compact: true,
         ),
       ),
     );

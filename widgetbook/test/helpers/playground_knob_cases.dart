@@ -1441,42 +1441,34 @@ final playgroundKnobCases = <String, List<KnobCase>>{
   ],
   'CalendarMonth': [
     KnobCase(
-      'todayIndex',
+      'month',
+      'november',
+      (t) => expect(_widget<CalendarMonth>(t).view.days, hasLength(42)),
+    ),
+    KnobCase(
+      'weekStart',
+      'sunday',
+      (t) =>
+          expect(_widget<CalendarMonth>(t).view.days.first.date, '2026-11-29'),
+    ),
+    KnobCase(
+      'today',
       '3',
-      (t) => expect(
-        _widget<CalendarMonth>(t).view.today,
-        _widget<CalendarMonth>(t).view.days[3].date,
-      ),
+      (t) => expect(_widget<CalendarMonth>(t).view.today, '2026-12-03'),
     ),
     KnobCase(
-      'selectedIndex',
+      'selected',
       '5',
-      (t) => expect(
-        _widget<CalendarMonth>(t).view.selected,
-        _widget<CalendarMonth>(t).view.days[5].date,
-      ),
-    ),
-    KnobCase(
-      'awayTogether',
-      '5',
-      (t) => expect(
-        _widget<CalendarMonth>(t).view.days
-            .map((day) => day.away.length)
-            .reduce((a, b) => a > b ? a : b),
-        5,
-      ),
+      (t) => expect(_widget<CalendarMonth>(t).view.selected, '2026-12-05'),
     ),
     KnobCase(
       'events',
       '1',
-      (t) => expect(_widget<CalendarMonth>(t).view.events, hasLength(1)),
-    ),
-    KnobCase(
-      'denseWeek',
-      'true',
       (t) => expect(
-        find.byKey(const Key('calendar.more.2026-11-24')),
-        findsOneWidget,
+        _widget<CalendarMonth>(t).view.days
+            .map((day) => day.eventKinds.length)
+            .fold(0, (a, b) => a + b),
+        5,
       ),
     ),
     KnobCase(

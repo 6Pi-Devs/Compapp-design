@@ -6,46 +6,49 @@ import 'package:compapp_design_widgetbook/src/support/story_support.dart';
 import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 
-/// The Monday the grid of November 2026 starts on.
-final _gridStart = DateTime.utc(2026, 10, 26);
+/// The month a story shows: December 2026 (five weeks from a Monday, as on
+/// the artboard) or November 2026 (six weeks from a Monday).
+enum _Month {
+  december(12),
+  november(11);
 
-/// Six weeks: the whole of November 2026 with the days around it.
-const _gridDays = 42;
+  new(this.number);
 
-/// Today in the stories, 19 November 2026, as an index of the grid.
-const _todayIndex = 24;
+  final int number;
+}
 
-/// The selected day of the selected story, 11 November 2026.
-const _selectedIndex = 16;
+/// The first day of the week, which the app picks from the locale.
+enum _WeekStart {
+  monday(DateTime.monday),
+  sunday(DateTime.sunday);
 
-/// The day the members are away together, 17 November 2026.
-const _busyIndex = 22;
+  new(this.weekday);
 
-/// The members of the sample home, in join order.
-const _members = [
-  ('ana', 'Ana', 'A'),
-  ('luis', 'Luis', 'L'),
-  ('marta', 'Marta', 'M'),
-  ('carlos', 'Carlos', 'C'),
-  ('sofia', 'Sofía', 'S'),
-  ('pablo', 'Pablo', 'P'),
-];
+  final int weekday;
+}
 
 /// The states of the grid.
 enum _MonthState {
   defaultState('default'),
   selectedDay('selected-day'),
-  manyAway('many-away'),
-  denseEvents('dense-events');
+  sixWeeks('six-weeks'),
+  sundayStart('sunday-start');
 
   new(this.id);
 
   final String id;
 }
 
-/// One use case per state: the month with a few events of every kind, the
-/// same with a day selected, five members away on one day, and a week with
-/// more events than lanes. Nothing moves, so no motion is frozen.
+/// Today in the stories: Friday 4 December 2026, as on the artboard.
+final _today = DateTime.utc(2026, 12, 4);
+
+/// The selected day of the selected story: Saturday 12 December 2026.
+final _selected = DateTime.utc(2026, 12, 12);
+
+/// One use case per state: December with today and a few events of every
+/// kind, the same with the lens on a day with two events, November in six
+/// weeks, and December with weeks that start on Sunday. Nothing moves, so no
+/// motion is frozen.
 WidgetbookComponent buildCalendarMonth() {
   return WidgetbookComponent(
     name: 'CalendarMonth',
@@ -58,12 +61,16 @@ WidgetbookComponent buildCalendarMonth() {
             child: CalendarMonth(
               view: switch (state) {
                 _MonthState.defaultState => _view(context),
-                _MonthState.selectedDay => _view(
+                _MonthState.selectedDay => _view(context, selected: _selected),
+                _MonthState.sixWeeks => _view(
                   context,
-                  selectedIndex: _selectedIndex,
+                  month: _Month.november,
+                  today: DateTime.utc(2026, 11, 19),
                 ),
-                _MonthState.manyAway => _view(context, awayTogether: 5),
-                _MonthState.denseEvents => _view(context, dense: true),
+                _MonthState.sundayStart => _view(
+                  context,
+                  weekStart: _WeekStart.sunday,
+                ),
               },
               onDayTap: _ignore,
             ),
@@ -80,9 +87,8 @@ String _date(DateTime day) =>
     '${day.month.toString().padLeft(2, '0')}-'
     '${day.day.toString().padLeft(2, '0')}';
 
-DateTime _at(int index) => _gridStart.add(Duration(days: index));
-
-List<String> _weekdays(BuildContext context) =>
+/// The seven narrow weekdays, Monday first, in the sample language.
+List<String> _narrowWeekdays(BuildContext context) =>
     context.sample(en: 'M T W T F S S', es: 'L M X J V S D').split(' ');
 
 String _weekdayName(BuildContext context, int weekday) {
@@ -108,198 +114,161 @@ String _weekdayName(BuildContext context, int weekday) {
 }
 
 String _monthName(BuildContext context, int month) {
-  const en = ['October', 'November', 'December'];
-  const es = ['octubre', 'noviembre', 'diciembre'];
-  return context.sample(en: en[month - 10], es: es[month - 10]);
+  const en = ['October', 'November', 'December', 'January'];
+  const es = ['octubre', 'noviembre', 'diciembre', 'enero'];
+  final index = month == 1 ? 3 : month - 10;
+  return context.sample(en: en[index], es: es[index]);
 }
 
-MemberView _member(BuildContext context, int index) {
-  final (id, name, initials) = _members[index];
-  return MemberView(
-    id: id,
-    name: name,
-    initials: initials,
-    joinOrder: index,
-    semanticLabel: context.sample(en: '$name, away', es: '$name, fuera'),
-    status: MemberStatus.away,
-  );
-}
-
-/// An absence of the member at [member], from the day at [first] to the day
-/// at [last] of the grid (either may lie outside it).
-(CalendarStripEvent, int) _absence(
-  BuildContext context,
-  int member,
-  int first,
-  int last,
-) {
-  final name = _members[member].$2;
-  final title = context.sample(en: '$name away', es: '$name fuera');
-  return (
-    CalendarStripEvent(
-      event: CalendarEventView(
-        id: 'away-${_members[member].$1}-$first',
-        kind: CalendarEventKind.absence,
-        title: title,
-      ),
-      startDate: _date(_at(first)),
-      endDate: _date(_at(last)),
-      semanticLabel: context.sample(
-        en: 'Absence. $title',
-        es: 'Ausencia. $title',
-      ),
-    ),
-    member,
-  );
-}
-
-CalendarStripEvent _event(
-  BuildContext context,
-  String id,
+/// A sample event: its kind, its first and last day, and its title.
+typedef _Event = ({
   CalendarEventKind kind,
-  int first,
-  int last, {
+  DateTime first,
+  DateTime last,
+  String title,
+});
+
+_Event _event(
+  BuildContext context,
+  CalendarEventKind kind,
+  DateTime first,
+  DateTime last, {
   required String en,
   required String es,
-}) {
-  final title = context.sample(en: en, es: es);
-  return CalendarStripEvent(
-    event: CalendarEventView(id: id, kind: kind, title: title),
-    startDate: _date(_at(first)),
-    endDate: _date(_at(last)),
-    semanticLabel: title,
-  );
-}
+}) => (
+  kind: kind,
+  first: first,
+  last: last,
+  title: context.sample(en: en, es: es),
+);
 
-/// The sample events: an absence that starts before the grid, one over a
-/// week, one across two weeks, and a visit, an overnight stay and a cleaning
-/// day, of which [events] keeps the first ones. [awayTogether] members are
-/// away on the busy day, and [dense] adds a week with more events than lanes.
-List<(CalendarStripEvent, int?)> _events(
-  BuildContext context, {
-  int awayTogether = 0,
-  bool dense = false,
-  int? events,
-}) {
-  final base = <(CalendarStripEvent, int?)>[
-    _absence(context, 2, -3, 1),
-    _absence(context, 1, 7, 11),
-    _absence(context, 0, 31, 37),
-    (
+/// The sample events of [month]: those of the artboard in December (Luis
+/// away, a guest overnight, the boiler check, Marta away), a visit, and in
+/// November the same kinds on other days.
+List<_Event> _events(BuildContext context, _Month month) {
+  DateTime at(int m, int d) => DateTime.utc(m == 1 ? 2027 : 2026, m, d);
+  return switch (month) {
+    _Month.december => [
       _event(
         context,
-        'visit',
+        CalendarEventKind.absence,
+        at(12, 9),
+        at(12, 13),
+        en: 'Luis is away',
+        es: 'Luis está fuera',
+      ),
+      _event(
+        context,
+        CalendarEventKind.overnight,
+        at(12, 12),
+        at(12, 13),
+        en: 'Irene stays over',
+        es: 'Irene se queda a dormir',
+      ),
+      _event(
+        context,
+        CalendarEventKind.other,
+        at(12, 16),
+        at(12, 16),
+        en: 'Boiler check',
+        es: 'Revisión de la caldera',
+      ),
+      _event(
+        context,
         CalendarEventKind.visit,
-        16,
-        16,
+        at(12, 19),
+        at(12, 19),
         en: 'Visit, Marta’s parents',
         es: 'Visita, padres de Marta',
       ),
-      null,
-    ),
-    (
       _event(
         context,
-        'guest',
+        CalendarEventKind.absence,
+        at(12, 24),
+        at(12, 27),
+        en: 'Marta is away',
+        es: 'Marta está fuera',
+      ),
+    ],
+    _Month.november => [
+      _event(
+        context,
+        CalendarEventKind.absence,
+        at(10, 30),
+        at(11, 3),
+        en: 'Ana is away',
+        es: 'Ana está fuera',
+      ),
+      _event(
+        context,
+        CalendarEventKind.visit,
+        at(11, 14),
+        at(11, 14),
+        en: 'Visit, Luis’s cousin',
+        es: 'Visita, prima de Luis',
+      ),
+      _event(
+        context,
         CalendarEventKind.overnight,
-        18,
-        19,
+        at(11, 20),
+        at(11, 21),
         en: 'Overnight guest',
         es: 'Invitado a dormir',
       ),
-      null,
-    ),
-    (
       _event(
         context,
-        'cleaning',
         CalendarEventKind.other,
-        26,
-        26,
+        at(11, 21),
+        at(11, 21),
         en: 'Cleaning day',
         es: 'Día de limpieza',
       ),
-      null,
-    ),
-  ];
-  return [
-    ...base.take(events ?? base.length),
-    for (var i = 0; i < awayTogether; i++)
-      _absence(context, (i + 1) % _members.length, _busyIndex - 1, _busyIndex),
-    if (dense) ...[
-      (
-        _event(
-          context,
-          'party',
-          CalendarEventKind.other,
-          29,
-          29,
-          en: 'Birthday',
-          es: 'Cumpleaños',
-        ),
-        null,
-      ),
-      (
-        _event(
-          context,
-          'cousin',
-          CalendarEventKind.visit,
-          28,
-          30,
-          en: 'Visit, Luis’s cousin',
-          es: 'Visita, prima de Luis',
-        ),
-        null,
-      ),
-      _absence(context, 3, 29, 30),
-      (
-        _event(
-          context,
-          'friend',
-          CalendarEventKind.overnight,
-          29,
-          29,
-          en: 'Overnight guest',
-          es: 'Invitado a dormir',
-        ),
-        null,
+      _event(
+        context,
+        CalendarEventKind.absence,
+        at(11, 30),
+        at(12, 2),
+        en: 'Luis is away',
+        es: 'Luis está fuera',
       ),
     ],
-  ];
+  };
 }
 
-/// The six weeks of November 2026 with [events]: each day says who is away and
-/// what happens in its spoken label, as the app builds it.
+/// The whole weeks of [month] from [weekStart] with the first [events] of its
+/// samples: each day says whether it is today, how many events it has and
+/// what they are in its spoken label, as the app builds it.
 CalendarMonthView _view(
   BuildContext context, {
-  int? todayIndex = _todayIndex,
-  int? selectedIndex,
-  int awayTogether = 0,
-  bool dense = false,
+  _Month month = _Month.december,
+  _WeekStart weekStart = _WeekStart.monday,
+  DateTime? today,
+  DateTime? selected,
   int? events,
   String? firstWeekday,
+  bool hasToday = true,
 }) {
-  final placed = _events(
-    context,
-    awayTogether: awayTogether,
-    dense: dense,
-    events: events,
+  final first = DateTime.utc(2026, month.number);
+  final last = DateTime.utc(2026, month.number + 1, 0);
+  final start = first.subtract(
+    Duration(days: (first.weekday - weekStart.weekday) % 7),
   );
-  final todayWord = context.sample(en: 'today', es: 'hoy');
-  final awayWord = context.sample(en: 'Away', es: 'Fuera');
+  final end = last.add(
+    Duration(days: (weekStart.weekday - 1 - last.weekday) % 7),
+  );
+  final all = _events(context, month);
+  final shown = all.take(events ?? all.length).toList();
+  final todayDate = hasToday ? _date(today ?? _today) : null;
   final days = <CalendarMonthDay>[];
-  for (var i = 0; i < _gridDays; i++) {
-    final day = _at(i);
+  for (
+    var day = start;
+    !day.isAfter(end);
+    day = day.add(const Duration(days: 1))
+  ) {
     final date = _date(day);
     final covering = [
-      for (final (event, member) in placed)
-        if (date.compareTo(event.startDate) >= 0 &&
-            date.compareTo(event.endDate) <= 0)
-          (event, member),
-    ];
-    final away = [
-      for (final (_, member) in covering)
-        if (member != null) _member(context, member),
+      for (final event in shown)
+        if (!day.isBefore(event.first) && !day.isAfter(event.last)) event,
     ];
     final number = '${day.day}';
     final name = context.sample(
@@ -310,70 +279,77 @@ CalendarMonthView _view(
           '${_weekdayName(context, day.weekday)} $number de '
           '${_monthName(context, day.month)}',
     );
+    final count = switch (covering.length) {
+      0 => context.sample(en: 'no events', es: 'sin eventos'),
+      1 => context.sample(en: '1 event', es: '1 evento'),
+      final n => context.sample(en: '$n events', es: '$n eventos'),
+    };
     days.add(
       CalendarMonthDay(
         date: date,
         dayNumber: number,
-        inMonth: day.month == 11,
-        away: away,
+        inMonth: day.month == month.number,
+        eventKinds: [for (final event in covering) event.kind],
         semanticLabel: [
-          if (i == todayIndex) '$name, $todayWord' else name,
-          if (away.isNotEmpty)
-            '$awayWord: ${away.map((m) => m.name).join(', ')}',
-          for (final (event, member) in covering)
-            if (member == null) event.semanticLabel,
+          [
+            if (date == todayDate) context.sample(en: 'Today', es: 'Hoy'),
+            name,
+            count,
+          ].join(', '),
+          for (final event in covering) event.title,
         ].join('. '),
       ),
     );
   }
-  final weekdays = _weekdays(context);
+  final monday = _narrowWeekdays(context);
+  final weekdays = [
+    for (var i = 0; i < 7; i++) monday[(weekStart.weekday - 1 + i) % 7],
+  ];
   return CalendarMonthView(
     weekdays: [firstWeekday ?? weekdays.first, ...weekdays.skip(1)],
     days: days,
-    events: [for (final (event, _) in placed) event],
-    today: todayIndex == null ? null : days[todayIndex].date,
-    selected: selectedIndex == null ? null : days[selectedIndex].date,
+    today: todayDate,
+    selected: selected == null ? null : _date(selected),
   );
 }
 
-/// Every prop of [CalendarMonth] as a knob: which day is today and which is
-/// selected (-1 for none), how many members are away together on the 17th,
-/// how many events of the sample pool it shows, a dense week with more events
-/// than lanes, the first weekday of the header and whether the days take taps.
+/// Every prop of [CalendarMonth] as a knob: the month and the first day of
+/// the week, which day is today and which is selected (as a day of the month,
+/// 0 for none), how many events of the sample pool it shows, the first label
+/// of the header and whether the days take taps.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
     builder: (context) {
-      const last = _gridDays - 1;
-      final todayIndex = context.knobs.int
+      final month = context.enumKnob(
+        'month',
+        _Month.values,
+        description: 'December takes five weeks from a Monday, November six',
+      );
+      final weekStart = context.enumKnob(
+        'weekStart',
+        _WeekStart.values,
+        description: 'The first day of the week, which the app picks',
+      );
+      const lastDay = 30;
+      final todayDay = context.knobs.int
           .slider(
-            label: 'todayIndex',
-            description: 'Which day of the grid is today, -1 for none',
-            initialValue: _todayIndex,
-            min: -1,
-            max: last,
-            divisions: _gridDays,
+            label: 'today',
+            description: 'Which day of the month is today, 0 for none',
+            initialValue: _today.day,
+            max: lastDay,
+            divisions: lastDay,
           )
-          .clamp(-1, last);
-      final selectedIndex = context.knobs.int
+          .clamp(0, lastDay);
+      final selectedDay = context.knobs.int
           .slider(
-            label: 'selectedIndex',
-            description: 'Which day of the grid is selected, -1 for none',
-            initialValue: -1,
-            min: -1,
-            max: last,
-            divisions: _gridDays,
+            label: 'selected',
+            description: 'Which day of the month is selected, 0 for none',
+            max: lastDay,
+            divisions: lastDay,
           )
-          .clamp(-1, last);
-      final awayTogether = context.knobs.int
-          .slider(
-            label: 'awayTogether',
-            description: 'How many members are away together on the 17th',
-            max: _members.length,
-            divisions: _members.length,
-          )
-          .clamp(0, _members.length);
-      final pool = _events(context).length;
+          .clamp(0, lastDay);
+      final pool = _events(context, month).length;
       final events = context.knobs.int
           .slider(
             label: 'events',
@@ -383,14 +359,9 @@ WidgetbookUseCase _playground() {
             divisions: pool,
           )
           .clamp(0, pool);
-      final dense = context.knobs.boolean(
-        label: 'denseWeek',
-        description: 'A week with more events than lanes',
-      );
-      final sampleWeekday = _weekdays(context).first;
       final firstWeekday = context.textKnob(
         'firstWeekday',
-        sampleWeekday,
+        _narrowWeekdays(context)[weekStart.weekday - 1],
         description: 'The first label of the header, empty falls back',
       );
       final enabled = context.knobs.boolean(
@@ -398,6 +369,8 @@ WidgetbookUseCase _playground() {
         description: 'Whether the days take taps (onDayTap is not null)',
         initialValue: true,
       );
+      DateTime? dayOf(int day) =>
+          day == 0 ? null : DateTime.utc(2026, month.number, day);
       // A playground can grow taller than the preview, and the organism is not
       // a scrollable: it scrolls as it would inside a screen.
       return SingleChildScrollView(
@@ -405,10 +378,11 @@ WidgetbookUseCase _playground() {
           child: CalendarMonth(
             view: _view(
               context,
-              todayIndex: todayIndex < 0 ? null : todayIndex,
-              selectedIndex: selectedIndex < 0 ? null : selectedIndex,
-              awayTogether: awayTogether,
-              dense: dense,
+              month: month,
+              weekStart: weekStart,
+              today: dayOf(todayDay),
+              hasToday: todayDay != 0,
+              selected: dayOf(selectedDay),
               events: events,
               firstWeekday: firstWeekday.isEmpty ? null : firstWeekday,
             ),
