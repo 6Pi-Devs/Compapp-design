@@ -40,12 +40,14 @@ abstract final class AppSizes {
   /// (`size.sheet-handle-height`).
   static const double sheetHandleHeight = 4;
 
-  /// Width of the dashed plan motif of an empty state
-  /// (`size.empty-motif-width`).
+  /// The v1 width of the dashed plan motif of an empty state
+  /// (`size.empty-motif-width`). No component uses it since #70; it stays
+  /// until a breaking release.
   static const double emptyMotifWidth = 80;
 
-  /// Height of the dashed plan motif of an empty state
-  /// (`size.empty-motif-height`).
+  /// The v1 height of the dashed plan motif of an empty state
+  /// (`size.empty-motif-height`). No component uses it since #70; it stays
+  /// until a breaking release.
   static const double emptyMotifHeight = 60;
 
   /// Widest the isometric illustration of an empty state draws

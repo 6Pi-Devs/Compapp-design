@@ -1,4 +1,7 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/empty_illustration.dart';
+import 'package:compapp_design/src/foundation/empty_illustration_painter.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/bar_host.dart';
 import '../helpers/bundled_fonts.dart';
 import '../helpers/contrast.dart';
-import '../helpers/painted_color.dart';
 
 AppEmptyState _state({
   String? actionLabel = 'Add a thing',
@@ -15,30 +17,58 @@ AppEmptyState _state({
   String body =
       'Add the washer, the oven or anything the house takes turns '
       'with.',
-}) => AppEmptyState(
-  title: title,
-  body: body,
-  actionLabel: actionLabel,
-  onAction: onAction,
-);
+  AppEmptyIllustration? illustration,
+  String? illustrationLabel,
+}) => illustration == null
+    ? AppEmptyState(
+        title: title,
+        body: body,
+        actionLabel: actionLabel,
+        onAction: onAction,
+        illustrationLabel: illustrationLabel,
+      )
+    : AppEmptyState(
+        title: title,
+        body: body,
+        actionLabel: actionLabel,
+        onAction: onAction,
+        illustration: illustration,
+        illustrationLabel: illustrationLabel,
+      );
 
 void _noop() {}
+
+/// The title and the body, read together.
+const _text =
+    'No shared things yet\n'
+    'Add the washer, the oven or anything the house takes turns with.';
 
 final Finder _title = find.byKey(const Key('emptyState.title'));
 final Finder _body = find.byKey(const Key('emptyState.body'));
 final Finder _action = find.byKey(const Key('emptyState.action'));
-final Finder _motif = find.byKey(const Key('emptyState.motif'));
+final Finder _illustration = find.byKey(const Key('emptyState.illustration'));
+
+EmptyIllustrationPainter _painter(WidgetTester tester) =>
+    tester
+            .widget<CustomPaint>(
+              find.descendant(
+                of: _illustration,
+                matching: find.byType(CustomPaint),
+              ),
+            )
+            .painter!
+        as EmptyIllustrationPainter;
 
 void main() {
   group('content', () {
-    testWidgets('shows the motif, the title, the body and the action in '
-        'order', (tester) async {
+    testWidgets('shows the illustration, the title, the body and the action '
+        'in order', (tester) async {
       await tester.pumpWidget(barHost(_state()));
 
       expect(find.text('No shared things yet'), findsOneWidget);
       expect(find.text('Add a thing'), findsOneWidget);
       final tops = [
-        tester.getRect(_motif).top,
+        tester.getRect(_illustration).top,
         tester.getRect(_title).top,
         tester.getRect(_body).top,
         tester.getRect(_action).top,
@@ -47,48 +77,50 @@ void main() {
       expect(tops.toSet(), hasLength(4));
     });
 
-    testWidgets('the motif is 80 by 60', (tester) async {
-      await tester.pumpWidget(barHost(_state()));
+    testWidgets('the illustration is 300 by 150 and shrinks to fit a narrower '
+        'panel', (tester) async {
+      await tester.pumpWidget(barHost(_state(), width: 390));
+      expect(
+        tester.getSize(_illustration),
+        const Size(AppSizes.illustrationWidth, AppSizes.illustrationHeight),
+      );
 
-      expect(tester.getSize(_motif), const Size(80, 60));
+      await tester.pumpWidget(barHost(_state(), width: 280));
+      final size = tester.getSize(_illustration);
+      expect(size.width, lessThanOrEqualTo(280 - 40));
+      expect(size.aspectRatio, closeTo(2, 0.01));
     });
 
-    testWidgets('the motif holds five rooms: three over a wide and a small '
-        'one', (tester) async {
+    testWidgets('draws the scene of its illustration, rooms by default', (
+      tester,
+    ) async {
       await tester.pumpWidget(barHost(_state()));
+      expect(_painter(tester).illustration, EmptyIllustration.rooms);
 
-      final rooms = find.descendant(
-        of: _motif,
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is CustomPaint &&
-              widget.foregroundPainter != null &&
-              widget.child == null,
-        ),
-      );
-      final rects = [
-        for (var i = 0; i < rooms.evaluate().length; i++)
-          tester.getRect(rooms.at(i)),
-      ];
-
-      expect(rects, hasLength(5));
-      for (final rect in rects) {
-        expect(rect.height, greaterThan(16), reason: 'a room is drawn');
-        expect(rect.width, greaterThan(16), reason: 'a room is drawn');
+      for (final illustration in AppEmptyIllustration.values) {
+        await tester.pumpWidget(barHost(_state(illustration: illustration)));
+        expect(
+          _painter(tester).illustration,
+          EmptyIllustration.of(illustration),
+          reason: illustration.name,
+        );
       }
-      expect(rects[0].top, rects[1].top);
-      expect(rects[1].top, rects[2].top);
-      expect(rects[3].top, rects[4].top);
-      expect(rects[3].top, greaterThan(rects[0].bottom));
-      expect(rects[3].width, greaterThan(rects[4].width));
-      expect(rects[3].width, closeTo(rects[4].width * 2 + 4, 0.01));
+    });
+
+    testWidgets('is static: nothing ticks', (tester) async {
+      await tester.pumpWidget(
+        barHost(_state(illustration: AppEmptyIllustration.items)),
+      );
+
+      expect(tester.binding.transientCallbackCount, 0);
+      expect(tester.hasRunningAnimations, isFalse);
     });
 
     testWidgets('everything is centered', (tester) async {
       await tester.pumpWidget(barHost(_state()));
       final center = tester.getCenter(find.byType(AppEmptyState)).dx;
 
-      for (final finder in [_motif, _title, _action]) {
+      for (final finder in [_illustration, _title, _action]) {
         expect(tester.getCenter(finder).dx, closeTo(center, 0.5));
       }
       expect(tester.widget<Text>(_title).textAlign, TextAlign.center);
@@ -128,9 +160,8 @@ void main() {
 
   group('look', () {
     for (final (name, theme) in themes) {
-      testWidgets('text colors and the dashed motif ($name)', (tester) async {
+      testWidgets('text colors ($name)', (tester) async {
         await tester.pumpWidget(barHost(_state(), theme: theme));
-        await tester.pumpAndSettle();
         final scheme = theme.colorScheme;
 
         expect(tester.widget<Text>(_title).style!.color, scheme.onSurface);
@@ -138,68 +169,78 @@ void main() {
           tester.widget<Text>(_body).style!.color,
           scheme.onSurfaceVariant,
         );
-
-        // The motif is outlined, not filled: its middle is the page, and the
-        // outline is the decorative line color.
-        final origin = tester.getTopLeft(find.byKey(barBoundaryKey));
-        final motif = tester.getRect(_motif).shift(-origin);
-        final seen = <Color>{};
-        for (var x = motif.left; x < motif.right; x += 0.5) {
-          seen.add(
-            await paintedColorAt(
-              tester,
-              barBoundaryKey,
-              Offset(x, motif.top + 0.5),
-            ),
-          );
-        }
-        // The dashes of the round outline rarely cover a whole pixel, so a
-        // pixel matches when its color, taken back out of its coverage (the
-        // image is premultiplied), is the line color.
-        expect(
-          seen.any(
-            (c) =>
-                c.a >= 0.5 &&
-                isSameColorAs(scheme.outlineVariant).matches(
-                  Color.from(
-                    alpha: 1,
-                    red: c.r / c.a,
-                    green: c.g / c.a,
-                    blue: c.b / c.a,
-                  ),
-                  {},
-                ),
-          ),
-          isTrue,
-          reason: 'the outline is drawn in the line color',
-        );
+        expect(tester.widget<Text>(_title).style!.fontSize, 18);
       });
     }
 
-    testWidgets('the outline is dashed: it has gaps along its top edge', (
-      tester,
-    ) async {
+    testWidgets('the panel is Glass with radius 36', (tester) async {
       await tester.pumpWidget(barHost(_state()));
-      final origin = tester.getTopLeft(find.byKey(barBoundaryKey));
-      final motif = tester.getRect(_motif).shift(-origin);
 
-      var painted = 0;
-      var empty = 0;
-      for (var x = motif.left + 20; x < motif.right - 20; x++) {
-        final color = await paintedColorAt(
-          tester,
-          barBoundaryKey,
-          Offset(x, motif.top + 0.5),
-        );
-        if (color.a == 0) {
-          empty++;
-        } else {
-          painted++;
-        }
-      }
-      expect(painted, greaterThan(0));
-      expect(empty, greaterThan(0));
+      final glass = tester.widget<GlassSurface>(find.byType(GlassSurface));
+      expect(glass.borderRadius, BorderRadius.circular(AppRadius.sheet));
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(GlassSurface)),
+        tester.getRect(find.byType(AppEmptyState)),
+        reason: 'the panel adds no margin of its own',
+      );
     });
+
+    for (final (setting, scope) in [
+      (
+        'reduce transparency',
+        (Widget child) =>
+            AppAccessibilityScope(reduceTransparency: true, child: child),
+      ),
+      (
+        'high contrast',
+        (Widget child) =>
+            AppAccessibilityScope(highContrast: true, child: child),
+      ),
+    ]) {
+      testWidgets('the panel is Clay with $setting', (tester) async {
+        await tester.pumpWidget(barHost(scope(_state())));
+
+        expect(find.byType(BackdropFilter), findsNothing);
+        final clay = tester.widget<DecoratedBox>(
+          find
+              .descendant(
+                of: find.byType(GlassSurface),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        );
+        final decoration = clay.decoration as BoxDecoration;
+        expect(decoration.color, CompappTheme.light.colorScheme.surface);
+        expect(decoration.borderRadius, BorderRadius.circular(AppRadius.sheet));
+      });
+    }
+
+    testWidgets('a state that does not float is Clay', (tester) async {
+      await tester.pumpWidget(
+        barHost(
+          const AppEmptyState(title: 'Empty', body: 'Nothing', floating: false),
+        ),
+      );
+
+      expect(find.byType(GlassSurface), findsNothing);
+      expect(find.byType(BackdropFilter), findsNothing);
+      final decoration =
+          tester
+                  .widget<DecoratedBox>(find.byType(DecoratedBox).first)
+                  .decoration
+              as BoxDecoration;
+      expect(decoration.color, CompappTheme.light.colorScheme.surface);
+      expect(decoration.boxShadow, AppShadows.clay);
+    });
+
+    for (final (name, theme) in themes) {
+      testWidgets('the illustration follows the theme ($name)', (tester) async {
+        await tester.pumpWidget(barHost(_state(), theme: theme));
+
+        expect(_painter(tester).palette.stroke, theme.colorScheme.primary);
+      });
+    }
   });
 
   group('semantics', () {
@@ -210,10 +251,7 @@ void main() {
       await tester.pumpWidget(barHost(_state()));
 
       final labels = [for (final n in labeledNodes(tester)) n.label];
-      const text =
-          'No shared things yet\n'
-          'Add the washer, the oven or anything the house takes turns with.';
-      expect(labels, [text, 'Add a thing']);
+      expect(labels, [_text, 'Add a thing']);
       handle.dispose();
     });
 
@@ -252,13 +290,41 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('the motif is excluded and no action leaves one node', (
+    testWidgets('the illustration is excluded and no action leaves one node', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(barHost(_state(actionLabel: null)));
 
       expect(labeledNodes(tester), hasLength(1));
+      handle.dispose();
+    });
+
+    testWidgets('an empty illustrationLabel keeps the illustration '
+        'decorative', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        barHost(_state(actionLabel: null, illustrationLabel: '')),
+      );
+
+      expect(labeledNodes(tester), hasLength(1));
+      handle.dispose();
+    });
+
+    testWidgets('an illustrationLabel names the illustration, an image read '
+        'first', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        barHost(_state(illustrationLabel: 'A washer and an oven')),
+      );
+
+      final nodes = labeledNodes(tester);
+      expect(nodes.map((n) => n.label).toList(), [
+        'A washer and an oven',
+        _text,
+        'Add a thing',
+      ]);
+      expect(nodes.first.flagsCollection.isImage, isTrue);
       handle.dispose();
     });
 
