@@ -30,53 +30,44 @@ const _weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 const _today = '2026-11-03';
 
-MemberView _member(int joinOrder, String initials) => MemberView(
-  id: 'm$joinOrder',
-  name: 'Member $joinOrder',
-  initials: initials,
-  joinOrder: joinOrder,
-  semanticLabel: 'Member $joinOrder, away',
-);
-
 String _number(String date) => '${int.parse(date.substring(8))}';
 
 String _label(String date) => 'Day ${_number(date)}';
 
-List<CalendarMonthDay> _days({Map<String, List<MemberView>> away = const {}}) =>
-    [
-      for (final date in _dates)
-        CalendarMonthDay(
-          date: date,
-          dayNumber: _number(date),
-          semanticLabel: _label(date),
-          inMonth: date.startsWith('2026-11'),
-          away: away[date] ?? const [],
-        ),
-    ];
+/// Every kind on the 4th (the absence twice), one visit on the 6th.
+const Map<String, List<CalendarEventKind>> _events = {
+  '2026-11-04': [
+    CalendarEventKind.absence,
+    CalendarEventKind.visit,
+    CalendarEventKind.absence,
+    CalendarEventKind.overnight,
+    CalendarEventKind.other,
+  ],
+  '2026-11-06': [CalendarEventKind.visit],
+};
 
-CalendarStripEvent _event(
-  String id,
-  CalendarEventKind kind,
-  String start,
-  String end,
-) => CalendarStripEvent(
-  event: CalendarEventView(id: id, kind: kind, title: id),
-  startDate: start,
-  endDate: end,
-  semanticLabel: id,
-);
+List<CalendarMonthDay> _days({
+  Map<String, List<CalendarEventKind>> events = const {},
+}) => [
+  for (final date in _dates)
+    CalendarMonthDay(
+      date: date,
+      dayNumber: _number(date),
+      semanticLabel: _label(date),
+      inMonth: date.startsWith('2026-11'),
+      eventKinds: events[date] ?? const [],
+    ),
+];
 
 CalendarMonthView _view({
-  List<CalendarStripEvent> events = const [],
-  Map<String, List<MemberView>> away = const {},
+  Map<String, List<CalendarEventKind>> events = const {},
   String? today = _today,
   String? selected,
   List<String> weekdays = _weekdays,
   List<CalendarMonthDay>? days,
 }) => CalendarMonthView(
   weekdays: weekdays,
-  days: days ?? _days(away: away),
-  events: events,
+  days: days ?? _days(events: events),
   today: today,
   selected: selected,
 );
@@ -91,22 +82,35 @@ CalendarMonth _month({
 );
 
 Finder _day(String date) => find.byKey(Key('calendar.day.$date'));
-Finder _piece(String id, String date) =>
-    find.byKey(Key('calendar.ribbon.$id.$date'));
-Finder _more(String date) => find.byKey(Key('calendar.more.$date'));
-Finder _away(String date) => find.byKey(Key('calendar.away.$date'));
+Finder _disc(String date) => find.byKey(Key('calendar.disc.$date'));
+Finder _markers(String date) => find.byKey(Key('calendar.markers.$date'));
 
-EventRibbon _ribbon(WidgetTester tester, String id, String date) =>
-    tester.widget<EventRibbon>(
-      find.descendant(of: _piece(id, date), matching: find.byType(EventRibbon)),
-    );
-
-ButtonStyle _style(WidgetTester tester, String date) =>
-    tester.widget<TextButton>(_day(date)).style!;
+BoxDecoration? _decoration(WidgetTester tester, String date) =>
+    tester
+            .widget<DecoratedBox>(
+              find
+                  .descendant(
+                    of: _disc(date),
+                    matching: find.byType(DecoratedBox),
+                  )
+                  .first,
+            )
+            .decoration
+        as BoxDecoration?;
 
 Text _numberText(WidgetTester tester, String date) => tester.widget<Text>(
   find.descendant(of: _day(date), matching: find.text(_number(date))),
 );
+
+ButtonStyle _style(WidgetTester tester, String date) =>
+    tester.widget<TextButton>(_day(date)).style!;
+
+List<Color> _markerColors(WidgetTester tester, String date) => [
+  for (final box in tester.widgetList<DecoratedBox>(
+    find.descendant(of: _markers(date), matching: find.byType(DecoratedBox)),
+  ))
+    (box.decoration as ShapeDecoration).color!,
+];
 
 /// A widget test on a surface tall enough for the whole grid.
 void _widgets(
@@ -121,30 +125,6 @@ void _widgets(
     await body(tester);
   });
 }
-
-final Map<String, List<MemberView>> _fiveAway = {
-  '2026-11-04': [
-    _member(2, 'MW'),
-    _member(0, 'A'),
-    _member(1, 'L'),
-    _member(3, 'C'),
-    _member(4, 'S'),
-  ],
-};
-
-final List<CalendarStripEvent> _kinds = [
-  _event('away', CalendarEventKind.absence, '2026-11-02', '2026-11-03'),
-  _event('visit', CalendarEventKind.visit, '2026-11-04', '2026-11-04'),
-  _event('night', CalendarEventKind.overnight, '2026-11-05', '2026-11-06'),
-  _event('other', CalendarEventKind.other, '2026-11-07', '2026-11-07'),
-];
-
-const Map<CalendarEventKind, AppIcons> _glyphs = {
-  CalendarEventKind.visit: AppIcons.visit,
-  CalendarEventKind.overnight: AppIcons.bed,
-  CalendarEventKind.absence: AppIcons.away,
-  CalendarEventKind.other: AppIcons.calendar,
-};
 
 void main() {
   final themes = [('light', CompappTheme.light), ('dark', CompappTheme.dark)];
@@ -176,230 +156,106 @@ void main() {
     });
 
     _widgets('has its keys', (tester) async {
-      await tester.pumpWidget(
-        host(
-          _month(
-            view: _view(events: _kinds, away: _fiveAway),
-          ),
-        ),
-      );
+      await tester.pumpWidget(host(_month(view: _view(events: _events))));
 
       for (final key in [
         'calendar.month',
         'calendar.week.2026-10-26',
         'calendar.week.2026-11-02',
         'calendar.day.2026-11-04',
-        'calendar.away.2026-11-04',
-        'calendar.away.2026-11-04.m2',
-        'calendar.ribbon.visit.2026-11-04',
-        'event.visit',
+        'calendar.disc.2026-11-04',
+        'calendar.markers.2026-11-04',
       ]) {
-        expect(find.byKey(Key(key)), findsWidgets, reason: key);
+        expect(find.byKey(Key(key)), findsOneWidget, reason: key);
       }
     });
 
-    _widgets('draws each kind of event with the glyph of its kind', (
-      tester,
-    ) async {
-      await tester.pumpWidget(host(_month(view: _view(events: _kinds))));
-
-      for (final event in _kinds) {
-        final ribbon = _ribbon(tester, event.event.id, event.startDate);
-        expect(ribbon.compact, isTrue);
-        expect(ribbon.event.kind, event.event.kind);
-        final icon = tester.widget<AppIcon>(
-          find.descendant(
-            of: _piece(event.event.id, event.startDate),
-            matching: find.byType(AppIcon),
-          ),
-        );
-        expect(icon.icon, _glyphs[event.event.kind]);
-      }
-    });
-
-    _widgets('shows the first member away as a small pebble of their color, '
-        'and +N for the others', (tester) async {
-      await tester.pumpWidget(host(_month(view: _view(away: _fiveAway))));
-
-      final pebble = tester.widget<AppPebble>(
-        find.descendant(
-          of: _away('2026-11-04'),
-          matching: find.byType(AppPebble),
-        ),
-      );
-      expect(pebble.initials, 'MW');
-      expect(pebble.joinOrder, 2);
-      expect(pebble.size, AppPebbleSize.s28);
-      expect(
-        find.descendant(of: _away('2026-11-04'), matching: find.text('+4')),
-        findsOneWidget,
-      );
-      expect(find.byType(AppPebble), findsOneWidget);
-    });
-
-    _widgets('one member away shows the pebble alone, without a count', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        host(
-          _month(
-            view: _view(
-              away: {
-                '2026-11-04': [_member(1, 'L')],
-              },
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byType(AppPebble), findsOneWidget);
-      expect(find.textContaining('+'), findsNothing);
-    });
-
-    _widgets('a week with nothing has no row for who is away, nor lanes', (
-      tester,
-    ) async {
+    _widgets('sits on a Clay card with the radius of a tile', (tester) async {
       await tester.pumpWidget(host(_month()));
 
-      expect(find.byType(AppPebble), findsNothing);
-      expect(find.byType(EventRibbon), findsNothing);
+      final card = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byKey(const Key('calendar.month')),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      final decoration = card.decoration as BoxDecoration;
+      expect(
+        decoration.color,
+        CompappTheme.light.colorScheme.surfaceContainerLowest,
+      );
+      expect(decoration.boxShadow, AppShadows.clay);
+      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.tile));
     });
   });
 
-  group('lanes', () {
-    final crowded = [
-      _event('a', CalendarEventKind.visit, '2026-11-04', '2026-11-04'),
-      _event('b', CalendarEventKind.other, '2026-11-03', '2026-11-05'),
-      _event('c', CalendarEventKind.overnight, '2026-11-04', '2026-11-05'),
-      _event('d', CalendarEventKind.absence, '2026-11-04', '2026-11-04'),
-    ];
+  group('markers', () {
+    for (final (name, theme) in themes) {
+      _widgets('a day shows one dot per kind of its events, in the order '
+          'they first appear, in the colour of the kind ($name)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          host(
+            _month(view: _view(events: _events)),
+            theme: theme,
+          ),
+        );
+        final scheme = theme.colorScheme;
+        final colors = theme.extension<AppColors>()!;
 
-    _widgets('shows two lanes and +N on each day with events left out', (
-      tester,
-    ) async {
-      await tester.pumpWidget(host(_month(view: _view(events: crowded))));
+        expect(_markerColors(tester, '2026-11-04'), [
+          scheme.onSurfaceVariant,
+          colors.lightAzure,
+          colors.lightAmber,
+          colors.lightTeal,
+        ]);
+        expect(_markerColors(tester, '2026-11-06'), [colors.lightAzure]);
+      });
+    }
 
-      expect(_piece('a', '2026-11-04'), findsOneWidget);
-      expect(_piece('b', '2026-11-04'), findsOneWidget);
-      expect(_piece('c', '2026-11-04'), findsNothing);
-      expect(_piece('d', '2026-11-04'), findsNothing);
-      expect(
-        find.descendant(of: _more('2026-11-04'), matching: find.text('+2')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: _more('2026-11-05'), matching: find.text('+1')),
-        findsOneWidget,
-      );
-      expect(_more('2026-11-03'), findsNothing);
-      expect(CalendarMonth.maxLanes, 2);
+    _widgets('a day without events has no markers', (tester) async {
+      await tester.pumpWidget(host(_month(view: _view(events: _events))));
+
+      expect(_markers('2026-11-05'), findsNothing);
+      expect(find.byKey(const Key('calendar.marker.visit')), findsNWidgets(2));
     });
 
-    _widgets('places events per week, in the first lane they fit', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        host(
-          _month(
-            view: _view(
-              events: [
-                _event(
-                  'a',
-                  CalendarEventKind.visit,
-                  '2026-11-02',
-                  '2026-11-03',
-                ),
-                _event(
-                  'b',
-                  CalendarEventKind.other,
-                  '2026-11-03',
-                  '2026-11-04',
-                ),
-                _event(
-                  'c',
-                  CalendarEventKind.visit,
-                  '2026-11-05',
-                  '2026-11-05',
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+    _widgets('the markers sit in the band under the disc, inside the column '
+        'of their day', (tester) async {
+      await tester.pumpWidget(host(_month(view: _view(events: _events))));
 
-      final top = tester.getTopLeft(_piece('a', '2026-11-02')).dy;
-      expect(tester.getTopLeft(_piece('c', '2026-11-05')).dy, top);
-      expect(tester.getTopLeft(_piece('b', '2026-11-03')).dy, greaterThan(top));
-    });
-
-    _widgets('a multi-day event joins across its days and keeps a flat edge '
-        'at the ends of the weeks and of the grid', (tester) async {
-      await tester.pumpWidget(
-        host(
-          _month(
-            view: _view(
-              events: [
-                _event(
-                  'trip',
-                  CalendarEventKind.absence,
-                  '2026-10-30',
-                  '2026-11-03',
-                ),
-                _event(
-                  'early',
-                  CalendarEventKind.other,
-                  '2026-10-20',
-                  '2026-10-26',
-                ),
-                _event(
-                  'late',
-                  CalendarEventKind.visit,
-                  '2026-11-08',
-                  '2026-11-20',
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-
-      (bool, bool) edges(String id, String date) {
-        final ribbon = _ribbon(tester, id, date);
-        return (ribbon.continuesBefore, ribbon.continuesAfter);
-      }
-
-      expect(edges('trip', '2026-10-30'), (false, true));
-      expect(edges('trip', '2026-10-31'), (true, true));
-      expect(edges('trip', '2026-11-01'), (true, true));
-      expect(edges('trip', '2026-11-02'), (true, true));
-      expect(edges('trip', '2026-11-03'), (true, false));
-      expect(edges('early', '2026-10-26'), (true, false));
-      expect(edges('late', '2026-11-08'), (false, true));
-      // The pieces of one week touch: the event reads as one range.
+      final disc = tester.getRect(_disc('2026-11-04'));
+      final markers = tester.getRect(_markers('2026-11-04'));
+      final cell = tester.getRect(_day('2026-11-04'));
+      expect(markers.top, greaterThanOrEqualTo(disc.bottom));
+      expect(markers.bottom, lessThanOrEqualTo(cell.bottom + 0.01));
+      expect(markers.center.dx, moreOrLessEquals(disc.center.dx));
       expect(
-        tester.getTopRight(_piece('trip', '2026-10-30')).dx,
-        moreOrLessEquals(tester.getTopLeft(_piece('trip', '2026-10-31')).dx),
+        tester.getSize(find.byKey(const Key('calendar.marker.visit')).first),
+        const Size.square(AppSizes.calendarMarker),
       );
     });
   });
 
   group('callbacks', () {
-    _widgets('a tap on the number, on who is away or on a ribbon reports the '
-        'date of the day', (tester) async {
+    _widgets('a tap on the number or on the markers reports the date of the '
+        'day', (tester) async {
       final taps = <String>[];
       await tester.pumpWidget(
         host(
           _month(
-            view: _view(events: _kinds, away: _fiveAway),
+            view: _view(events: _events),
             onDayTap: taps.add,
           ),
         ),
       );
 
-      await tester.tap(_day('2026-11-04'));
-      await tester.tap(find.byType(AppPebble));
-      await tester.tap(_piece('night', '2026-11-06'));
-      expect(taps, ['2026-11-04', '2026-11-04', '2026-11-06']);
+      await tester.tap(_disc('2026-11-04'));
+      await tester.tap(_markers('2026-11-06'));
+      expect(taps, ['2026-11-04', '2026-11-06']);
     });
 
     _widgets('a day outside the month still takes taps', (tester) async {
@@ -412,13 +268,9 @@ void main() {
 
     _widgets('a null onDayTap disables the days', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        host(_month(view: _view(away: _fiveAway), disabled: true)),
-      );
+      await tester.pumpWidget(host(_month(disabled: true)));
 
       expect(tester.widget<TextButton>(_day('2026-11-04')).onPressed, isNull);
-      await tester.tap(find.byType(AppPebble));
-      expect(tester.takeException(), isNull);
       expect(
         tester.getSemantics(_day('2026-11-04')),
         isSemantics(
@@ -441,11 +293,7 @@ void main() {
       await tester.pumpWidget(
         host(
           _month(
-            view: _view(
-              events: _kinds,
-              away: _fiveAway,
-              selected: '2026-11-05',
-            ),
+            view: _view(events: _events, selected: '2026-11-05'),
           ),
         ),
       );
@@ -486,8 +334,8 @@ void main() {
 
   group('look', () {
     for (final (name, theme) in themes) {
-      _widgets('today is filled, the selected day ringed on a soft fill, a '
-          'day outside the month muted ($name)', (tester) async {
+      _widgets('today is an iris disc, the selected day the lens, a day '
+          'outside the month muted ($name)', (tester) async {
         await tester.pumpWidget(
           host(
             _month(view: _view(selected: '2026-11-05')),
@@ -495,32 +343,42 @@ void main() {
           ),
         );
         final scheme = theme.colorScheme;
+        final colors = theme.extension<AppColors>()!;
 
-        final today = _style(tester, _today);
-        expect(today.backgroundColor!.resolve({}), scheme.primary);
-        expect(today.side!.resolve({}), BorderSide.none);
+        final today = _decoration(tester, _today)!;
+        expect(today.color, scheme.primary);
+        expect(today.border, isNull);
+        expect(today.boxShadow, AppShadows.navActive);
         expect(_numberText(tester, _today).style!.color, scheme.onPrimary);
 
-        final selected = _style(tester, '2026-11-05');
-        expect(selected.backgroundColor!.resolve({}), scheme.primaryContainer);
-        expect(selected.side!.resolve({})!.color, scheme.onSurface);
-        expect(selected.side!.resolve({})!.width, AppSizes.borderEmphasis);
+        final lens = _decoration(tester, '2026-11-05')!;
+        expect(lens.color, scheme.surfaceContainerLowest);
+        expect(
+          lens.border,
+          Border.all(
+            color: scheme.primary,
+            width: AppSizes.borderEmphasis,
+            strokeAlign: BorderSide.strokeAlignOutside,
+          ),
+        );
+        expect(lens.boxShadow, AppShadows.navActive);
+        final lensText = _numberText(tester, '2026-11-05').style!;
+        expect(lensText.color, colors.irisDeep);
+        expect(lensText.fontWeight, FontWeight.w800);
 
-        final plain = _style(tester, '2026-11-06');
-        expect(plain.backgroundColor!.resolve({}), Colors.transparent);
+        expect(_decoration(tester, '2026-11-06'), const BoxDecoration());
         expect(
           _numberText(tester, '2026-11-06').style!.color,
           scheme.onSurface,
         );
-        expect(
-          _numberText(tester, '2026-10-27').style!.color,
-          scheme.onSurfaceVariant,
-        );
+        final outside = _numberText(tester, '2026-10-27').style!;
+        expect(outside.color, scheme.onSurfaceVariant);
+        expect(outside.fontWeight, FontWeight.w500);
 
         expectContrast(
           {
             'today': (scheme.onPrimary, scheme.primary),
-            'selected': (scheme.onSurface, scheme.primaryContainer),
+            'lens': (colors.irisDeep, scheme.surfaceContainerLowest),
             'day': (scheme.onSurface, scheme.surfaceContainerLowest),
             'outside': (scheme.onSurfaceVariant, scheme.surfaceContainerLowest),
           },
@@ -530,78 +388,66 @@ void main() {
       });
     }
 
-    _widgets('a focused day draws the ink ring outside its shape, in place '
-        'of the selected ring', (tester) async {
+    _widgets('today that is selected stays iris, ringed in ink', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(_month(view: _view(selected: _today))));
+      final scheme = CompappTheme.light.colorScheme;
+
+      final decoration = _decoration(tester, _today)!;
+      expect(decoration.color, scheme.primary);
+      expect(
+        decoration.border,
+        Border.all(
+          color: scheme.onSurface,
+          width: AppSizes.borderEmphasis,
+          strokeAlign: BorderSide.strokeAlignOutside,
+        ),
+      );
+      expect(_numberText(tester, _today).style!.color, scheme.onPrimary);
+    });
+
+    _widgets('the disc of a day is round, at least its token wide', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(_month(view: _view(selected: '2026-11-05'))),
+      );
+
+      for (final date in [_today, '2026-11-05']) {
+        final size = tester.getSize(_disc(date));
+        expect(size, const Size.square(AppSizes.calendarDay), reason: date);
+      }
+    });
+
+    _widgets('a focused day draws the ink ring outside its cell', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         host(_month(view: _view(selected: '2026-11-05'))),
       );
       final scheme = CompappTheme.light.colorScheme;
 
       for (final date in ['2026-11-05', '2026-11-06']) {
-        final side = _style(tester, date).side!.resolve({WidgetState.focused})!;
+        final style = _style(tester, date);
+        final side = style.side!.resolve({WidgetState.focused})!;
         expect(side.color, scheme.onSurface, reason: date);
         expect(side.width, AppSizes.borderEmphasis, reason: date);
         expect(side.strokeAlign, BorderSide.strokeAlignOutside, reason: date);
+        expect(style.side!.resolve({}), BorderSide.none, reason: date);
       }
-      expect(
-        _style(tester, '2026-11-05').side!.resolve({})!.strokeAlign,
-        BorderSide.strokeAlignInside,
-      );
     });
-
-    _widgets('today that is selected keeps its fill and gets the ring', (
-      tester,
-    ) async {
-      await tester.pumpWidget(host(_month(view: _view(selected: _today))));
-      final scheme = CompappTheme.light.colorScheme;
-
-      final style = _style(tester, _today);
-      expect(style.backgroundColor!.resolve({}), scheme.primary);
-      expect(style.side!.resolve({})!.color, scheme.onSurface);
-    });
-
-    for (final (name, theme) in themes) {
-      _widgets('builds in the $name theme with every marker', (tester) async {
-        await tester.pumpWidget(
-          host(
-            _month(
-              view: _view(events: _kinds, away: _fiveAway),
-            ),
-            theme: theme,
-          ),
-        );
-        expect(tester.takeException(), isNull);
-        expect(find.byType(EventRibbon), findsWidgets);
-      });
-    }
   });
 
   group('large text and narrow columns', () {
     for (final scale in [1.0, 2.0]) {
-      _widgets('fits 320 wide at text scale $scale with five away, two '
-          'initials and crowded lanes, without overflow', (tester) async {
+      _widgets('fits 320 wide at text scale $scale with every marker, '
+          'without overflow', (tester) async {
         await loadBundledFonts();
         await tester.pumpWidget(
           host(
             _month(
-              view: _view(
-                away: _fiveAway,
-                events: [
-                  ..._kinds,
-                  _event(
-                    'x',
-                    CalendarEventKind.visit,
-                    '2026-11-04',
-                    '2026-11-04',
-                  ),
-                  _event(
-                    'y',
-                    CalendarEventKind.other,
-                    '2026-11-04',
-                    '2026-11-04',
-                  ),
-                ],
-              ),
+              view: _view(events: _events, selected: '2026-11-28'),
             ),
             textScale: scale,
           ),
@@ -610,28 +456,31 @@ void main() {
         expect(tester.takeException(), isNull);
         final grid = tester.getRect(find.byType(CalendarMonth));
         expect(grid.width, hostWidth);
-        // Who is away stays inside its column.
-        final column = (grid.width - 2 * AppSpacing.xs) / 7;
-        final away = tester.getRect(_away('2026-11-04'));
-        expect(away.width, lessThanOrEqualTo(column + 0.01));
+        // The markers stay inside the column of their day.
+        final column = (grid.width - 2 * (AppSpacing.sm + AppSpacing.xs)) / 7;
         expect(
-          tester.getRect(find.text('+4')).right,
-          lessThanOrEqualTo(away.right + 0.01),
+          tester.getSize(_markers('2026-11-04')).width,
+          lessThanOrEqualTo(column + 0.01),
         );
-        expect(_more('2026-11-04'), findsOneWidget);
+        // The disc grows with its number and stays above the band.
+        final disc = tester.getRect(_disc(_today));
+        expect(
+          disc.height,
+          greaterThanOrEqualTo(
+            tester.getSize(find.text(_number(_today))).height,
+          ),
+        );
+        expect(
+          tester.getRect(_markers('2026-11-04')).top,
+          greaterThanOrEqualTo(tester.getRect(_disc('2026-11-04')).bottom),
+        );
       });
     }
 
     _widgets('can be measured by intrinsic sizing, as the goldens do', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        host(
-          _month(
-            view: _view(events: _kinds, away: _fiveAway),
-          ),
-        ),
-      );
+      await tester.pumpWidget(host(_month(view: _view(events: _events))));
       final box = tester.renderObject<RenderBox>(find.byType(CalendarMonth));
 
       expect(box.getMinIntrinsicHeight(hostWidth), box.size.height);
@@ -648,7 +497,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         host(
-          _month(view: _view(events: _kinds)),
+          _month(view: _view(events: _events)),
           direction: TextDirection.rtl,
         ),
       );
@@ -658,11 +507,9 @@ void main() {
         greaterThan(tester.getCenter(_day(_dates[8])).dx),
       );
       expect(
-        tester.getCenter(_piece('away', '2026-11-02')).dx,
-        greaterThan(tester.getCenter(_piece('away', '2026-11-03')).dx),
+        tester.getCenter(_markers('2026-11-04')).dx,
+        moreOrLessEquals(tester.getCenter(_disc('2026-11-04')).dx),
       );
-      final ribbon = _ribbon(tester, 'away', '2026-11-02');
-      expect(ribbon.continuesAfter, isTrue);
     });
   });
 
@@ -672,17 +519,6 @@ void main() {
       'whole weeks': _view(days: _days().sublist(1)),
       'some days': _view(days: const []),
       'dates in order': _view(days: _days().reversed.toList()),
-      'unique event ids': _view(
-        events: [
-          _event('a', CalendarEventKind.visit, '2026-11-02', '2026-11-02'),
-          _event('a', CalendarEventKind.visit, '2026-11-03', '2026-11-03'),
-        ],
-      ),
-      'no event ends before it starts': _view(
-        events: [
-          _event('a', CalendarEventKind.visit, '2026-11-03', '2026-11-02'),
-        ],
-      ),
       'a label that says the number': _view(
         days: [
           for (final day in _days())
@@ -729,10 +565,18 @@ void main() {
           final r = tester.getRect(_day(focused)).shift(-boundary);
           const w = AppSizes.borderEmphasis;
           final sides = {
-            'top': Rect.fromLTWH(r.left + 12, r.top - w, r.width - 24, w),
-            'bottom': Rect.fromLTWH(r.left + 12, r.bottom, r.width - 24, w),
-            'left': Rect.fromLTWH(r.left - w, r.top + 12, w, r.height - 24),
-            'right': Rect.fromLTWH(r.right, r.top + 12, w, r.height - 24),
+            'top': Rect.fromCenter(
+              center: Offset(r.center.dx, r.top - w / 2),
+              width: w * 2,
+              height: w,
+            ),
+            'bottom': Rect.fromCenter(
+              center: Offset(r.center.dx, r.bottom + w / 2),
+              width: w * 2,
+              height: w,
+            ),
+            'left': Rect.fromLTWH(r.left - w, r.center.dy - w, w, w * 2),
+            'right': Rect.fromLTWH(r.right, r.center.dy - w, w, w * 2),
           };
           for (final MapEntry(key: side, value: region) in sides.entries) {
             final pixels = await paintedPixels(

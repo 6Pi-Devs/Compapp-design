@@ -403,6 +403,7 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `size.house-loader-width`, `house-shadow-blur` | `AppSizes.houseLoaderWidth` (344): widest the house of `AppHouseLoader` draws, shrinking to a narrower column; `houseShadowBlur` (14): the blur sigma of the glow under it |
 | `size.border-control` | `AppSizes.borderControl` (1.5): ink border of an outlined control, the secondary `AppButton` |
 | `size.ribbon` | `AppSizes.ribbon` (28, grows with its text): least height of an `EventRibbon` |
+| `size.calendar-day`, `calendar-band`, `calendar-marker` | `AppSizes.calendarDay` (38, grows with its number): the disc of a day of `CalendarMonth` (today, the lens); `calendarBand` (16): the band under the discs of a week, where its markers go and the ribbons of [#68](https://github.com/6Pi-Devs/Compapp-design/issues/68) will; `calendarMarker` (6): the dot of a kind of event in it |
 | `size.activity-tile` | `AppSizes.activityTile` (40): glyph tile of `ActivityRow` |
 | `size.code-tile` | `AppSizes.codeTile` (40): the round glyph tile beside the title of `CodeCard` |
 | `size.presence-control` | `AppSizes.presenceControl` (68): the v1 height of the presence controls. No component uses it since [#61](https://github.com/6Pi-Devs/Compapp-design/issues/61); it stays until a breaking release removes it |
