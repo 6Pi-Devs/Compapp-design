@@ -79,7 +79,9 @@ _Running _run(int thing, int by, {double? progress, bool overdue = false}) =>
 /// text scale 2.0 every golden shows the collapsed layout.
 ///
 /// Each is also shown lived in with one room selected (the bathroom with
-/// Marta in it on the reference home, as on the artboard). The stories keep
+/// Marta in it on the reference home, as on the artboard), with its outline
+/// and its callout: a free room says "Free" and has the action "Use", an
+/// occupied one says who is in and shows their orb. The stories keep
 /// their selection in a [SeededState], so a tap on the house selects for
 /// real in the catalog.
 WidgetbookComponent buildGlasshouse() {
@@ -272,7 +274,8 @@ Widget _onPhone(BuildContext context, Widget child) => MediaQuery(
 /// The house and its chips in a column of [barStoryWidth], which they fill,
 /// with the room [selected] (by index) selected at first, or none. A tap
 /// selects for real while [selectable]. [collapsed] asks for the collapsed
-/// layout, and [freeLabel] is the free word of the chips.
+/// layout, [freeLabel] is the free word of the chips, and the action of the
+/// callout ("Use", on a free room) is enabled while [actionEnabled].
 Widget _house(
   BuildContext context,
   List<GlasshouseRoomKind> kinds,
@@ -281,6 +284,7 @@ Widget _house(
   bool selectable = true,
   bool collapsed = false,
   String? freeLabel,
+  bool actionEnabled = true,
 }) {
   final counts = <GlasshouseRoomKind, int>{};
   final rooms = [
@@ -302,6 +306,7 @@ Widget _house(
         view: GlasshouseView(rooms: rooms, selectedRoomId: selectedRoomId),
         freeLabel: freeLabel ?? _free(context),
         onSelect: selectable ? onSelect : null,
+        onAction: actionEnabled ? (_) {} : null,
         collapsed: collapsed,
       ),
     ),
@@ -357,6 +362,12 @@ GlasshouseRoom _room(
   return GlasshouseRoom(
     room: RoomView(id: id, name: name),
     kind: kind,
+    status: occupants.isEmpty
+        ? context.sample(en: 'Free', es: 'Libre')
+        : context.sample(en: '$here · 12 min', es: '$here · 12 min'),
+    actionLabel: occupants.isEmpty
+        ? context.sample(en: 'Use', es: 'Usar')
+        : null,
     semanticLabel: [
       name,
       state,
@@ -497,6 +508,11 @@ WidgetbookUseCase _playground() {
         label: 'collapsed',
         description: 'Show the collapsed layout: the chips under the orbs',
       );
+      final actionEnabled = context.knobs.boolean(
+        label: 'actionEnabled',
+        description: 'The action of the callout works (onAction is set)',
+        initialValue: true,
+      );
       // The house and its chips can be taller than the preview.
       return SingleChildScrollView(
         child: _house(
@@ -513,6 +529,7 @@ WidgetbookUseCase _playground() {
           selectable: selectable,
           collapsed: collapsed,
           freeLabel: freeLabel,
+          actionEnabled: actionEnabled,
         ),
       );
     },
