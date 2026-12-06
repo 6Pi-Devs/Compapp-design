@@ -1,32 +1,47 @@
+import 'dart:async';
+
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/foundation/equal_pair.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:compapp_design/src/foundation/render_equal_pair.dart';
+import 'package:compapp_design/src/foundation/spring_motion.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/presence.dart';
 import 'package:compapp_design/src/tokens/app_motion.dart';
-import 'package:compapp_design/src/tokens/app_radius.dart';
+import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
-/// The "I'm home / I'm out" switch: two buttons in a sunken track and a filled
+/// The "I'm home / I'm out" switch: two buttons on a Glass track and an iris
 /// thumb under the selected one, like a light switch.
 ///
-/// The thumb is primary at [Presence.home] and the away color at
-/// [Presence.away], and it slides from one side to the other. Each side has its
-/// glyph (a sun, a moon) and its label, and the selected one is the only one
-/// with a fill, so the state is never told by color alone: the thumb has 3:1
-/// against the track, and the group says which side is checked.
+/// The track is Glass (`GlassSurface`), so it counts towards the three glass
+/// surfaces of a screen; with reduce transparency or high contrast it is Clay.
+/// It is a pill `AppSizes.presenceSwitch` (60) tall while the sides fit side by
+/// side on one line, and keeps that corner when they grow or stack, so a pill
+/// never cuts into the labels at large text.
 ///
-/// While the thumb slides, every label and glyph is drawn twice: in the muted
-/// ink on the track, where the thumb is not, and in the color that reads on the
-/// thumb, where it is, clipped to the thumb's rectangle of that frame. Every
-/// pixel therefore has the right color for what is under it on every frame, as
-/// in an iOS segmented control, and no color is ever blended between the two.
-/// At rest each side is drawn once.
+/// The thumb is iris (primary) with its glow at either side and slides on
+/// `AppMotion.toggleSpring`, with a small overshoot. With reduce motion it
+/// fades from one side to the other over the spring's reduced fade (150 ms)
+/// instead. Each side has its glyph (a house, a moon) and its label, and the
+/// selected one is the only one under the thumb, so the state is never told by
+/// color alone, and the group says which side is checked.
+///
+/// While the thumb slides, every label and glyph is drawn twice: in ink on the
+/// track, where the thumb is not, and in the color that reads on the thumb,
+/// where it is, clipped to the thumb's rectangle of that frame. Every pixel
+/// therefore has the right color for what is under it on every frame, as in an
+/// iOS segmented control, and no color is ever blended between the two. At
+/// rest, and while it fades, each side is drawn once.
+///
+/// Choosing the other side plays a light haptic (`HapticFeedback.lightImpact`)
+/// before [onChanged] is called, so the app does not have to.
 ///
 /// For assistive technology it is a group named by [semanticLabel] ("Your
 /// presence") with two toggle buttons, [homeLabel] and [awayLabel], one of
@@ -39,26 +54,20 @@ import 'package:flutter/rendering.dart';
 /// nothing, neither side takes focus, and the semantics say it is not enabled
 /// while keeping the labels and which side is checked. Material's 38% dimming
 /// would wash the labels out, so it is drawn with the disabled conventions of
-/// the other controls instead: the thumb is the muted ink (`onSurfaceVariant`,
-/// 3:1 and more against the track) under the label and glyph of the selected
-/// side in `surfaceContainerLowest`, the other side keeps the muted ink on the
-/// track, and the track border is the hairline (`outlineVariant`), so the
+/// the other controls instead: the thumb is the muted ink (`onSurfaceVariant`)
+/// with no glow, under the label and glyph of the selected side in
+/// `surfaceContainerLowest`, and the other side is in the muted ink, so the
 /// selected side stays the one that is filled. [value] can still change from
 /// outside and the thumb slides to it, as the app does while it sends the new
 /// side.
 ///
-/// The track has a hairline border in `outline`, which keeps 3:1 against the
-/// page and a card (the sunken fill alone does not).
-///
-/// The track is at least `AppSizes.presenceControl` tall and both sides grow
-/// together with large text: the labels wrap by word and nothing is clamped.
-/// The sides share the width equally while the longest word of each fits its
-/// half, and when one does not they stack, each as wide as the track, so no
-/// word is ever cut; the thumb then slides down or up. It needs a bounded width
-/// and mirrors in right-to-left, with the home side at the start. The thumb
-/// slides over `AppMotion.presence`, or jumps when the system asks to reduce
-/// motion.
-class PresenceSwitch extends StatelessWidget {
+/// Both sides grow together with large text: the labels wrap by word and
+/// nothing is clamped. The sides share the width equally while the longest
+/// word of each fits its half, and when one does not they stack, each as wide
+/// as the track, so no word is ever cut; the thumb then slides down or up. It
+/// needs a bounded width and mirrors in right-to-left, with the home side at
+/// the start.
+class PresenceSwitch extends StatefulWidget {
   const new({
     required this.value,
     required this.onChanged,
@@ -77,67 +86,105 @@ class PresenceSwitch extends StatelessWidget {
   final String semanticLabel;
 
   static const double _inset = AppSpacing.xs;
-  static const double _sideHeight =
-      AppSizes.presenceControl - 2 * (_inset + AppSizes.hairline);
-  static const double _trackRadius = AppRadius.row;
-  static const double _sideRadius = _trackRadius - _inset - AppSizes.hairline;
+  static const double _sideHeight = AppSizes.presenceSwitch - 2 * _inset;
+  static const double _trackRadius = AppSizes.presenceSwitch / 2;
+  static const double _sideRadius = _trackRadius - _inset;
+
+  @override
+  State<PresenceSwitch> createState() => _PresenceSwitchState();
+}
+
+class _PresenceSwitchState extends State<PresenceSwitch>
+    with SingleTickerProviderStateMixin {
+  /// 0 under the home side, 1 under the away side. Unbounded, so the spring
+  /// overshoots the side it goes to. With reduce motion it is how far the fade
+  /// from home to away has gone.
+  late final AnimationController _position = AnimationController.unbounded(
+    vsync: this,
+    value: _targetOf(widget.value),
+  );
+
+  static double _targetOf(Presence value) => value == Presence.away ? 1 : 0;
+
+  @override
+  void didUpdateWidget(PresenceSwitch oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value == widget.value) return;
+    unawaited(
+      SpringMotion.animateTo(
+        context,
+        _position,
+        _targetOf(widget.value),
+        spring: AppMotion.toggleSpring,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _position.dispose();
+    super.dispose();
+  }
+
+  void _choose(Presence side) {
+    unawaited(HapticFeedback.lightImpact());
+    widget.onChanged!(side);
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final target = value == Presence.away ? 1.0 : 0.0;
-    final enabled = onChanged != null;
+    final enabled = widget.onChanged != null;
+    final crossFade = AccessibilityPreferences.reduceMotionOf(context);
+    final labels = {
+      Presence.home: widget.homeLabel,
+      Presence.away: widget.awayLabel,
+    };
+    final onThumb = enabled ? scheme.onPrimary : scheme.surfaceContainerLowest;
+    final offThumb = enabled ? scheme.onSurface : scheme.onSurfaceVariant;
 
     return Semantics(
       key: const Key('presence.switch'),
       container: true,
       role: SemanticsRole.radioGroup,
-      label: semanticLabel,
-      child: CustomPaint(
-        painter: _TrackPainter(
-          fill: scheme.surfaceContainerHigh,
-          border: enabled ? scheme.outline : scheme.outlineVariant,
-          radius: _trackRadius,
-        ),
+      label: widget.semanticLabel,
+      child: GlassSurface(
+        borderRadius: BorderRadius.circular(PresenceSwitch._trackRadius),
         child: Padding(
-          padding: const EdgeInsets.all(_inset + AppSizes.hairline),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: target),
-            duration: AccessibilityPreferences.reduceMotionOf(context)
-                ? Duration.zero
-                : AppMotion.presence,
-            curve: AppMotion.presenceCurve,
-            builder: (context, position, _) {
-              final moving = position != target;
-              final labels = {
-                Presence.home: homeLabel,
-                Presence.away: awayLabel,
-              };
+          padding: const EdgeInsets.all(PresenceSwitch._inset),
+          child: AnimatedBuilder(
+            animation: _position,
+            builder: (context, _) {
+              final position = _position.value;
+              final sliding = _position.isAnimating && !crossFade;
+              // How much of the thumb each side holds, for the fade.
+              final away = position.clamp(0.0, 1.0);
+              final held = {Presence.home: 1 - away, Presence.away: away};
               return _ThumbPair(
-                spacing: _inset,
+                spacing: PresenceSwitch._inset,
                 textDirection: Directionality.of(context),
                 position: position,
-                homeFill: enabled ? scheme.primary : scheme.onSurfaceVariant,
-                awayFill: scheme.onSurfaceVariant,
-                radius: _sideRadius,
+                crossFade: crossFade,
+                fill: enabled ? scheme.primary : scheme.onSurfaceVariant,
+                glow: enabled,
+                radius: PresenceSwitch._sideRadius,
                 children: [
                   for (final side in Presence.values)
                     _Shell(
                       side: side,
                       label: labels[side]!,
-                      selected: value == side,
-                      hideFace: moving,
-                      onChosen: onChanged == null
-                          ? null
-                          : () => onChanged!(side),
+                      selected: widget.value == side,
+                      hideFace: sliding,
+                      color: Color.lerp(offThumb, onThumb, held[side]!)!,
+                      onChosen: enabled ? () => _choose(side) : null,
                     ),
-                  if (moving) ...[
+                  if (sliding) ...[
                     for (final side in Presence.values)
                       _Overlay(
                         face: _Face(
                           side: side,
                           label: labels[side]!,
-                          color: scheme.onSurfaceVariant,
+                          color: offThumb,
                         ),
                       ),
                     for (final side in Presence.values)
@@ -145,9 +192,7 @@ class PresenceSwitch extends StatelessWidget {
                         face: _Face(
                           side: side,
                           label: labels[side]!,
-                          color: enabled && side == Presence.home
-                              ? scheme.onPrimary
-                              : scheme.surfaceContainerLowest,
+                          color: onThumb,
                         ),
                       ),
                   ],
@@ -159,38 +204,6 @@ class PresenceSwitch extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The sunken track and its hairline border.
-class _TrackPainter extends CustomPainter {
-  const new({required this.fill, required this.border, required this.radius});
-
-  final Color fill;
-  final Color border;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final shape = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(radius),
-    );
-    canvas
-      ..drawRRect(shape, Paint()..color = fill)
-      ..drawRRect(
-        shape.deflate(AppSizes.hairline / 2),
-        Paint()
-          ..color = border
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = AppSizes.hairline,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_TrackPainter oldDelegate) =>
-      oldDelegate.fill != fill ||
-      oldDelegate.border != border ||
-      oldDelegate.radius != radius;
 }
 
 /// The glyph and the label of one side in one [color].
@@ -219,7 +232,7 @@ class _Face extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AppIcon(icon, size: AppSizes.glyphLg, color: color),
+            AppIcon(icon, size: AppSizes.glyphAction, color: color),
             const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(
@@ -235,18 +248,18 @@ class _Face extends StatelessWidget {
   }
 }
 
-/// The button of one side. It draws its face in the color that reads on what is
-/// under it at rest (the on-color of the thumb when selected, the muted ink
-/// when not) and none while the thumb slides, when the overlays draw it. A null
-/// [onChosen] is the disabled switch: the button takes no press and no focus,
-/// and its face on the thumb is `surfaceContainerLowest`, which reads on the
-/// muted thumb of the disabled switch.
+/// The button of one side. It draws its face in [color], the color that reads
+/// on what is under it (the on-color of the thumb when selected, ink when not,
+/// a blend of the two while the thumb fades), and none while the thumb slides,
+/// when the overlays draw it. A null [onChosen] is the disabled switch: the
+/// button takes no press and no focus.
 class _Shell extends StatelessWidget {
   const new({
     required this.side,
     required this.label,
     required this.selected,
     required this.hideFace,
+    required this.color,
     required this.onChosen,
   });
 
@@ -254,6 +267,7 @@ class _Shell extends StatelessWidget {
   final String label;
   final bool selected;
   final bool hideFace;
+  final Color color;
   final VoidCallback? onChosen;
 
   static void _keep() {}
@@ -262,9 +276,6 @@ class _Shell extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final enabled = onChosen != null;
-    final onThumb = enabled && side == Presence.home
-        ? scheme.onPrimary
-        : scheme.surfaceContainerLowest;
 
     return TextButton(
       key: Key('presence.switch.${side.name}'),
@@ -283,7 +294,7 @@ class _Shell extends StatelessWidget {
             ),
           ),
         ),
-        foregroundColor: WidgetStatePropertyAll(scheme.onSurfaceVariant),
+        foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
       ),
       child: Semantics(
         label: label,
@@ -295,11 +306,7 @@ class _Shell extends StatelessWidget {
           maintainSize: true,
           maintainAnimation: true,
           maintainState: true,
-          child: _Face(
-            side: side,
-            label: label,
-            color: selected ? onThumb : scheme.onSurfaceVariant,
-          ),
+          child: _Face(side: side, label: label, color: color),
         ),
       ),
     );
@@ -325,34 +332,41 @@ class _Overlay extends StatelessWidget {
 /// one.
 ///
 /// The children are the two buttons, and while the thumb slides four more, in
-/// this order: the muted face of each side, then its face on the thumb. They
-/// get the size and place of the button of their side. The muted ones are
-/// clipped to what is outside the thumb and the others to the thumb.
+/// this order: the ink face of each side, then its face on the thumb. They get
+/// the size and place of the button of their side. The ink ones are clipped to
+/// what is outside the thumb and the others to the thumb.
 class _ThumbPair extends EqualPair {
   const new({
     required super.spacing,
     required super.textDirection,
     required this.position,
-    required this.homeFill,
-    required this.awayFill,
+    required this.crossFade,
+    required this.fill,
+    required this.glow,
     required this.radius,
     required super.children,
   });
 
-  /// Where the thumb is, from 0 (under the first side) to 1 (under the second).
+  /// Where the thumb is, from 0 (under the first side) to 1 (under the
+  /// second), past either end while the spring overshoots. With [crossFade],
+  /// how far the fade from the first side to the second has gone.
   final double position;
-  final Color homeFill;
-  final Color awayFill;
+  final bool crossFade;
+  final Color fill;
+
+  /// Whether the thumb glows in its colour (`elevation.nav-active`).
+  final bool glow;
   final double radius;
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderThumbPair(
     spacing,
     textDirection,
-    position,
-    homeFill,
-    awayFill,
-    radius,
+    position: position,
+    crossFade: crossFade,
+    fill: fill,
+    glow: glow,
+    radius: radius,
   );
 
   @override
@@ -363,8 +377,9 @@ class _ThumbPair extends EqualPair {
     super.updateRenderObject(context, renderObject);
     renderObject
       ..position = position
-      ..homeFill = homeFill
-      ..awayFill = awayFill
+      ..crossFade = crossFade
+      ..fill = fill
+      ..glow = glow
       ..radius = radius;
   }
 }
@@ -372,12 +387,13 @@ class _ThumbPair extends EqualPair {
 class _RenderThumbPair extends RenderEqualPair {
   new(
     super.spacing,
-    super.textDirection,
-    this._position,
-    this._homeFill,
-    this._awayFill,
-    this._radius,
-  );
+    super.textDirection, {
+    required this._position,
+    required this._crossFade,
+    required this._fill,
+    required this._glow,
+    required this._radius,
+  });
 
   double _position;
   double get position => _position;
@@ -387,19 +403,27 @@ class _RenderThumbPair extends RenderEqualPair {
     markNeedsPaint();
   }
 
-  Color _homeFill;
-  Color get homeFill => _homeFill;
-  set homeFill(Color value) {
-    if (value == _homeFill) return;
-    _homeFill = value;
+  bool _crossFade;
+  bool get crossFade => _crossFade;
+  set crossFade(bool value) {
+    if (value == _crossFade) return;
+    _crossFade = value;
     markNeedsPaint();
   }
 
-  Color _awayFill;
-  Color get awayFill => _awayFill;
-  set awayFill(Color value) {
-    if (value == _awayFill) return;
-    _awayFill = value;
+  Color _fill;
+  Color get fill => _fill;
+  set fill(Color value) {
+    if (value == _fill) return;
+    _fill = value;
+    markNeedsPaint();
+  }
+
+  bool _glow;
+  bool get glow => _glow;
+  set glow(bool value) {
+    if (value == _glow) return;
+    _glow = value;
     markNeedsPaint();
   }
 
@@ -414,18 +438,54 @@ class _RenderThumbPair extends RenderEqualPair {
   Rect _sideRect(RenderBox side) =>
       (side.parentData! as BoxParentData).offset & side.size;
 
+  /// The [thumb], with its glow and its inner top highlight, at
+  /// [opacity].
+  void _paintThumb(Canvas canvas, RRect thumb, double opacity) {
+    if (opacity <= 0) return;
+    Color faded(Color color) => color.withValues(alpha: color.a * opacity);
+    if (_glow) {
+      for (final shadow in AppShadows.navActive) {
+        canvas.drawRRect(
+          thumb.shift(shadow.offset).inflate(shadow.spreadRadius),
+          shadow.toPaint()..color = faded(shadow.color),
+        );
+      }
+    }
+    canvas.drawRRect(thumb, Paint()..color = faded(_fill));
+    if (!_glow) return;
+    canvas
+      ..save()
+      ..clipRRect(thumb);
+    for (final highlight in AppShadows.navActiveInset) {
+      // An inset shadow lights the band of the thumb that its copy, moved by
+      // the offset, leaves uncovered.
+      canvas.drawPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(thumb.outerRect.inflate(highlight.offset.distance))
+          ..addRRect(thumb.shift(highlight.offset)),
+        highlight.toPaint()..color = faded(highlight.color),
+      );
+    }
+    canvas.restore();
+  }
+
   @override
   void paint(PaintingContext context, Offset offset) {
     final children = getChildrenAsList();
     final bounds = Offset.zero & size;
-    final thumb = RRect.fromRectAndRadius(
-      Rect.lerp(_sideRect(first), _sideRect(second), _position)!,
+    RRect thumbAt(double at) => RRect.fromRectAndRadius(
+      Rect.lerp(_sideRect(first), _sideRect(second), at)!,
       Radius.circular(_radius),
-    );
-    context.canvas.drawRRect(
-      thumb.shift(offset),
-      Paint()..color = Color.lerp(_homeFill, _awayFill, _position)!,
-    );
+    ).shift(offset);
+
+    if (_crossFade) {
+      final away = _position.clamp(0.0, 1.0);
+      _paintThumb(context.canvas, thumbAt(0), 1 - away);
+      _paintThumb(context.canvas, thumbAt(1), away);
+    } else {
+      _paintThumb(context.canvas, thumbAt(_position), 1);
+    }
 
     void paintAll(
       PaintingContext inner,
@@ -443,6 +503,7 @@ class _RenderThumbPair extends RenderEqualPair {
     paintAll(context, offset, children.take(2));
     if (children.length <= 2) return;
 
+    final thumb = thumbAt(_position).shift(-offset);
     final outside = Path.combine(
       PathOperation.difference,
       Path()..addRect(bounds),

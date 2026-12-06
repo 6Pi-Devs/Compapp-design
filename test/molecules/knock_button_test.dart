@@ -35,6 +35,23 @@ Finder get _knock => find.byKey(const Key('presence.knock'));
 Finder get _ring => find.byType(AppProgressRing);
 Finder get _glyph => find.byType(AppIcon);
 
+/// [host] with the button on Clay, as reduce transparency draws it: Glass over
+/// a plain background is a blend no test can name, Clay is opaque. The glass
+/// itself is checked on its own.
+Widget _host(
+  Widget child, {
+  ThemeData? theme,
+  double textScale = 1,
+  TextDirection direction = TextDirection.ltr,
+  Color? background,
+}) => host(
+  AppAccessibilityScope(reduceTransparency: true, child: child),
+  theme: theme,
+  textScale: textScale,
+  direction: direction,
+  background: background,
+);
+
 /// The drawn plate, without the invisible hit padding.
 Rect _drawn(WidgetTester tester) => tester.getRect(
   find.descendant(of: _knock, matching: find.byType(Material)).first,
@@ -44,27 +61,28 @@ void main() {
   final themes = [('light', CompappTheme.light), ('dark', CompappTheme.dark)];
 
   group('content', () {
-    testWidgets('ready shows the door glyph over the label and no ring', (
+    testWidgets('ready shows only the knock glyph: the label names it', (
       tester,
     ) async {
-      await tester.pumpWidget(host(_button()));
+      await tester.pumpWidget(_host(_button()));
 
-      expect(find.text("Who's home?"), findsOneWidget);
+      expect(find.text("Who's home?"), findsNothing);
       expect(tester.widget<AppIcon>(_glyph).icon, AppIcons.knock);
-      expect(tester.widget<AppIcon>(_glyph).size, AppSizes.glyphLg);
+      expect(tester.widget<AppIcon>(_glyph).size, AppSizes.glyphNav);
       expect(_ring, findsNothing);
       expect(
-        tester.getRect(_glyph).bottom,
-        lessThanOrEqualTo(tester.getRect(find.text("Who's home?")).top),
+        tester.getRect(_glyph).center,
+        offsetMoreOrLessEquals(_drawn(tester).center),
       );
     });
 
-    testWidgets('cooldown shows the ring, the label and the time left, and '
-        'no glyph', (tester) async {
-      await tester.pumpWidget(host(_button(cooldown: _cooldown())));
+    testWidgets('cooldown shows the ring over the time left, and no glyph', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_button(cooldown: _cooldown())));
 
-      expect(find.text('Asked'), findsOneWidget);
       expect(find.text('11 min'), findsOneWidget);
+      expect(find.text('Asked'), findsNothing, reason: 'it is in the sentence');
       expect(find.text("Who's home?"), findsNothing);
       expect(_glyph, findsNothing);
       final ring = tester.widget<AppProgressRing>(_ring);
@@ -73,16 +91,30 @@ void main() {
       expect(ring.semanticLabel, isNull);
       expect(ring.tone, AppRingTone.primary);
       expect(
-        tester.getRect(find.text('Asked')).top,
+        tester.getRect(find.text('11 min')).top,
         greaterThanOrEqualTo(tester.getRect(_ring).bottom),
       );
     });
 
-    testWidgets('is at least 96 wide and presence-control tall in both states, '
-        'drawn and hit', (tester) async {
-      for (final cooldown in [null, _cooldown(left: 'Soon')]) {
+    testWidgets('is Glass, and Clay under reduce transparency', (tester) async {
+      await tester.pumpWidget(host(_button()));
+      expect(
+        find.descendant(of: _knock, matching: find.byType(BackdropFilter)),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(_host(_button()));
+      expect(
+        find.descendant(of: _knock, matching: find.byType(BackdropFilter)),
+        findsNothing,
+      );
+    });
+
+    testWidgets('is a 60 circle in both states, drawn and hit', (tester) async {
+      // The test font draws each letter as wide as it is tall: two letters fit.
+      for (final cooldown in [null, _cooldown(left: '1m')]) {
         await tester.pumpWidget(
-          host(
+          _host(
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: _button(label: 'Go', cooldown: cooldown),
@@ -92,7 +124,7 @@ void main() {
 
         expect(
           _drawn(tester).size,
-          const Size(96, AppSizes.presenceControl),
+          const Size.square(AppSizes.presenceSwitch),
           reason: '$cooldown',
         );
         expect(
@@ -104,9 +136,9 @@ void main() {
 
     testWidgets('both states have the same height, so the layout does not '
         'jump', (tester) async {
-      await tester.pumpWidget(host(_button()));
+      await tester.pumpWidget(_host(_button()));
       final ready = _drawn(tester).height;
-      await tester.pumpWidget(host(_button(cooldown: _cooldown())));
+      await tester.pumpWidget(_host(_button(cooldown: _cooldown())));
 
       expect(_drawn(tester).height, ready);
     });
@@ -116,7 +148,7 @@ void main() {
     ) async {
       for (final cooldown in [null, _cooldown()]) {
         await tester.pumpWidget(
-          host(IntrinsicHeight(child: _button(cooldown: cooldown))),
+          _host(IntrinsicHeight(child: _button(cooldown: cooldown))),
         );
 
         expect(tester.takeException(), isNull);
@@ -163,7 +195,7 @@ void main() {
       ) async {
         for (final remaining in <double>[double.infinity, -3, 12]) {
           await tester.pumpWidget(
-            host(_button(cooldown: _cooldown(remaining: remaining))),
+            _host(_button(cooldown: _cooldown(remaining: remaining))),
           );
 
           expect(tester.takeException(), isNull, reason: '$remaining');
@@ -179,11 +211,11 @@ void main() {
   group('interaction', () {
     testWidgets('a tap while ready calls onKnock once', (tester) async {
       var knocks = 0;
-      await tester.pumpWidget(host(_button(onKnock: () => knocks++)));
+      await tester.pumpWidget(_host(_button(onKnock: () => knocks++)));
 
       await tester.tap(_knock);
       await tester.pump();
-      await tester.tap(find.text("Who's home?"));
+      await tester.tap(_glyph);
       await tester.pump();
 
       expect(knocks, 2);
@@ -192,11 +224,11 @@ void main() {
     testWidgets('a tap during the cooldown does nothing', (tester) async {
       var knocks = 0;
       await tester.pumpWidget(
-        host(_button(onKnock: () => knocks++, cooldown: _cooldown())),
+        _host(_button(onKnock: () => knocks++, cooldown: _cooldown())),
       );
 
       await tester.tap(_knock, warnIfMissed: false);
-      await tester.tap(find.text('Asked'), warnIfMissed: false);
+      await tester.tap(find.text('11 min'), warnIfMissed: false);
       await tester.pump();
 
       expect(knocks, 0);
@@ -211,7 +243,7 @@ void main() {
       tester,
     ) async {
       var knocks = 0;
-      await tester.pumpWidget(host(_button(onKnock: () => knocks++)));
+      await tester.pumpWidget(_host(_button(onKnock: () => knocks++)));
 
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
@@ -233,16 +265,16 @@ void main() {
           )
           .length;
 
-      await tester.pumpWidget(host(_button()));
+      await tester.pumpWidget(_host(_button()));
       expect(stops(), 1);
 
-      await tester.pumpWidget(host(_button(cooldown: _cooldown())));
+      await tester.pumpWidget(_host(_button(cooldown: _cooldown())));
       expect(stops(), 1, reason: 'the plate stays focusable but inert');
     });
 
     testWidgets('keyboard focus stays on the button when the wait starts, and '
         'the next Tab goes to the next control', (tester) async {
-      Widget page({KnockCooldown? cooldown}) => host(
+      Widget page({KnockCooldown? cooldown}) => _host(
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -293,7 +325,7 @@ void main() {
     testWidgets('the wait draws the focus ring too', (tester) async {
       final scheme = CompappTheme.light.colorScheme;
       await tester.pumpWidget(
-        host(
+        _host(
           Padding(
             padding: const EdgeInsets.all(AppSpacing.sm),
             child: Align(
@@ -325,7 +357,7 @@ void main() {
         required ColorScheme scheme,
       }) async {
         await tester.pumpWidget(
-          host(
+          _host(
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: _button(label: 'Go', cooldown: cooldown),
@@ -336,7 +368,7 @@ void main() {
         final box = tester.getRect(find.byKey(hostBoundaryKey));
         final plate = _drawn(tester);
         final probe = Offset(
-          plate.left + 4 - box.left,
+          plate.left + 6 - box.left,
           plate.center.dy - box.top,
         );
         final gesture = await tester.startGesture(plate.center);
@@ -358,7 +390,7 @@ void main() {
             cooldown: _cooldown(left: 'Soon'),
             scheme: scheme,
           ),
-          isSameColorAs(scheme.surfaceContainerHigh),
+          isSameColorAs(scheme.surfaceContainerLowest),
         );
       });
 
@@ -373,9 +405,9 @@ void main() {
       });
 
       testWidgets('on the wait keeps the basic mouse cursor', (tester) async {
-        await tester.pumpWidget(host(_button(cooldown: _cooldown())));
+        await tester.pumpWidget(_host(_button(cooldown: _cooldown())));
 
-        final style = tester.widget<OutlinedButton>(_knock).style!;
+        final style = tester.widget<FilledButton>(_knock).style!;
         expect(style.mouseCursor!.resolve({}), SystemMouseCursors.basic);
       });
     });
@@ -383,7 +415,7 @@ void main() {
     testWidgets('the semantics node is the same one before and after the wait '
         'starts, and it stays focused', (tester) async {
       final handle = tester.ensureSemantics();
-      Widget page({KnockCooldown? cooldown}) => host(
+      Widget page({KnockCooldown? cooldown}) => _host(
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [_button(cooldown: cooldown)],
@@ -444,7 +476,7 @@ void main() {
     testWidgets('a semantic focus action focuses the button, in the wait '
         'too', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(host(_button(cooldown: _cooldown())));
+      await tester.pumpWidget(_host(_button(cooldown: _cooldown())));
 
       tester.semantics.performAction(
         find.semantics.byLabel(_spoken),
@@ -462,7 +494,7 @@ void main() {
     testWidgets('a semantic tap calls onKnock while ready', (tester) async {
       final handle = tester.ensureSemantics();
       var knocks = 0;
-      await tester.pumpWidget(host(_button(onKnock: () => knocks++)));
+      await tester.pumpWidget(_host(_button(onKnock: () => knocks++)));
 
       tester.semantics.tap(find.semantics.byLabel("Who's home?"));
       await tester.pump();
@@ -476,10 +508,10 @@ void main() {
     for (final (name, theme) in themes) {
       final scheme = theme.colorScheme;
 
-      testWidgets('ready has the surface fill, an outline border, an ink '
-          'label and an ink glyph ($name)', (tester) async {
+      testWidgets('ready is Clay, the fallback of its Glass, with an ink '
+          'glyph ($name)', (tester) async {
         await tester.pumpWidget(
-          host(
+          _host(
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: _button(label: 'Knock'),
@@ -495,26 +527,9 @@ void main() {
           await paintedColorAt(
             tester,
             hostBoundaryKey,
-            Offset(plate.left + 4 - box.left, plate.center.dy - box.top),
+            Offset(plate.left + 6 - box.left, plate.center.dy - box.top),
           ),
           isSameColorAs(scheme.surfaceContainerLowest),
-        );
-        expect(
-          await paintedColorAt(
-            tester,
-            hostBoundaryKey,
-            Offset(plate.center.dx - box.left, plate.top - box.top),
-          ),
-          isSameColorAs(scheme.outline),
-          reason: 'the border is the outline color',
-        );
-        expect(
-          await paintedColorAtCenter(
-            tester,
-            hostBoundaryKey,
-            find.text('Knock'),
-          ),
-          isSameColorAs(scheme.onSurface),
         );
         expect(
           countPixels(
@@ -530,10 +545,10 @@ void main() {
         );
       });
 
-      testWidgets('cooldown has the sunken fill, a hairline border and '
-          'muted texts ($name)', (tester) async {
+      testWidgets('cooldown keeps the fill and draws the time left in ink '
+          '($name)', (tester) async {
         await tester.pumpWidget(
-          host(
+          _host(
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: _button(cooldown: _cooldown(left: 'Soon')),
@@ -549,36 +564,25 @@ void main() {
           await paintedColorAt(
             tester,
             hostBoundaryKey,
-            Offset(plate.left + 4 - box.left, plate.center.dy - box.top),
+            Offset(plate.left + 6 - box.left, plate.center.dy - box.top),
           ),
-          isSameColorAs(scheme.surfaceContainerHigh),
+          isSameColorAs(scheme.surfaceContainerLowest),
         );
         expect(
-          await paintedColorAt(
+          await paintedColorAtCenter(
             tester,
             hostBoundaryKey,
-            Offset(plate.center.dx - box.left, plate.top - box.top),
+            find.text('Soon'),
           ),
-          isSameColorAs(scheme.outlineVariant),
+          isSameColorAs(scheme.onSurface),
         );
-        for (final text in ['Asked', 'Soon']) {
-          expect(
-            await paintedColorAtCenter(
-              tester,
-              hostBoundaryKey,
-              find.text(text),
-            ),
-            isSameColorAs(scheme.onSurfaceVariant),
-            reason: text,
-          );
-        }
       });
 
       testWidgets('the ring draws the share left, clockwise from the top '
           '($name)', (tester) async {
         Future<List<Color>> around(double remaining) async {
           await tester.pumpWidget(
-            host(
+            _host(
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: _button(cooldown: _cooldown(remaining: remaining)),
@@ -638,7 +642,7 @@ void main() {
       ) async {
         for (final cooldown in [null, _cooldown(), _cooldown(remaining: 1)]) {
           await tester.pumpWidget(
-            host(
+            _host(
               _button(cooldown: cooldown),
               theme: theme,
               background: scheme.surface,
@@ -655,7 +659,7 @@ void main() {
         tester,
       ) async {
         await tester.pumpWidget(
-          host(
+          _host(
             Padding(
               padding: const EdgeInsets.all(AppSpacing.sm),
               child: Align(
@@ -675,7 +679,7 @@ void main() {
         );
         expect(
           await paintedColorAt(tester, hostBoundaryKey, probe),
-          isSameColorAs(scheme.surface),
+          isNot(isSameColorAs(scheme.onSurface)),
           reason: 'no ring before focus',
         );
 
@@ -697,7 +701,7 @@ void main() {
       final scheme = CompappTheme.light.colorScheme;
       for (final direction in TextDirection.values) {
         await tester.pumpWidget(
-          host(
+          _host(
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: _button(cooldown: _cooldown(remaining: 0.25)),
@@ -724,7 +728,7 @@ void main() {
           closeTo(_drawn(tester).center.dx, 0.5),
         );
         expect(
-          tester.getRect(find.text('Asked')).center.dx,
+          tester.getRect(find.text('11 min')).center.dx,
           closeTo(_drawn(tester).center.dx, 0.5),
         );
       }
@@ -732,7 +736,7 @@ void main() {
 
     testWidgets('the button sits at the start edge', (tester) async {
       await tester.pumpWidget(
-        host(
+        _host(
           Align(alignment: AlignmentDirectional.centerStart, child: _button()),
           direction: TextDirection.rtl,
         ),
@@ -748,7 +752,7 @@ void main() {
   group('semantics', () {
     testWidgets('ready is one button named by its label', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(host(_button()));
+      await tester.pumpWidget(_host(_button()));
 
       expect(
         tester.getSemantics(_knock),
@@ -769,7 +773,7 @@ void main() {
     testWidgets('cooldown is one disabled button named by the sentence, '
         'and the ring and texts add nothing', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(host(_button(cooldown: _cooldown())));
+      await tester.pumpWidget(_host(_button(cooldown: _cooldown())));
 
       expect(
         tester.getSemantics(_knock),
@@ -806,7 +810,7 @@ void main() {
         final state = cooldown == null ? 'ready' : 'cooldown';
         testWidgets('$state stays its own node under $name', (tester) async {
           final handle = tester.ensureSemantics();
-          await tester.pumpWidget(host(wrap(_button(cooldown: cooldown))));
+          await tester.pumpWidget(_host(wrap(_button(cooldown: cooldown))));
 
           final expected = cooldown?.semanticLabel ?? "Who's home?";
           expect(
@@ -830,37 +834,20 @@ void main() {
         'card': scheme.surfaceContainerLowest,
       };
 
-      test('texts reach 4.5:1 in both states ($name)', () {
+      test('the time left reaches 4.5:1 on Clay ($name)', () {
         expectContrast(
-          {
-            'ready label': (scheme.onSurface, scheme.surfaceContainerLowest),
-            'cooldown label': (
-              scheme.onSurfaceVariant,
-              scheme.surfaceContainerHigh,
-            ),
-          },
+          {'time left': (scheme.onSurface, scheme.surfaceContainerLowest)},
           minimum: 4.5,
           reason: name,
         );
       });
 
-      test('the glyph, the ring, the border and the focus ring reach 3:1 '
-          '($name)', () {
+      test('the glyph, the ring and the focus ring reach 3:1 ($name)', () {
         expectContrast(
           {
-            'glyph/ready fill': (
-              scheme.onSurface,
-              scheme.surfaceContainerLowest,
-            ),
-            'ring arc/cooldown fill': (
-              scheme.primary,
-              scheme.surfaceContainerHigh,
-            ),
+            'glyph/Clay': (scheme.onSurface, scheme.surfaceContainerLowest),
+            'ring arc/Clay': (scheme.primary, scheme.surfaceContainerLowest),
             for (final background in backgrounds.entries) ...{
-              'ready border/${background.key}': (
-                scheme.outline,
-                background.value,
-              ),
               'focus ring/${background.key}': (
                 scheme.onSurface,
                 background.value,
@@ -881,21 +868,20 @@ void main() {
     const asked = 'Preguntado';
     const left = '11 minutos';
 
-    testWidgets('grows at 1.3, 1.5 and 2.0 and never cuts a word', (
-      tester,
-    ) async {
+    testWidgets('keeps its circle with the glyph and grows with the time left '
+        'at 1.3, 1.5 and 2.0, never cutting a word', (tester) async {
       for (final cooldown in [
         null,
         _cooldown(label: asked, left: left, spoken: 'Preguntado, 11 minutos'),
       ]) {
         await tester.pumpWidget(
-          host(_button(label: label, cooldown: cooldown)),
+          _host(_button(label: label, cooldown: cooldown)),
         );
         final base = tester.getSize(_drawnFinder).height;
 
         for (final scale in [1.3, 1.5, 2.0]) {
           await tester.pumpWidget(
-            host(
+            _host(
               _button(label: label, cooldown: cooldown),
               textScale: scale,
             ),
@@ -908,7 +894,14 @@ void main() {
           expect(tester.takeException(), isNull, reason: reason);
           expect(plate.height, greaterThanOrEqualTo(base), reason: reason);
           expect(plate.width, lessThanOrEqualTo(hostWidth), reason: reason);
-          for (final text in cooldown == null ? [label] : [asked, left]) {
+          if (cooldown == null) {
+            expect(
+              plate.size,
+              const Size.square(AppSizes.presenceSwitch),
+              reason: '$reason: the glyph does not grow',
+            );
+          }
+          for (final text in cooldown == null ? <String>[] : [left]) {
             final box = tester.getRect(find.text(text));
             expect(box.left, greaterThanOrEqualTo(plate.left), reason: reason);
             expect(box.right, lessThanOrEqualTo(plate.right), reason: reason);
@@ -917,14 +910,14 @@ void main() {
             expectNoMidWordBreaks(
               tester,
               find.text(text),
-              bold: text == asked,
+              bold: true,
               reason: reason,
             );
           }
           expect(
             cooldown == null ? tester.getSize(_glyph) : tester.getSize(_ring),
             cooldown == null
-                ? const Size.square(AppSizes.glyphLg)
+                ? const Size.square(AppSizes.glyphNav)
                 : const Size.square(AppSizes.knockRing),
             reason: '$reason: the glyph and the ring keep their size',
           );
@@ -932,28 +925,22 @@ void main() {
       }
     });
 
-    testWidgets('the label is scaled, never clamped, and wraps by word', (
-      tester,
-    ) async {
-      await tester.pumpWidget(host(_button(label: label)));
-      final base = tester.getSize(find.text(label)).height;
+    testWidgets('the time left is scaled, never clamped', (tester) async {
+      final cooldown = _cooldown(left: left);
+      await tester.pumpWidget(_host(_button(cooldown: cooldown)));
+      final base = tester.getSize(find.text(left)).height;
 
-      await tester.pumpWidget(host(_button(label: label), textScale: 2));
+      await tester.pumpWidget(_host(_button(cooldown: cooldown), textScale: 2));
 
       expect(
-        tester.getSize(find.text(label)).height,
+        tester.getSize(find.text(left)).height,
         greaterThanOrEqualTo(base * 2 - 1),
-      );
-      expect(
-        tester.getSize(find.text(label)).height,
-        greaterThanOrEqualTo(2 * 16 * 2 - 1),
-        reason: 'wrapped over at least two lines',
       );
     });
 
     testWidgets('right to left grows the same way at 2.0', (tester) async {
       await tester.pumpWidget(
-        host(
+        _host(
           _button(
             label: label,
             cooldown: _cooldown(label: asked, left: left),
@@ -964,8 +951,7 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expectNoMidWordBreaks(tester, find.text(asked), bold: true);
-      expectNoMidWordBreaks(tester, find.text(left));
+      expectNoMidWordBreaks(tester, find.text(left), bold: true);
     });
   });
 }

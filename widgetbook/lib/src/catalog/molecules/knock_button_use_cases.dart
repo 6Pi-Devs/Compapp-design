@@ -1,5 +1,7 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design_widgetbook/src/catalog/atoms/app_glass_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
+import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
@@ -23,41 +25,49 @@ KnockCooldown _boardCooldown(BuildContext context) => KnockCooldown(
   ),
 );
 
-/// One use case per state of the Molecules board: ready, and waiting with 11
-/// minutes left. The ring does not move, so no motion is frozen.
+/// One use case per state: ready, waiting with 11 minutes left, and the Clay
+/// its Glass becomes with reduce transparency, each over the four Air lights.
+/// The ring does not move, so no motion is frozen.
 WidgetbookComponent buildKnockButton() {
   return WidgetbookComponent(
     name: 'KnockButton',
     useCases: [
       _playground(),
-      WidgetbookUseCase(
-        name: 'button-ready',
-        builder: (context) => useCaseFrame(
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: KnockButton(
-              label: context.sample(en: "Who's home?", es: '¿Quién está?'),
-              onKnock: () {},
-            ),
-          ),
-        ),
-      ),
-      WidgetbookUseCase(
-        name: 'button-cooldown',
-        builder: (context) => useCaseFrame(
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: KnockButton(
-              label: context.sample(en: "Who's home?", es: '¿Quién está?'),
-              onKnock: () {},
-              cooldown: _boardCooldown(context),
-            ),
-          ),
-        ),
+      _fixed('button-ready'),
+      _fixed('button-cooldown', waiting: true),
+      _fixed(
+        'button-${GlassLook.reduceTransparency.storyName}',
+        look: GlassLook.reduceTransparency,
       ),
     ],
   );
 }
+
+WidgetbookUseCase _fixed(
+  String name, {
+  bool waiting = false,
+  GlassLook look = GlassLook.glass,
+}) {
+  return WidgetbookUseCase(
+    name: name,
+    builder: (context) => _onAir(
+      look.wrap(
+        KnockButton(
+          label: context.sample(en: "Who's home?", es: '¿Quién está?'),
+          onKnock: () {},
+          cooldown: waiting ? _boardCooldown(context) : null,
+        ),
+      ),
+    ),
+  );
+}
+
+/// [button] at the start of a strip of the four Air lights.
+Widget _onAir(Widget button) => barFrame(
+  child: AirLightsBackdrop(
+    child: Align(alignment: AlignmentDirectional.centerStart, child: button),
+  ),
+);
 
 /// Every prop of [KnockButton] as a knob: the label and the wait, which is
 /// off while the home can be asked. The wait takes the share left, its label,
@@ -102,25 +112,22 @@ WidgetbookUseCase _playground() {
         description: 'Must not be empty: an empty one falls back to the sample',
       );
 
-      return useCaseFrame(
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: KnockButton(
-            label: label.isEmpty ? sampleLabel : label,
-            onKnock: () {},
-            cooldown: waiting
-                ? KnockCooldown(
-                    remaining: rawRemaining.isNaN ? 0 : rawRemaining,
-                    label: cooldownLabel.isEmpty ? board.label : cooldownLabel,
-                    remainingLabel: remainingLabel.isEmpty
-                        ? board.remainingLabel
-                        : remainingLabel,
-                    semanticLabel: semanticLabel.isEmpty
-                        ? board.semanticLabel
-                        : semanticLabel,
-                  )
-                : null,
-          ),
+      return _onAir(
+        KnockButton(
+          label: label.isEmpty ? sampleLabel : label,
+          onKnock: () {},
+          cooldown: waiting
+              ? KnockCooldown(
+                  remaining: rawRemaining.isNaN ? 0 : rawRemaining,
+                  label: cooldownLabel.isEmpty ? board.label : cooldownLabel,
+                  remainingLabel: remainingLabel.isEmpty
+                      ? board.remainingLabel
+                      : remainingLabel,
+                  semanticLabel: semanticLabel.isEmpty
+                      ? board.semanticLabel
+                      : semanticLabel,
+                )
+              : null,
         ),
       );
     },

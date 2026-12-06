@@ -183,13 +183,12 @@ abstract final class AppSizes {
   /// Side of the glyph tile of an activity row (`size.activity-tile`).
   static const double activityTile = 40;
 
-  /// Least height of the presence switch, and of the knock button beside it
-  /// (`size.presence-control`). Both grow with their text.
+  /// The v1 height of the presence controls (`size.presence-control`). No
+  /// component uses it since #61; it stays until a breaking release.
   static const double presenceControl = 68;
 
-  /// Height of the Glasshouse presence switch on Glass
-  /// (`size.presence-switch`). [presenceControl] holds the current one until
-  /// the switch moves onto Glass (#61).
+  /// Height of the Glass presence switch, which grows with its text, and side
+  /// of the round knock button beside it (`size.presence-switch`).
   static const double presenceSwitch = 60;
 
   /// Height of a tab of the floating nav bar and of its active pill
@@ -200,11 +199,12 @@ abstract final class AppSizes {
   /// (`size.float-button`).
   static const double floatButton = 48;
 
-  /// Least width of the knock button (`size.knock-width`). It grows with its
-  /// text.
+  /// The v1 least width of the knock button (`size.knock-width`). Unused
+  /// since #61; it stays until a breaking release.
   static const double knockWidth = 96;
 
-  /// Side of the ring of the knock button while it waits (`size.knock-ring`).
+  /// Side of the ring the knock button shows in place of its glyph while it
+  /// waits (`size.knock-ring`).
   static const double knockRing = 24;
 
   /// Widest a dialog grows on a tablet or in landscape
