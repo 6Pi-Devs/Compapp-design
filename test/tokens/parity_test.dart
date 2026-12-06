@@ -406,6 +406,7 @@ void main() {
         AppMotion.floatDistance,
         _px(extensionsOf(motion, 'float')['distance']),
       );
+      expect(AppMotion.sheenSweep, extensionsOf(motion, 'sheen')['sweep']);
       final wiggle = extensionsOf(motion, 'wiggle');
       expect(AppMotion.wiggleEvery, _ms(wiggle['every']));
       expect(AppMotion.wiggleTimes, wiggle['times']);
