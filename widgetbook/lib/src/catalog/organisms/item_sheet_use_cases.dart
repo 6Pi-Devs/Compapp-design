@@ -1,4 +1,5 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design_widgetbook/src/catalog/atoms/app_glass_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
 import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
@@ -19,23 +20,33 @@ WidgetbookComponent buildItemSheet() {
     useCases: [
       _playground(),
       for (final mode in ItemSheetMode.values)
-        WidgetbookUseCase(
-          name: 'sheet-${mode.name}',
-          builder: (context) => barFrame(
-            child: _onAir(
-              ItemSheet(
-                view: _view(context, mode),
-                onConfirm: _noop,
-                onClose: _noop,
-              ),
-            ),
-          ),
-        ),
+        _fixed('sheet-${mode.name}', mode),
+      // The Clay fallback of the Glass sheet, with the nudge of the board.
+      _fixed(
+        'sheet-${GlassLook.reduceTransparency.storyName}',
+        ItemSheetMode.nudge,
+        look: GlassLook.reduceTransparency,
+      ),
     ],
   );
 }
 
 void _noop() {}
+
+WidgetbookUseCase _fixed(
+  String name,
+  ItemSheetMode mode, {
+  GlassLook look = GlassLook.glass,
+}) => WidgetbookUseCase(
+  name: name,
+  builder: (context) => barFrame(
+    child: _onAir(
+      look.wrap(
+        ItemSheet(view: _view(context, mode), onConfirm: _noop, onClose: _noop),
+      ),
+    ),
+  ),
+);
 
 /// [sheet] on the four Air lights, as over a screen: the sheet is Glass.
 Widget _onAir(Widget sheet) => AirLightsBackdrop(

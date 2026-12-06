@@ -1362,7 +1362,7 @@
         { "name": "onSubmit", "type": "ValueChanged<TaskSubmission>", "required": true, "default": "called by the button, or the keyboard's done key, with a TaskSubmission (the name in the field without the spaces around it, and the link); only while the field has more than spaces and the view is not submitting" }
       ],
       "variants": ["composer"],
-      "states": ["empty", "typing", "match", "new-task", "submitting"],
+      "states": ["empty", "typing", "match", "new-task", "submitting", "reduce-transparency"],
       "semantics": "A form container. The field is AppTextField, named by the visible label. The suggestions, when there are any, are a list node named by suggestionsLabel with one list item per suggestion, each a single button node whose name is its title and subtitle together, so the spoken name is the visible text (label in name). The chips are a container named by targetsLabel; each is an AppChip button named by its label, selected when linked, with the check and the border as the visible cue, and an item is dashed where a room is solid. The button is an AppButton named by its label, disabled until the name has more than spaces; while submitting it stays the same focusable button, ignores every activation and adds loadingLabel as its value in a live region, the field is read-only and the suggestions and chips are disabled. Calm: no danger color, never who is behind",
       "key": "tasks.composer (also tasks.composer.field, tasks.composer.suggestions, tasks.composer.suggestion.<taskId> on the button of a suggestion, tasks.composer.targets, tasks.composer.room.<roomId> and tasks.composer.item.<itemId> on a chip, and tasks.composer.submit)",
       "notes": [
@@ -1380,7 +1380,8 @@
         "Organisms/TaskComposer/composer-typing",
         "Organisms/TaskComposer/composer-match",
         "Organisms/TaskComposer/composer-new-task",
-        "Organisms/TaskComposer/composer-submitting"
+        "Organisms/TaskComposer/composer-submitting",
+        "Organisms/TaskComposer/composer-reduce-transparency"
       ]
     },
     {
@@ -1468,7 +1469,7 @@
         { "name": "onClose", "type": "VoidCallback", "required": true, "default": "called by the close button and by the Escape key" }
       ],
       "variants": ["sheet"],
-      "states": ["start", "finish", "nudge", "remind", "cooldown"],
+      "states": ["start", "finish", "nudge", "remind", "cooldown", "reduce-transparency"],
       "semantics": "A container holding the SheetHeader (the title is a heading that names the route that shows the sheet, so the route announces the question once, and takes the initial focus, then the close button), the usage as one merged MemberRow node (the member's spoken label, then the subtitle), the message as a text and the confirm button, a single button node named by its visible label (disabled in cooldown, so it is announced as unavailable and the message before it says why). Focus starts on the title once the sheet is laid out, only if the title is still attached; a rebuild never asks for it again, and a view that disables the button while it has focus moves focus to the title instead of dropping it to the route. Escape closes. Nothing is told by color alone: the wait is in the message and the disabled button",
       "key": "itemSheet.<itemId> (also sheet.title, sheet.close and sheet.handle from the header, member.<memberId> on the usage row, itemSheet.message and itemSheet.confirm)",
       "notes": [
@@ -1486,7 +1487,8 @@
         "Organisms/ItemSheet/sheet-finish",
         "Organisms/ItemSheet/sheet-nudge",
         "Organisms/ItemSheet/sheet-remind",
-        "Organisms/ItemSheet/sheet-cooldown"
+        "Organisms/ItemSheet/sheet-cooldown",
+        "Organisms/ItemSheet/sheet-reduce-transparency"
       ]
     },
     {
