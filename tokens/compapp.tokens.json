@@ -235,7 +235,8 @@
     "ribbon": { "$type": "dimension", "$value": "28px", "$description": "least height of an event ribbon, it grows with its text" },
     "calendar-day": { "$type": "dimension", "$value": "38px", "$description": "least side of the disc of a day of the month grid: today and the lens of the selected day, it grows with its number" },
     "calendar-band": { "$type": "dimension", "$value": "16px", "$description": "height of the band under the discs of a week of the month grid, where its markers and ribbons go" },
-    "calendar-marker": { "$type": "dimension", "$value": "6px", "$description": "side of the dot of a kind of event in the band of a day of the month grid" },
+    "calendar-marker": { "$type": "dimension", "$value": "6px", "$description": "side of the dot of a one-day event that is not an absence, in the band of a week of the month grid" },
+    "calendar-ribbon": { "$type": "dimension", "$value": "7px", "$description": "height of a ribbon in the band of a week of the month grid; a lane is a ribbon and a hairline, so two lanes fit the band" },
     "activity-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the glyph tile of an activity row" },
     "code-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the round glyph tile beside the title of the code card" },
     "presence-control": { "$type": "dimension", "$value": "68px", "$description": "v1 height of the presence controls; no component uses it since #61, kept until a breaking release" },
@@ -296,7 +297,8 @@
     "house-pool": { "$type": "number", "$value": 0.8, "$description": "centre of the light pool of a member on the floor of the Glasshouse, as a share of their light; a radial gradient that fades out to its edge, never a blur" },
     "house-pool-breathe": { "$type": "number", "$value": 0.55, "$description": "lowest opacity of a light pool of the Glasshouse while it breathes; under reduce motion it rests at full opacity" },
     "house-orb-glow": { "$type": "number", "$value": 0.4, "$description": "glow around an orb or a late beacon of the Glasshouse, as a share of its light; a radial gradient, never a blur" },
-    "house-outline": { "$type": "number", "$value": 0.1, "$description": "fill of the floor of the selected room of the Glasshouse, inside its outline, as a share of iris" }
+    "house-outline": { "$type": "number", "$value": 0.1, "$description": "fill of the floor of the selected room of the Glasshouse, inside its outline, as a share of iris" },
+    "ribbon-edge": { "$type": "number", "$value": 0.3, "$description": "1 px edge of a ribbon or a dot of the month grid: on-light over the light at this share, so the palest light (amber) keeps 3:1 against clay" }
   },
   "opacity": {
     "disabled-inverse-label": { "$type": "number", "$value": 0.65, "$description": "label drawn on the inverse surface, such as a snackbar action, when its control is disabled; 4.5:1 in both themes" }
