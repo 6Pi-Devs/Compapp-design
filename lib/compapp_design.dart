@@ -21,6 +21,7 @@ export 'src/atoms/app_skeleton.dart';
 export 'src/atoms/app_status_dot.dart';
 export 'src/atoms/app_switch.dart';
 export 'src/atoms/app_text_field.dart';
+export 'src/atoms/app_type_tile.dart';
 export 'src/compapp_design.dart';
 export 'src/models/activity_entry.dart';
 export 'src/models/activity_list_view.dart';

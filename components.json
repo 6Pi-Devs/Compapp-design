@@ -680,6 +680,31 @@
       ]
     },
     {
+      "id": "app-type-tile",
+      "level": "atom",
+      "class": "AppTypeTile",
+      "playground": "Atoms/AppTypeTile/playground",
+      "path": "atoms/app_type_tile.dart",
+      "props": [
+        { "name": "label", "type": "String", "required": true, "default": "the type under the glyph (\"Washing machine\"), which names the button" },
+        { "name": "icon", "type": "AppIcons", "required": true },
+        { "name": "onTap", "type": "VoidCallback?", "required": true, "default": "null disables the tile" }
+      ],
+      "variants": ["tile"],
+      "states": ["default", "disabled"],
+      "semantics": "One focusable button named by its label, activated by tap, Enter and Space; the glyph adds nothing. Disabled is a disabled button that keeps its label. At least 92 tall and 48 wide, so its hit area is above 48",
+      "key": "none (the app keys each tile by its type)",
+      "notes": [
+        "The type tile of the tap-first pickers of Compapp-app#220 (Compapp-design#70), from the \"What are you adding?\" grid of the Items · empty artboard: Clay (ClayDecoration) with radius.type-tile (28), at least size.type-tile (92) tall and as wide as it is given, a size.type-tile-glyph (40) plate of iris-soft with the glyph in iris-deep (glyph-nav, 22) over the label in font.caption at weight 700 (13/18), ink. The press of every control (PressFeedback).",
+        "Disabled: sunken Clay, the plate clay-sunken and the glyph and label ink-muted, never faded below 4.5:1.",
+        "The flow behind the picker is the app's (Compapp-app#220): the tile only reports the tap. It grows with large text: the label wraps, centred, and the tile gets taller."
+      ],
+      "stories": [
+        "Atoms/AppTypeTile/tile-default",
+        "Atoms/AppTypeTile/tile-disabled"
+      ]
+    },
+    {
       "id": "member-row",
       "level": "molecule",
       "class": "MemberRow",
