@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:compapp_design/src/atoms/app_badge.dart';
 import 'package:compapp_design/src/atoms/app_button.dart';
+import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/equal_pair.dart';
 import 'package:compapp_design/src/models/room_draw_room.dart';
 import 'package:compapp_design/src/models/room_draw_status.dart';
@@ -184,11 +185,14 @@ class _RoomDrawBoardState extends State<RoomDrawBoard> {
         mainAxisSize: MainAxisSize.min,
         spacing: _gap,
         children: [
+          // The board is a Clay group (radius.tile); the actions under it are
+          // pills.
           DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerLowest,
-              border: Border.all(color: scheme.outlineVariant),
-              borderRadius: BorderRadius.circular(AppRadius.tile),
+            decoration: ClayDecoration.of(
+              context,
+              borderRadius: const BorderRadius.all(
+                Radius.circular(AppRadius.tile),
+              ),
             ),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.sm),

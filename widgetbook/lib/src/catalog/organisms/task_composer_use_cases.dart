@@ -1,4 +1,5 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design_widgetbook/src/catalog/atoms/app_glass_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
 import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
@@ -36,27 +37,41 @@ WidgetbookComponent buildTaskComposer() {
     useCases: [
       _playground(),
       for (final state in _ComposerState.values)
-        WidgetbookUseCase(
-          name: 'composer-${state.id}',
-          builder: (context) => FrozenMotion(
-            child: barFrame(
-              // Glass over the four Air lights, as on the Tasks screen.
-              child: AirLightsBackdrop(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                child: TaskComposer(
-                  view: _stateView(context, state),
-                  onQuery: _ignore,
-                  onPick: _ignore,
-                  onLink: _ignoreTarget,
-                  onSubmit: _ignoreSubmit,
-                ),
-              ),
-            ),
-          ),
-        ),
+        _fixed('composer-${state.id}', state),
+      // The Clay fallback of the Glass form, with the match of the board.
+      _fixed(
+        'composer-${GlassLook.reduceTransparency.storyName}',
+        _ComposerState.match,
+        look: GlassLook.reduceTransparency,
+      ),
     ],
   );
 }
+
+WidgetbookUseCase _fixed(
+  String name,
+  _ComposerState state, {
+  GlassLook look = GlassLook.glass,
+}) => WidgetbookUseCase(
+  name: name,
+  builder: (context) => FrozenMotion(
+    child: barFrame(
+      // Glass over the four Air lights, as on the Tasks screen.
+      child: AirLightsBackdrop(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: look.wrap(
+          TaskComposer(
+            view: _stateView(context, state),
+            onQuery: _ignore,
+            onPick: _ignore,
+            onLink: _ignoreTarget,
+            onSubmit: _ignoreSubmit,
+          ),
+        ),
+      ),
+    ),
+  ),
+);
 
 void _ignore(String value) {}
 

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:flutter/gestures.dart' show kPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -142,11 +143,15 @@ Future<void> _open(
   TextDirection direction = TextDirection.ltr,
   VoidCallback? onConfirm,
   VoidCallback? onClose,
+  bool reduceTransparency = false,
 }) async {
   _tall(tester);
+  final sheet = _sheet(view, onConfirm: onConfirm, onClose: onClose);
   await tester.pumpWidget(
     barHost(
-      _sheet(view, onConfirm: onConfirm, onClose: onClose),
+      reduceTransparency
+          ? AppAccessibilityScope(reduceTransparency: true, child: sheet)
+          : sheet,
       theme: theme,
       width: width,
       textScale: textScale,
@@ -321,29 +326,36 @@ void main() {
   });
 
   group('surface', () {
-    testWidgets('the sheet has the sheet fill, 24 top corners, no bottom '
-        'corners and the sheet shadow', (tester) async {
+    testWidgets('the sheet is Glass with 36 top corners and no bottom '
+        'corners, and the person sits on a Clay card', (tester) async {
       await _open(tester, _view());
 
-      final box = tester.widget<DecoratedBox>(
-        find.descendant(of: _root, matching: find.byType(DecoratedBox)).first,
+      final glass = tester.widget<GlassSurface>(
+        find.descendant(of: _root, matching: find.byType(GlassSurface)),
       );
-      final decoration = box.decoration as BoxDecoration;
+      expect(
+        glass.borderRadius,
+        const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+      );
+      expect(
+        find.descendant(of: _root, matching: find.byType(BackdropFilter)),
+        findsOneWidget,
+      );
+      final card = tester.widget<DecoratedBox>(
+        find.ancestor(of: _member, matching: find.byType(DecoratedBox)).first,
+      );
+      final decoration = card.decoration as BoxDecoration;
       expect(
         decoration.color,
         CompappTheme.light.colorScheme.surfaceContainerLowest,
       );
-      expect(
-        decoration.borderRadius,
-        const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
-      );
-      expect(decoration.boxShadow, AppShadows.sheet);
+      expect(decoration.boxShadow, AppShadows.clay);
     });
 
     for (final (name, theme) in themes) {
-      testWidgets('paints its fill, the sunken card and the primary button '
-          '($name)', (tester) async {
-        await _open(tester, _view(), theme: theme);
+      testWidgets('on its Clay fallback paints the clay fill, the Clay card '
+          'and the primary button ($name)', (tester) async {
+        await _open(tester, _view(), theme: theme, reduceTransparency: true);
         final origin = tester.getTopLeft(find.byKey(barBoundaryKey));
         final scheme = theme.colorScheme;
         final sheet = tester.getRect(_root).shift(-origin);
@@ -372,7 +384,7 @@ void main() {
         expect(
           near(
             await at(Offset(card.left + 3, card.center.dy)),
-            scheme.surfaceContainerHigh,
+            scheme.surfaceContainerLowest,
           ),
           isTrue,
           reason: 'the card of the person',

@@ -184,6 +184,26 @@ List<SemanticsNode> _children(SemanticsNode node) {
 void main() {
   final themes = [('light', CompappTheme.light), ('dark', CompappTheme.dark)];
 
+  group('Glasshouse', () {
+    testWidgets('the lists are Clay cards under Title headings, and the add '
+        'action is a secondary pill', (tester) async {
+      await _pump(tester, _view());
+
+      final heading = tester.widget<Text>(find.text('Dormitorios'));
+      expect(heading.style?.fontFamily, contains(AppTypography.displayFamily));
+      expect(heading.style?.fontSize, AppTypography.title.fontSize);
+      final add = tester.widget<AppButton>(find.byKey(const Key('rooms.add')));
+      expect(add.variant, AppButtonVariant.secondary);
+      expect(add.size, AppButtonSize.md);
+      final clay = tester
+          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+          .map((box) => box.decoration)
+          .whereType<BoxDecoration>()
+          .where((d) => d.boxShadow == AppShadows.clay);
+      expect(clay, isNotEmpty, reason: 'the cards are Clay');
+    });
+  });
+
   group('content', () {
     testWidgets('lists the bedrooms, the common areas and the archived rooms '
         'under their headings, in that order', (tester) async {

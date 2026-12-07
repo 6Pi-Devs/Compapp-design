@@ -1,6 +1,8 @@
 import 'package:compapp_design/src/atoms/app_button.dart';
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/atoms/app_pebble.dart';
+import 'package:compapp_design/src/foundation/clay_decoration.dart';
+import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/member_status.dart';
 import 'package:compapp_design/src/models/member_view.dart';
@@ -19,8 +21,9 @@ import 'package:flutter/semantics.dart';
 /// areas and the archived rooms, each list under its heading, with the button
 /// that adds a room.
 ///
-/// It composes [AppButton] (add and assign), [AppPebble]s and icon buttons in
-/// a card per list, and takes plain data ([RoomEditorView]) and five
+/// It composes [AppButton] (add and assign, secondary pills), [AppPebble]s and
+/// icon buttons in a Clay card per list (`radius.tile`) under a heading in the
+/// Title style, and takes plain data ([RoomEditorView]) and five
 /// callbacks: [onAdd], [onEdit], [onArchive] and [onRestore] (the room id) and
 /// [onAssign] (the room id and the member id). It owns no data: a tap only
 /// calls back, and the app answers with a new view. A bedroom that has members
@@ -309,7 +312,8 @@ class _RoomEditorState extends State<RoomEditor> {
             action: AppButton(
               key: const Key('rooms.add'),
               label: view.addLabel,
-              variant: AppButtonVariant.ghost,
+              variant: AppButtonVariant.secondary,
+              size: AppButtonSize.md,
               icon: AppIcons.add,
               onPressed: hasLimit ? null : widget.onAdd,
               focusNode: _addNode,
@@ -397,7 +401,7 @@ class _Section extends StatelessWidget {
                 header: true,
                 child: Text(
                   title,
-                  style: AppTypography.label.copyWith(color: scheme.onSurface),
+                  style: AppTypography.title.copyWith(color: scheme.onSurface),
                 ),
               ),
               ?action,
@@ -411,27 +415,25 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// The surface of a list: the card color with a hairline edge.
+/// The surface of a list: a Clay group with `radius.tile`.
 class _Card extends StatelessWidget {
   const new({required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-      ),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: ClayDecoration.of(
+      context,
+      borderRadius: const BorderRadius.all(Radius.circular(AppRadius.tile)),
+    ),
+    child: ClayGroupScope(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: _gap),
         child: child,
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// A list node with [children] separated by hairlines.
@@ -824,7 +826,8 @@ class _RoomRowState extends State<_RoomRow> {
                     key: Key('rooms.assign.${room.room.id}'),
                     label: widget.assignLabel,
                     semanticLabel: room.assignLabel,
-                    variant: AppButtonVariant.ghost,
+                    variant: AppButtonVariant.secondary,
+                    size: AppButtonSize.md,
                     icon: AppIcons.visit,
                     focusNode: _assignNode,
                     expanded: open,
