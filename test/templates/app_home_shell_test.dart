@@ -425,11 +425,36 @@ void main() {
       );
     });
 
+    testWidgets('paints Air once, behind a transparent Scaffold', (
+      tester,
+    ) async {
+      await _pump(tester, _shell(tester));
+      expect(find.byType(AppAirBackground), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.byType(Scaffold),
+          matching: find.byType(AppAirBackground),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+        Colors.transparent,
+      );
+    });
+
     testWidgets('draws the page and the nav bar of each theme', (tester) async {
       for (final (name, theme) in themes) {
         await _pump(
           tester,
-          RepaintBoundary(key: const Key('boundary'), child: _shell(tester)),
+          // Plain Air, so the ground is one colour a pixel can be held to.
+          AppAccessibilityScope(
+            reduceTransparency: true,
+            child: RepaintBoundary(
+              key: const Key('boundary'),
+              child: _shell(tester),
+            ),
+          ),
           theme: theme,
         );
         final scheme = theme.colorScheme;
@@ -444,7 +469,11 @@ void main() {
           Offset(180, tester.getRect(_body).bottom - 2),
         );
         expect(navColor, scheme.surfaceContainerLowest, reason: name);
-        expect(bodyColor, theme.scaffoldBackgroundColor, reason: name);
+        expect(
+          bodyColor,
+          theme.extension<AppColors>()!.air,
+          reason: '$name: the body is on the Air of the shell',
+        );
         expect(
           navColor,
           isNot(bodyColor),
@@ -632,14 +661,17 @@ void main() {
       var bell = 0;
       Future<void> pump(double keyboard) => _pump(
         tester,
-        RepaintBoundary(
-          key: const Key('boundary'),
-          child: _shell(
-            tester,
-            onActivity: () => bell++,
-            body: const Align(
-              alignment: Alignment.bottomCenter,
-              child: SizedBox(key: Key('test.body'), width: 40, height: 40),
+        AppAccessibilityScope(
+          reduceTransparency: true,
+          child: RepaintBoundary(
+            key: const Key('boundary'),
+            child: _shell(
+              tester,
+              onActivity: () => bell++,
+              body: const Align(
+                alignment: Alignment.bottomCenter,
+                child: SizedBox(key: Key('test.body'), width: 40, height: 40),
+              ),
             ),
           ),
         ),
@@ -662,7 +694,7 @@ void main() {
       expect(bell, 0, reason: 'the hidden bell takes no tap');
       expect(
         painted,
-        CompappTheme.light.scaffoldBackgroundColor,
+        CompappTheme.light.extension<AppColors>()!.air,
         reason: 'nothing of the bar is painted over the body',
       );
 

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:compapp_design/src/atoms/app_air_background.dart';
 import 'package:compapp_design/src/models/member_view.dart';
 import 'package:compapp_design/src/models/nav_destination_view.dart';
 import 'package:compapp_design/src/molecules/app_nav_bar.dart';
@@ -252,64 +253,69 @@ class _AppHomeShellState extends State<AppHomeShell> {
 
     return FocusTraversalGroup(
       policy: _policy,
-      child: Scaffold(
-        body: _ShellLayout(
-          collapsible: keyboardUp,
-          onCollapsedChanged: _collapsedChanged,
-          header: FocusTraversalOrder(
-            order: const NumericFocusOrder(0),
-            child: ExcludeFocus(
-              excluding: _barCollapsed,
-              child: Focus(
-                focusNode: _barFocus,
-                child: AppTopBar.home(
-                  title: widget.title,
-                  subtitle: widget.subtitle,
-                  activityLabel: widget.activityLabel,
-                  unreadCount: widget.unreadCount,
-                  onActivity: widget.onActivity,
-                  me: widget.me,
-                  accountLabel: widget.accountLabel,
-                  onAccount: widget.onAccount,
-                  namesRoute: true,
+      // Air once, behind the bar, the body of every tab and the nav bar: the
+      // Scaffold is transparent over it and a tab body paints no ground.
+      child: AppAirBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: _ShellLayout(
+            collapsible: keyboardUp,
+            onCollapsedChanged: _collapsedChanged,
+            header: FocusTraversalOrder(
+              order: const NumericFocusOrder(0),
+              child: ExcludeFocus(
+                excluding: _barCollapsed,
+                child: Focus(
+                  focusNode: _barFocus,
+                  child: AppTopBar.home(
+                    title: widget.title,
+                    subtitle: widget.subtitle,
+                    activityLabel: widget.activityLabel,
+                    unreadCount: widget.unreadCount,
+                    onActivity: widget.onActivity,
+                    me: widget.me,
+                    accountLabel: widget.accountLabel,
+                    onAccount: widget.onAccount,
+                    namesRoute: true,
+                  ),
                 ),
               ),
             ),
-          ),
-          body: FocusTraversalOrder(
-            order: const NumericFocusOrder(1),
-            child: Focus(
-              focusNode: _bodyFocus,
-              child: FocusTraversalGroup(
-                child: Builder(
-                  // Read below the Scaffold, which has already taken the
-                  // keyboard out of what the body sees.
-                  builder: (context) => MediaQuery.removePadding(
-                    context: context,
-                    removeTop: true,
-                    removeBottom: true,
-                    child: widget.body,
+            body: FocusTraversalOrder(
+              order: const NumericFocusOrder(1),
+              child: Focus(
+                focusNode: _bodyFocus,
+                child: FocusTraversalGroup(
+                  child: Builder(
+                    // Read below the Scaffold, which has already taken the
+                    // keyboard out of what the body sees.
+                    builder: (context) => MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      removeBottom: true,
+                      child: widget.body,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-        // The bottom bar of the Scaffold, so a SnackBar sits above it. It
-        // stays at the bottom of the screen and the keyboard covers it.
-        bottomNavigationBar: FocusTraversalOrder(
-          order: const NumericFocusOrder(2),
-          child: ExcludeSemantics(
-            excluding: keyboardUp,
-            child: ExcludeFocus(
+          // The bottom bar of the Scaffold, so a SnackBar sits above it. It
+          // stays at the bottom of the screen and the keyboard covers it.
+          bottomNavigationBar: FocusTraversalOrder(
+            order: const NumericFocusOrder(2),
+            child: ExcludeSemantics(
               excluding: keyboardUp,
-              child: Focus(
-                focusNode: _navFocus,
-                child: AppNavBar(
-                  destinations: widget.destinations,
-                  selectedIndex: widget.selectedIndex,
-                  onSelected: widget.onTabSelected,
-                  semanticLabel: widget.navigationLabel,
+              child: ExcludeFocus(
+                excluding: keyboardUp,
+                child: Focus(
+                  focusNode: _navFocus,
+                  child: AppNavBar(
+                    destinations: widget.destinations,
+                    selectedIndex: widget.selectedIndex,
+                    onSelected: widget.onTabSelected,
+                    semanticLabel: widget.navigationLabel,
+                  ),
                 ),
               ),
             ),
