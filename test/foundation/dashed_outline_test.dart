@@ -140,4 +140,70 @@ void main() {
       expect(gap, moreOrLessEquals(2 * AppSizes.dashGap, epsilon: 1e-3));
     });
   });
+
+  group('paintDashedPath', () {
+    List<(Path, Paint)> draw(Path path, {StrokeJoin? join}) {
+      final canvas = TestRecordingCanvas();
+      if (join == null) {
+        paintDashedPath(
+          canvas,
+          path,
+          color: _color,
+          width: 1.6,
+          dash: 5,
+          gap: 5,
+        );
+      } else {
+        paintDashedPath(
+          canvas,
+          path,
+          color: _color,
+          width: 1.6,
+          dash: 5,
+          gap: 5,
+          join: join,
+        );
+      }
+      return [
+        for (final call in canvas.invocations)
+          if (call.invocation.memberName == #drawPath)
+            (
+              call.invocation.positionalArguments[0] as Path,
+              call.invocation.positionalArguments[1] as Paint,
+            ),
+      ];
+    }
+
+    test('draws its own dash and gap along every contour', () {
+      // Two lines of 48: dashes start at 0, 10, 20, 30 and 40 on each.
+      final drawn = draw(
+        Path()
+          ..moveTo(0, 0)
+          ..lineTo(48, 0)
+          ..moveTo(0, 10)
+          ..lineTo(48, 10),
+      );
+
+      expect(drawn, hasLength(10));
+      for (final (path, paint) in drawn) {
+        expect(_length(path), lessThanOrEqualTo(5 + 1e-6));
+        expect(paint.strokeWidth, moreOrLessEquals(1.6, epsilon: 1e-6));
+        expect(paint.color.toARGB32(), _color.toARGB32());
+        expect(paint.style, PaintingStyle.stroke);
+      }
+    });
+
+    test('joins corners with a miter unless told otherwise', () {
+      final corner = Path()
+        ..moveTo(0, 0)
+        ..lineTo(3, 0)
+        ..lineTo(3, 3);
+
+      expect(draw(corner).single.$2.strokeJoin, StrokeJoin.miter);
+      expect(
+        draw(corner, join: StrokeJoin.round).single.$2.strokeJoin,
+        StrokeJoin.round,
+      );
+    });
+  });
 }
