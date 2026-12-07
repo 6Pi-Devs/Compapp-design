@@ -1037,15 +1037,39 @@
         { "name": "title", "type": "String", "required": true },
         { "name": "body", "type": "String", "required": true },
         { "name": "actionLabel", "type": "String?", "required": false, "default": "null or empty leaves the action out" },
-        { "name": "onAction", "type": "VoidCallback?", "required": false, "default": "null disables the action" }
+        { "name": "onAction", "type": "VoidCallback?", "required": false, "default": "null disables the action" },
+        { "name": "illustration", "type": "AppEmptyIllustration", "required": false, "default": "rooms; items (a washing machine and an oven, as on the artboard), tasks (a board of chores and a bucket), calendar (a desk calendar and a clock block), activity (a board of messages and a letterbox), rooms (a bedroom and a study with the furniture of the Glasshouse)" },
+        { "name": "illustrationLabel", "type": "String?", "required": false, "default": "null or empty keeps the illustration decorative, excluded from semantics; set: an image node named by it, read before the text" },
+        { "name": "floating", "type": "bool", "required": false, "default": "true: Glass, the panel of an empty screen; false: Clay, for a state that stands in for the content of a list or a card (ActivityList, FloorplanMap pass it), as Glass never sits inside a scrolling list" }
       ],
-      "variants": ["with-action", "without-action"],
-      "states": ["default"],
-      "semantics": "One group: the title and the body are a single text node read together, followed by the action as a focusable button named by its label (44 drawn, 48 hit area). The dashed plan motif is decorative and excluded. The copy never blames anyone. Content is centered and wraps with large text instead of clipping, so at large text it can be taller than the screen: it must sit in a scrollable screen",
-      "key": "emptyState.<part> (motif, title, body, action)",
+      "variants": ["items", "tasks", "calendar", "activity", "rooms"],
+      "states": ["with-action", "without-action", "reduce-transparency"],
+      "semantics": "One group: the illustration is decorative and excluded unless illustrationLabel names it (then an image node read first), the title and the body are a single text node read together, followed by the action as a focusable button named by its label (44 drawn, 48 hit area). The copy never blames anyone. Content is centered and wraps with large text instead of clipping, so the panel grows and at large text it can be taller than the screen: it must sit in a scrollable screen",
+      "key": "emptyState.<part> (illustration, title, body, action)",
+      "notes": [
+        "Glasshouse (Compapp-design#70), from the Items · empty artboard: a Glass panel (GlassSurface, radius.sheet 36) with the illustration, the title in font.title, the body in font.body (ink-muted) and the primary AppButton. Padding 8 above, 20 on the sides and below, as on the artboard. It is the one glass surface of an empty screen besides the nav bar, so it counts towards the screen's AppGlassGroup; under reduce transparency or high contrast it is Clay.",
+        "The illustrations are drawn in code through IsometricProjection (foundation/, the only isometric math): a missing thing is a box with a top of clay at decor.illustration-top (85%), a front face of clay at decor.illustration-front (55%) and a side of iris-soft at decor.illustration-side (70%), outlined in iris with dashes of size.wire-dash on and size.wire-dash-gap off (5 and 5), size.illustration-stroke (1.6) wide, and details on its front face in the soft fills (foil-sky, ember-soft, mint-soft, foil-butter, iris-soft) outlined in iris. The rooms scene stands the furniture of the Glasshouse (GlasshouseFurniture) on two dashed floors, in the Glasshouse colours. A glow of iris-deep at decor.illustration-shadow (14%) lies under each scene, a radial gradient, no blur.",
+        "Static: the marching dashes and the float of the artboard are left out, so the illustration costs nothing per frame (no ticker, its own RepaintBoundary). It is size.illustration-width by size.illustration-height (300 by 150) and scales down to fit a narrower panel; each scene is fitted in that box and keeps its proportions.",
+        "Only items has an artboard; tasks, calendar, activity and rooms follow its rules. The app picks the scene; the default, rooms, is the closest to the v1 plan motif it replaces, so a screen that passes none still shows a home.",
+        "The panel takes the width it is given and adds no margin of its own: the screen places it (16 from the edges on the artboard). The v1 dashed motif (80 by 60) is gone; its tokens size.empty-motif-width and -height stay until a breaking release.",
+        "Goldens render en only, as every catalog golden; the Spanish copy is in the stories for the catalog's locale addon."
+      ],
       "stories": [
-        "Molecules/AppEmptyState/with-action-default",
-        "Molecules/AppEmptyState/without-action-default"
+        "Molecules/AppEmptyState/items-with-action",
+        "Molecules/AppEmptyState/items-without-action",
+        "Molecules/AppEmptyState/items-reduce-transparency",
+        "Molecules/AppEmptyState/tasks-with-action",
+        "Molecules/AppEmptyState/tasks-without-action",
+        "Molecules/AppEmptyState/tasks-reduce-transparency",
+        "Molecules/AppEmptyState/calendar-with-action",
+        "Molecules/AppEmptyState/calendar-without-action",
+        "Molecules/AppEmptyState/calendar-reduce-transparency",
+        "Molecules/AppEmptyState/activity-with-action",
+        "Molecules/AppEmptyState/activity-without-action",
+        "Molecules/AppEmptyState/activity-reduce-transparency",
+        "Molecules/AppEmptyState/rooms-with-action",
+        "Molecules/AppEmptyState/rooms-without-action",
+        "Molecules/AppEmptyState/rooms-reduce-transparency"
       ]
     },
     {

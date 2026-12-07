@@ -4,6 +4,7 @@ import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/models/activity_entry.dart';
 import 'package:compapp_design/src/models/activity_list_view.dart';
+import 'package:compapp_design/src/models/app_empty_illustration.dart';
 import 'package:compapp_design/src/molecules/activity_row.dart';
 import 'package:compapp_design/src/molecules/app_empty_state.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
@@ -267,6 +268,8 @@ Widget _empty(ActivityListView view) => KeyedSubtree(
     key: const Key('activity.empty'),
     title: view.emptyTitle,
     body: view.emptyBody,
+    illustration: AppEmptyIllustration.activity,
+    floating: false,
   ),
 );
 
