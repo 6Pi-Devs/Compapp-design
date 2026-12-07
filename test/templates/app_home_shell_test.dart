@@ -1,6 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -458,10 +459,17 @@ void main() {
           theme: theme,
         );
         final scheme = theme.colorScheme;
+        // Inside the inset of the floating bar, clear of its tabs.
+        final nav = tester.getRect(
+          find.descendant(
+            of: _navLandmark,
+            matching: find.byType(GlassSurface),
+          ),
+        );
         final navColor = await paintedColorAt(
           tester,
           const Key('boundary'),
-          const Offset(2, 640 - 2),
+          Offset(nav.left + AppSizes.navInset / 2, nav.center.dy),
         );
         final bodyColor = await paintedColorAt(
           tester,
@@ -494,7 +502,11 @@ void main() {
       await _pump(tester, _shell(tester), statusBar: 40, homeIndicator: 34);
 
       expect(tester.getRect(_heading).top, plainBar + 40);
-      expect(tester.getSize(_navLandmark).height, plainNav + 34);
+      // The indicator replaces the 16 bottom margin of the floating bar.
+      expect(
+        tester.getSize(_navLandmark).height,
+        plainNav - AppSpacing.md + 34,
+      );
       expect(tester.getRect(_navLandmark).bottom, 640);
       expect(
         tester.getRect(_nav('home')).bottom,

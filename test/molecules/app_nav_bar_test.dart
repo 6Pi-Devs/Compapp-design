@@ -1,4 +1,5 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -8,7 +9,6 @@ import '../helpers/bar_host.dart';
 import '../helpers/bundled_fonts.dart';
 import '../helpers/contrast.dart';
 import '../helpers/painted_color.dart';
-import '../helpers/painted_pixels.dart';
 import '../helpers/word_breaks.dart';
 
 const _destinations = [
@@ -37,17 +37,24 @@ AppNavBar _bar({
 
 Finder _destination(String id) => find.byKey(Key('nav.$id'));
 
-SemanticsNode _node(WidgetTester tester, String id) => tester.getSemantics(
-  find.descendant(of: _destination(id), matching: find.byType(TextButton)),
-);
+Finder _glyph(String id) =>
+    find.descendant(of: _destination(id), matching: find.byType(AppIcon));
 
-/// The plate behind the icon of [id]: the `Container` that holds its icon.
-Finder _plate(String id) => find.ancestor(
-  of: find.descendant(of: _destination(id), matching: find.byType(AppIcon)),
-  matching: find.byType(Container),
-);
+Finder _label(String id, String label) =>
+    find.descendant(of: _destination(id), matching: find.text(label));
+
+double _width(WidgetTester tester, String id) =>
+    tester.getSize(_destination(id)).width;
+
+SemanticsNode _node(WidgetTester tester, String id) =>
+    tester.getSemantics(_destination(id));
+
+Color _labelColor(WidgetTester tester, String id, String label) =>
+    tester.widget<Text>(_label(id, label)).style!.color!;
 
 void main() {
+  setUpAll(loadBundledFonts);
+
   group('destinations', () {
     testWidgets('shows an icon and a label for each, keyed by its id', (
       tester,
@@ -56,22 +63,9 @@ void main() {
 
       for (final destination in _destinations) {
         expect(_destination(destination.id), findsOneWidget);
+        expect(_label(destination.id, destination.label), findsOneWidget);
         expect(
-          find.descendant(
-            of: _destination(destination.id),
-            matching: find.text(destination.label),
-          ),
-          findsOneWidget,
-        );
-        expect(
-          tester
-              .widget<AppIcon>(
-                find.descendant(
-                  of: _destination(destination.id),
-                  matching: find.byType(AppIcon),
-                ),
-              )
-              .icon,
+          tester.widget<AppIcon>(_glyph(destination.id)).icon,
           destination.icon,
         );
       }
@@ -89,13 +83,23 @@ void main() {
       );
     });
 
-    testWidgets('they share the width equally', (tester) async {
-      await tester.pumpWidget(barHost(_bar()));
+    testWidgets('the selected tab is 1.7 times as wide as the others', (
+      tester,
+    ) async {
+      for (var selected = 0; selected < _destinations.length; selected++) {
+        await tester.pumpWidget(barHost(_bar(selected: selected)));
+        await tester.pumpAndSettle();
+        final widths = [for (final d in _destinations) _width(tester, d.id)];
+        final unit = widths[(selected + 1) % widths.length];
 
-      final widths = {
-        for (final d in _destinations) tester.getSize(_destination(d.id)).width,
-      };
-      expect(widths, hasLength(1));
+        for (final (index, width) in widths.indexed) {
+          expect(
+            width / unit,
+            closeTo(index == selected ? AppNavBar.activeFlex : 1, 0.01),
+            reason: 'selected $selected, tab $index',
+          );
+        }
+      }
     });
 
     testWidgets('a tap calls onSelected with the index, selected or not', (
@@ -120,125 +124,175 @@ void main() {
     });
   });
 
+  group('material', () {
+    testWidgets('the bar is one Glass surface, floating 16 from the edges', (
+      tester,
+    ) async {
+      await tester.pumpWidget(barHost(_bar()));
+
+      expect(find.byType(GlassSurface), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      final bar = inBarHost(tester, find.byType(AppNavBar));
+      final glass = inBarHost(tester, find.byType(GlassSurface));
+      expect(glass.left - bar.left, AppSpacing.md);
+      expect(bar.right - glass.right, AppSpacing.md);
+      expect(bar.bottom - glass.bottom, AppSpacing.md);
+      expect(glass.top - bar.top, AppSpacing.sm);
+      expect(
+        glass.height,
+        AppSizes.navTab + 2 * AppSizes.navInset,
+        reason: 'a 56 tab inside the 6 inset',
+      );
+    });
+
+    testWidgets('reduce transparency and high contrast make it Clay', (
+      tester,
+    ) async {
+      for (final scope in [
+        (Widget child) =>
+            AppAccessibilityScope(reduceTransparency: true, child: child),
+        (Widget child) =>
+            AppAccessibilityScope(highContrast: true, child: child),
+      ]) {
+        await tester.pumpWidget(barHost(scope(_bar())));
+
+        expect(find.byType(BackdropFilter), findsNothing);
+        expect(find.byType(GlassSurface), findsOneWidget);
+      }
+    });
+  });
+
   group('selected look', () {
     for (final (name, theme) in themes) {
-      testWidgets('the plate is primary-soft with a primary border ($name)', (
+      testWidgets('an iris pill lies under the selected tab only ($name)', (
         tester,
       ) async {
         await tester.pumpWidget(barHost(_bar(selected: 1), theme: theme));
         await tester.pumpAndSettle();
         final scheme = theme.colorScheme;
-        final origin = tester.getTopLeft(find.byKey(barBoundaryKey));
-        final plate = tester.getRect(_plate('things')).shift(-origin);
 
-        // Inside the border, away from the glyph: the fill.
-        expect(
-          await paintedColorAt(
+        Future<Color> beside(String id) {
+          final tab = inBarHost(tester, _destination(id));
+          return paintedColorAt(
             tester,
             barBoundaryKey,
-            Offset(plate.left + 4, plate.center.dy),
-          ),
-          isSameColorAs(scheme.primaryContainer),
-          reason: 'fill',
-        );
-        // On the border.
-        expect(
-          await paintedColorAt(
-            tester,
-            barBoundaryKey,
-            Offset(plate.left + 0.5, plate.center.dy),
-          ),
-          isSameColorAs(scheme.primary),
-          reason: 'border',
-        );
-      });
+            Offset(tab.left + AppSpacing.md, tab.center.dy),
+          );
+        }
 
-      testWidgets('an unselected plate has neither fill nor border ($name)', (
-        tester,
-      ) async {
-        await tester.pumpWidget(barHost(_bar(selected: 1), theme: theme));
-        await tester.pumpAndSettle();
-        final origin = tester.getTopLeft(find.byKey(barBoundaryKey));
-        final plate = tester.getRect(_plate('home')).shift(-origin);
-
-        for (final dx in [0.5, 4.0]) {
+        expect(await beside('things'), isSameColorAs(scheme.primary));
+        for (final id in ['home', 'tasks', 'calendar']) {
           expect(
-            await paintedColorAt(
-              tester,
-              barBoundaryKey,
-              Offset(plate.left + dx, plate.center.dy),
-            ),
-            isSameColorAs(theme.colorScheme.surfaceContainerLowest),
-            reason: 'dx $dx',
+            await beside(id),
+            isNot(isSameColorAs(scheme.primary)),
+            reason: id,
           );
         }
       });
 
-      testWidgets('selected ink and muted ink ($name)', (tester) async {
+      testWidgets('on-iris on the pill and ink-muted off it ($name)', (
+        tester,
+      ) async {
         await tester.pumpWidget(barHost(_bar(selected: 1), theme: theme));
         await tester.pumpAndSettle();
         final scheme = theme.colorScheme;
 
-        Color labelColor(String id, String label) => tester
-            .widget<Text>(
-              find.descendant(of: _destination(id), matching: find.text(label)),
-            )
-            .style!
-            .color!;
-        Color glyphColor(String id) => tester
-            .widget<AppIcon>(
-              find.descendant(
-                of: _destination(id),
-                matching: find.byType(AppIcon),
-              ),
-            )
-            .color!;
-
-        expect(labelColor('things', 'Things'), scheme.onSurface);
-        expect(glyphColor('things'), scheme.onSurface);
-        expect(labelColor('home', 'Home'), scheme.onSurfaceVariant);
-        expect(glyphColor('home'), scheme.onSurfaceVariant);
+        expect(_labelColor(tester, 'things', 'Things'), scheme.onPrimary);
+        expect(
+          tester.widget<AppIcon>(_glyph('things')).color,
+          scheme.onPrimary,
+        );
+        expect(_labelColor(tester, 'home', 'Home'), scheme.onSurfaceVariant);
+        expect(
+          tester.widget<AppIcon>(_glyph('home')).color,
+          scheme.onSurfaceVariant,
+        );
       });
     }
 
-    testWidgets('the selected destination differs by shape, not only color', (
+    testWidgets('the selected tab differs by shape, not only by colour', (
       tester,
     ) async {
       await tester.pumpWidget(barHost(_bar(selected: 1)));
 
-      final selected = tester.widget<Container>(_plate('things').first);
-      final other = tester.widget<Container>(_plate('home').first);
-
-      expect(selected.foregroundDecoration, isNotNull);
-      expect(other.foregroundDecoration, isNull);
-      final border =
-          (selected.foregroundDecoration! as BoxDecoration).border! as Border;
-      expect(border.top.width, AppSizes.borderEmphasis);
-    });
-
-    testWidgets('the layout does not move when the selection does', (
-      tester,
-    ) async {
-      await tester.pumpWidget(barHost(_bar()));
-      final before = tester.getRect(_destination('things'));
-      final beforeIcon = tester.getRect(
-        find.descendant(
-          of: _destination('things'),
-          matching: find.byType(AppIcon),
-        ),
+      // The selected label sits beside its icon, in the 14 px label style.
+      final glyph = tester.getRect(_glyph('things'));
+      final label = tester.getRect(_label('things', 'Things'));
+      expect(label.left, greaterThan(glyph.right));
+      expect(label.center.dy, closeTo(glyph.center.dy, 1));
+      expect(
+        tester.widget<Text>(_label('things', 'Things')).style!.fontSize,
+        AppTypography.labelSm.fontSize,
       );
 
-      await tester.pumpWidget(barHost(_bar(selected: 1)));
-
-      expect(tester.getRect(_destination('things')), before);
+      // The others put it under the icon, in the 12 px nav label style.
+      final otherGlyph = tester.getRect(_glyph('home'));
+      final otherLabel = tester.getRect(_label('home', 'Home'));
+      expect(otherLabel.top, greaterThan(otherGlyph.bottom));
+      expect(otherLabel.center.dx, closeTo(otherGlyph.center.dx, 1));
       expect(
-        tester.getRect(
-          find.descendant(
-            of: _destination('things'),
-            matching: find.byType(AppIcon),
-          ),
-        ),
-        beforeIcon,
+        tester.widget<Text>(_label('home', 'Home')).style!.fontSize,
+        AppTypography.navLabel.fontSize,
+      );
+    });
+  });
+
+  group('motion', () {
+    testWidgets('the pill slides and widens under the new tab', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(barHost(_bar()));
+      final unit = _width(tester, 'tasks');
+      final total = tester.getSize(find.byType(AppNavBar)).width;
+
+      await tester.pumpWidget(barHost(_bar(selected: 1)));
+      await tester.pump(const Duration(milliseconds: 60));
+
+      final home = _width(tester, 'home');
+      final things = _width(tester, 'things');
+      expect(home, inExclusiveRange(unit, unit * AppNavBar.activeFlex));
+      expect(things, inExclusiveRange(unit, unit * AppNavBar.activeFlex));
+      expect(
+        home + things,
+        closeTo(unit * (1 + AppNavBar.activeFlex), 0.01),
+        reason: 'the extra width passes from one tab to the other',
+      );
+      expect(_node(tester, 'things'), isSemantics(isSelected: true));
+
+      await tester.pumpAndSettle();
+      expect(_width(tester, 'home'), closeTo(unit, 0.01));
+      expect(
+        _width(tester, 'things'),
+        closeTo(unit * AppNavBar.activeFlex, 0.01),
+      );
+      expect(tester.getSize(find.byType(AppNavBar)).width, total);
+      handle.dispose();
+    });
+
+    testWidgets('the colour of a tab follows the pill', (tester) async {
+      final scheme = CompappTheme.light.colorScheme;
+      await tester.pumpWidget(barHost(_bar()));
+
+      await tester.pumpWidget(barHost(_bar(selected: 1)));
+      await tester.pump(const Duration(milliseconds: 60));
+
+      final color = _labelColor(tester, 'things', 'Things');
+      expect(color, isNot(scheme.onPrimary));
+      expect(color, isNot(scheme.onSurfaceVariant));
+    });
+
+    testWidgets('with reduce motion the pill jumps', (tester) async {
+      await tester.pumpWidget(barHost(_bar(), disableAnimations: true));
+      final unit = _width(tester, 'tasks');
+
+      await tester.pumpWidget(
+        barHost(_bar(selected: 3), disableAnimations: true),
+      );
+      await tester.pump();
+
+      expect(_width(tester, 'home'), closeTo(unit, 0.01));
+      expect(
+        _width(tester, 'calendar'),
+        closeTo(unit * AppNavBar.activeFlex, 0.01),
       );
     });
   });
@@ -288,24 +342,27 @@ void main() {
       expect(find.byType(AppBadge), findsNothing);
     });
 
-    testWidgets('sits at the top end of the plate, clear of the icon', (
+    testWidgets('sits at the top end of the icon, clear of it and the label', (
       tester,
     ) async {
-      for (final direction in TextDirection.values) {
-        await tester.pumpWidget(barHost(_bar(), direction: direction));
-        final badge = tester.getRect(find.byType(AppBadge));
-        final icon = tester.getRect(
-          find.descendant(
-            of: _destination('calendar'),
-            matching: find.byType(AppIcon),
-          ),
-        );
+      for (final selected in [0, 3]) {
+        for (final direction in TextDirection.values) {
+          await tester.pumpWidget(
+            barHost(_bar(selected: selected), direction: direction),
+          );
+          final badge = tester.getRect(find.byType(AppBadge));
+          final icon = tester.getRect(_glyph('calendar'));
+          final label = tester.getRect(_label('calendar', 'Calendar'));
+          final reason = 'selected $selected, $direction';
 
-        expect(badge.overlaps(icon), isFalse, reason: '$direction');
-        if (direction == TextDirection.ltr) {
-          expect(badge.center.dx, greaterThan(icon.center.dx));
-        } else {
-          expect(badge.center.dx, lessThan(icon.center.dx));
+          expect(badge.overlaps(icon), isFalse, reason: reason);
+          expect(badge.overlaps(label), isFalse, reason: reason);
+          expect(badge.top, closeTo(icon.top, 0.5), reason: reason);
+          if (direction == TextDirection.ltr) {
+            expect(badge.left, closeTo(icon.right, 0.5), reason: reason);
+          } else {
+            expect(badge.right, closeTo(icon.left, 0.5), reason: reason);
+          }
         }
       }
     });
@@ -414,7 +471,7 @@ void main() {
   });
 
   group('targets', () {
-    testWidgets('every destination is at least 48 wide and 52 tall', (
+    testWidgets('every destination is at least 48 wide and 56 tall', (
       tester,
     ) async {
       await tester.pumpWidget(barHost(_bar()));
@@ -422,7 +479,7 @@ void main() {
       for (final d in _destinations) {
         final size = tester.getSize(_destination(d.id));
         expect(size.width, greaterThanOrEqualTo(AppSizes.minTarget));
-        expect(size.height, greaterThanOrEqualTo(AppSizes.controlLg));
+        expect(size.height, greaterThanOrEqualTo(AppSizes.navTab));
       }
     });
 
@@ -448,25 +505,11 @@ void main() {
 
   group('contrast', () {
     for (final (name, theme) in themes) {
-      test('text 4.5:1 and graphics 3:1 on every surface ($name)', () {
+      test('the content of the pill keeps 4.5:1 on it ($name)', () {
         final scheme = theme.colorScheme;
-        final surface = scheme.surfaceContainerLowest;
         expectContrast(
-          {
-            'selected label/surface': (scheme.onSurface, surface),
-            'muted label/surface': (scheme.onSurfaceVariant, surface),
-            'selected glyph/plate': (scheme.onSurface, scheme.primaryContainer),
-            'muted glyph/surface': (scheme.onSurfaceVariant, surface),
-          },
+          {'label/pill': (scheme.onPrimary, scheme.primary)},
           minimum: 4.5,
-          reason: name,
-        );
-        expectContrast(
-          {
-            'plate border/surface': (scheme.primary, surface),
-            'plate border/plate': (scheme.primary, scheme.primaryContainer),
-          },
-          minimum: 3,
           reason: name,
         );
       });
@@ -474,53 +517,68 @@ void main() {
   });
 
   group('right to left', () {
-    testWidgets('the order mirrors and the selected plate follows', (
-      tester,
-    ) async {
+    testWidgets('the order mirrors and the pill follows', (tester) async {
       await tester.pumpWidget(barHost(_bar(selected: 3)));
       final ltr = <double>[
         for (final d in _destinations) tester.getCenter(_destination(d.id)).dx,
       ];
       expect(ltr, orderedEquals(ltr.toList()..sort()));
-      expect(tester.getCenter(_plate('calendar').first).dx, greaterThan(180));
+      final calendar = inBarHost(tester, _destination('calendar'));
+      expect(calendar.center.dx, greaterThan(180));
+      expect(
+        await paintedColorAt(
+          tester,
+          barBoundaryKey,
+          Offset(calendar.left + AppSpacing.md, calendar.center.dy),
+        ),
+        isSameColorAs(CompappTheme.light.colorScheme.primary),
+      );
 
       await tester.pumpWidget(
         barHost(_bar(selected: 3), direction: TextDirection.rtl),
       );
+      await tester.pumpAndSettle();
       final rtl = <double>[
         for (final d in _destinations) tester.getCenter(_destination(d.id)).dx,
       ];
 
       expect(rtl, orderedEquals(rtl.toList()..sort((a, b) => b.compareTo(a))));
-      expect(tester.getCenter(_plate('calendar').first).dx, lessThan(180));
+      final mirrored = inBarHost(tester, _destination('calendar'));
+      expect(mirrored.center.dx, lessThan(180));
+      expect(
+        await paintedColorAt(
+          tester,
+          barBoundaryKey,
+          Offset(mirrored.right - AppSpacing.md, mirrored.center.dy),
+        ),
+        isSameColorAs(CompappTheme.light.colorScheme.primary),
+      );
     });
   });
 
   group('inset and asserts', () {
-    testWidgets('the surface runs under the bottom inset', (tester) async {
+    testWidgets('the bottom inset replaces the margin when it is larger', (
+      tester,
+    ) async {
       await tester.pumpWidget(barHost(_bar()));
       final plain = tester.getSize(find.byType(AppNavBar)).height;
 
       await tester.pumpWidget(
-        barHost(_bar(), padding: const EdgeInsets.only(bottom: 34)),
-      );
-      await tester.pumpAndSettle();
-
-      final bar = inBarHost(tester, find.byType(AppNavBar));
-      expect(bar.height, plain + 34);
-      final pixels = await paintedPixels(
-        tester,
-        barBoundaryKey,
-        region: Rect.fromLTWH(bar.center.dx, bar.bottom - 4, 1, 3),
+        barHost(_bar(), padding: const EdgeInsets.only(bottom: 8)),
       );
       expect(
-        countPixels(
-          pixels,
-          CompappTheme.light.colorScheme.surfaceContainerLowest,
-        ),
-        pixels.length,
-        reason: 'the bar fill is painted down to the inset',
+        tester.getSize(find.byType(AppNavBar)).height,
+        plain,
+        reason: 'an inset under 16 is inside the margin',
       );
+
+      await tester.pumpWidget(
+        barHost(_bar(), padding: const EdgeInsets.only(bottom: 34)),
+      );
+      final bar = inBarHost(tester, find.byType(AppNavBar));
+      final glass = inBarHost(tester, find.byType(GlassSurface));
+      expect(bar.height, plain - AppSpacing.md + 34);
+      expect(bar.bottom - glass.bottom, 34, reason: 'clear of the indicator');
     });
 
     testWidgets('a label is never empty and a count never negative', (
@@ -562,8 +620,6 @@ void main() {
   });
 
   group('large text', () {
-    setUpAll(loadBundledFonts);
-
     const long = [
       NavDestinationView(id: 'home', icon: AppIcons.floorplan, label: 'Casa'),
       NavDestinationView(id: 'things', icon: AppIcons.washer, label: 'Cosas'),
@@ -584,42 +640,29 @@ void main() {
     testWidgets('labels wrap inside their destination and nothing overflows', (
       tester,
     ) async {
-      await tester.pumpWidget(barHost(_bar(destinations: long)));
-      final base = tester.getSize(find.byType(AppNavBar)).height;
-
-      for (final direction in TextDirection.values) {
-        await tester.pumpWidget(
-          barHost(
-            _bar(destinations: long, selected: 3),
-            textScale: 2,
-            direction: direction,
-          ),
-        );
-
-        expect(tester.takeException(), isNull, reason: '$direction');
-        expect(
-          tester.getSize(find.byType(AppNavBar)).height,
-          greaterThan(base),
-          reason: 'the bar grows',
-        );
-        for (final d in long) {
-          final cell = tester.getRect(_destination(d.id));
-          final text = tester.getRect(
-            find.descendant(
-              of: _destination(d.id),
-              matching: find.text(d.label),
+      for (final selected in [0, 3]) {
+        for (final direction in TextDirection.values) {
+          await tester.pumpWidget(
+            barHost(
+              _bar(destinations: long, selected: selected),
+              textScale: 2,
+              direction: direction,
             ),
           );
-          expect(text.left, greaterThanOrEqualTo(cell.left), reason: d.id);
-          expect(text.right, lessThanOrEqualTo(cell.right), reason: d.id);
-          expect(text.bottom, lessThanOrEqualTo(cell.bottom), reason: d.id);
-          final paragraph = tester.renderObject<RenderParagraph>(
-            find.descendant(
-              of: _destination(d.id),
-              matching: find.text(d.label),
-            ),
-          );
-          expect(paragraph.didExceedMaxLines, isFalse, reason: d.id);
+
+          final reason = 'selected $selected, $direction';
+          expect(tester.takeException(), isNull, reason: reason);
+          for (final d in long) {
+            final cell = tester.getRect(_destination(d.id));
+            final text = tester.getRect(_label(d.id, d.label));
+            expect(text.left, greaterThanOrEqualTo(cell.left), reason: d.id);
+            expect(text.right, lessThanOrEqualTo(cell.right), reason: d.id);
+            expect(text.bottom, lessThanOrEqualTo(cell.bottom), reason: d.id);
+            final paragraph = tester.renderObject<RenderParagraph>(
+              _label(d.id, d.label),
+            );
+            expect(paragraph.didExceedMaxLines, isFalse, reason: d.id);
+          }
         }
       }
     });
@@ -632,14 +675,7 @@ void main() {
         await tester.pumpWidget(
           barHost(_bar(destinations: long), textScale: scale),
         );
-        return tester
-            .getSize(
-              find.descendant(
-                of: _destination('home'),
-                matching: find.text('Casa'),
-              ),
-            )
-            .height;
+        return tester.getSize(_label('things', 'Cosas')).height;
       }
 
       final base = await labelHeight(1);
@@ -685,27 +721,26 @@ void main() {
       ];
 
       for (final destinations in [english, spanish, long]) {
-        for (final scale in [1.0, 1.3, 2.0]) {
-          for (final direction in TextDirection.values) {
-            await tester.pumpWidget(
-              barHost(
-                _bar(destinations: destinations),
-                textScale: scale,
-                direction: direction,
-              ),
-            );
-
-            for (final d in destinations) {
-              expectNoMidWordBreaks(
-                tester,
-                find.descendant(
-                  of: _destination(d.id),
-                  matching: find.text(d.label),
+        for (var selected = 0; selected < destinations.length; selected++) {
+          for (final scale in [1.0, 1.3, 2.0]) {
+            for (final direction in TextDirection.values) {
+              await tester.pumpWidget(
+                barHost(
+                  _bar(destinations: destinations, selected: selected),
+                  textScale: scale,
+                  direction: direction,
                 ),
-                reason: '$scale $direction',
               );
+
+              for (final d in destinations) {
+                expectNoMidWordBreaks(
+                  tester,
+                  _label(d.id, d.label),
+                  reason: '$selected $scale $direction',
+                );
+              }
+              expect(tester.takeException(), isNull);
             }
-            expect(tester.takeException(), isNull);
           }
         }
       }
@@ -725,70 +760,65 @@ void main() {
           ),
       ];
 
-      for (final scale in [1.0, 2.0]) {
-        for (final direction in TextDirection.values) {
-          await tester.pumpWidget(
-            barHost(
-              _bar(destinations: heavy),
-              textScale: scale,
-              direction: direction,
-            ),
-          );
-
-          final bar = tester.getRect(find.byType(AppNavBar));
-          final badges = find.byType(AppBadge);
-          expect(badges, findsNWidgets(4));
-          for (var i = 0; i < 4; i++) {
-            final badge = tester.getRect(badges.at(i));
-            final d = heavy[direction == TextDirection.ltr ? i : 3 - i];
-            final glyph = tester.getRect(
-              find.descendant(
-                of: _destination(d.id),
-                matching: find.byType(AppIcon),
+      for (final selected in [0, 3]) {
+        for (final scale in [1.0, 2.0]) {
+          for (final direction in TextDirection.values) {
+            await tester.pumpWidget(
+              barHost(
+                _bar(destinations: heavy, selected: selected),
+                textScale: scale,
+                direction: direction,
               ),
             );
-            final reason = '$scale $direction ${d.id}';
-            expect(badge.overlaps(glyph), isFalse, reason: reason);
-            expect(
-              badge.top,
-              closeTo(tester.getRect(_plate(d.id).first).top, 0.5),
-              reason: '$reason: at the top of the plate',
-            );
-            expect(bar.contains(badge.topLeft), isTrue, reason: reason);
-            expect(bar.contains(badge.bottomRight), isTrue, reason: reason);
+
+            final bar = tester.getRect(find.byType(GlassSurface));
+            final badges = find.byType(AppBadge);
+            expect(badges, findsNWidgets(4));
+            for (final d in heavy) {
+              final badge = tester.getRect(
+                find.descendant(
+                  of: _destination(d.id),
+                  matching: find.byType(AppBadge),
+                ),
+              );
+              final reason = '$selected $scale $direction ${d.id}';
+              expect(
+                badge.overlaps(tester.getRect(_glyph(d.id))),
+                isFalse,
+                reason: reason,
+              );
+              expect(bar.contains(badge.topLeft), isTrue, reason: reason);
+              expect(bar.contains(badge.bottomRight), isTrue, reason: reason);
+            }
           }
         }
       }
     });
 
-    testWidgets('icons stay on one line across destinations that wrap', (
+    testWidgets('icons of the other tabs stay on one line when labels wrap', (
       tester,
     ) async {
       await tester.pumpWidget(barHost(_bar(destinations: long), textScale: 2));
 
       final tops = {
-        for (final d in long)
-          tester
-              .getTopLeft(
-                find.descendant(
-                  of: _destination(d.id),
-                  matching: find.byType(AppIcon),
-                ),
-              )
-              .dy,
+        for (final d in long.skip(1)) tester.getTopLeft(_glyph(d.id)).dy,
       };
       expect(tops, hasLength(1));
     });
 
-    testWidgets('every destination keeps a 48 wide, 52 tall target', (
+    testWidgets('every destination keeps a 48 wide, 56 tall target', (
       tester,
     ) async {
-      await tester.pumpWidget(barHost(_bar(destinations: long), textScale: 2));
+      for (final selected in [0, 3]) {
+        await tester.pumpWidget(
+          barHost(_bar(destinations: long, selected: selected), textScale: 2),
+        );
 
-      for (final d in long) {
-        final size = tester.getSize(_destination(d.id));
-        expect(size.width, greaterThanOrEqualTo(AppSizes.minTarget));
-        expect(size.height, greaterThanOrEqualTo(AppSizes.controlLg));
+        for (final d in long) {
+          final size = tester.getSize(_destination(d.id));
+          expect(size.width, greaterThanOrEqualTo(AppSizes.minTarget));
+          expect(size.height, greaterThanOrEqualTo(AppSizes.navTab));
+        }
       }
     });
   });

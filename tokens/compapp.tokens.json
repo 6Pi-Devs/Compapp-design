@@ -242,6 +242,7 @@
     "presence-control": { "$type": "dimension", "$value": "68px", "$description": "v1 height of the presence controls; no component uses it since #61, kept until a breaking release" },
     "presence-switch": { "$type": "dimension", "$value": "60px", "$description": "height of the Glass presence switch, it grows with its text, and side of the round knock button beside it" },
     "nav-tab": { "$type": "dimension", "$value": "56px", "$description": "height of a tab of the floating nav bar and of its active pill" },
+    "nav-inset": { "$type": "dimension", "$value": "6px", "$description": "padding of the Glass of the floating nav bar around its tabs" },
     "float-button": { "$type": "dimension", "$value": "48px", "$description": "side of a floating round button, such as back or add" },
     "knock-width": { "$type": "dimension", "$value": "96px", "$description": "v1 least width of the knock button; unused since #61, kept until a breaking release" },
     "knock-ring": { "$type": "dimension", "$value": "24px", "$description": "side of the ring the knock button shows in place of its glyph while it waits" },

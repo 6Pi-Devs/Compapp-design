@@ -1,12 +1,16 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design_widgetbook/src/catalog/atoms/app_glass_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
+import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
 import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 
-/// One use case per selected destination, plain and with a count on Calendar.
+/// One use case per selected destination: plain, with a count on Calendar,
+/// and the Clay its Glass becomes with reduce transparency, each over the four
+/// Air lights so the glass has a page to show.
 WidgetbookComponent buildAppNavBar() {
   return WidgetbookComponent(
     name: 'AppNavBar',
@@ -18,21 +22,34 @@ WidgetbookComponent buildAppNavBar() {
         (2, 'tasks'),
         (3, 'calendar'),
       ])
-        for (final (state, badge) in const [('default', 0), ('badge', 2)])
+        for (final (state, badge, look) in const [
+          ('default', 0, GlassLook.glass),
+          ('badge', 2, GlassLook.glass),
+          ('reduce-transparency', 2, GlassLook.reduceTransparency),
+        ])
           WidgetbookUseCase(
             name: '$name-$state',
-            builder: (context) => barFrame(
-              child: AppNavBar(
-                destinations: _destinations(context, calendarBadge: badge),
-                selectedIndex: index,
-                onSelected: _noop,
-                semanticLabel: _landmark(context),
+            builder: (context) => _onAir(
+              look.wrap(
+                AppNavBar(
+                  destinations: _destinations(context, calendarBadge: badge),
+                  selectedIndex: index,
+                  onSelected: _noop,
+                  semanticLabel: _landmark(context),
+                ),
               ),
             ),
           ),
     ],
   );
 }
+
+/// [bar] over the four Air lights, as wide as the widest golden column: the
+/// bar keeps its own margins.
+Widget _onAir(Widget bar) => SizedBox(
+  width: barStoryWidth + 2 * AppSpacing.md,
+  child: AirLightsBackdrop(padding: EdgeInsets.zero, child: bar),
+);
 
 void _noop(int _) {}
 
@@ -162,8 +179,8 @@ WidgetbookUseCase _playground() {
             destination,
       ];
 
-      return useCaseFrame(
-        child: SeededState<int>(
+      return _onAir(
+        SeededState<int>(
           initial: selected,
           builder: (context, value, onChanged) => AppNavBar(
             destinations: destinations,
