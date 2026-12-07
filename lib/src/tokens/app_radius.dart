@@ -17,6 +17,10 @@ abstract final class AppRadius {
   /// A sheet or a dialog (`radius.sheet`).
   static const double sheet = 36;
 
+  /// A type tile of a tap-first picker (`radius.type-tile`), between the
+  /// [row] and [tile] steps, as on the Items · empty artboard.
+  static const double typeTile = 28;
+
   /// Fraction of the side used as the corner radius of an orb: a circle.
   static const double orbFraction = 0.5;
 
@@ -29,6 +33,7 @@ abstract final class AppRadius {
     'row': row,
     'tile': tile,
     'sheet': sheet,
+    'type-tile': typeTile,
     'orb': orbFraction,
     'pebble': pebbleFraction,
   };

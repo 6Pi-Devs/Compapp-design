@@ -680,6 +680,31 @@
       ]
     },
     {
+      "id": "app-type-tile",
+      "level": "atom",
+      "class": "AppTypeTile",
+      "playground": "Atoms/AppTypeTile/playground",
+      "path": "atoms/app_type_tile.dart",
+      "props": [
+        { "name": "label", "type": "String", "required": true, "default": "the type under the glyph (\"Washing machine\"), which names the button" },
+        { "name": "icon", "type": "AppIcons", "required": true },
+        { "name": "onTap", "type": "VoidCallback?", "required": true, "default": "null disables the tile" }
+      ],
+      "variants": ["tile"],
+      "states": ["default", "disabled"],
+      "semantics": "One focusable button named by its label, activated by tap, Enter and Space; the glyph adds nothing. Disabled is a disabled button that keeps its label. At least 92 tall and 48 wide, so its hit area is above 48",
+      "key": "none (the app keys each tile by its type)",
+      "notes": [
+        "The type tile of the tap-first pickers of Compapp-app#220 (Compapp-design#70), from the \"What are you adding?\" grid of the Items · empty artboard: Clay (ClayDecoration) with radius.type-tile (28), at least size.type-tile (92) tall and as wide as it is given, a size.type-tile-glyph (40) plate of iris-soft with the glyph in iris-deep (glyph-nav, 22) over the label in font.caption at weight 700 (13/18), ink. The press of every control (PressFeedback).",
+        "Disabled: sunken Clay, the plate clay-sunken and the glyph and label ink-muted, never faded below 4.5:1.",
+        "The flow behind the picker is the app's (Compapp-app#220): the tile only reports the tap. It grows with large text: the label wraps, centred, and the tile gets taller."
+      ],
+      "stories": [
+        "Atoms/AppTypeTile/tile-default",
+        "Atoms/AppTypeTile/tile-disabled"
+      ]
+    },
+    {
       "id": "member-row",
       "level": "molecule",
       "class": "MemberRow",
@@ -879,8 +904,8 @@
       "key": "event.<eventId>",
       "notes": [
         "Glasshouse (Compapp-design#60): with a caption the ribbon is the event tile of the list under the Calendar artboard: the glyph (22, size.glyph-nav) on its kind's fill in a 48 circle (size.row-tile), the title (font.label) over the caption (font.caption, ink-muted), on a Clay row (radius.row) alone in a list and flat inside a Clay group (AppClay). At least 72 tall alone, 64 in a group; the title and the caption wrap.",
-        "Board gap: the artboard paints an absence in the soft member light of the person away, an overnight stay in peach and other in clay-sunken, and adds the member's orb at the end. The tile keeps the fills of the ribbon kinds (CalendarEventView has no member), so the list matches the strip and the legend; the member light of an absence comes with the ribbons of Compapp-design#68.",
-        "The ribbon form over the days (CalendarStrip, CalendarMonth) keeps its look: it is re-drawn by Compapp-design#62 and #68."
+        "Board gap: the artboard paints an absence in the soft member light of the person away, an overnight stay in peach and other in clay-sunken, and adds the member's orb at the end. The tile keeps the fills of the ribbon kinds (CalendarEventView has no member), so the list matches the strip and the legend; the month grid (Compapp-design#68) paints an absence in the member's light, but the tile still has no member: a follow-up.",
+        "The ribbon form over the days (CalendarStrip) keeps its look; CalendarMonth paints its own ribbons in the band of a week (Compapp-design#68)."
       ],
       "stories": [
         "Molecules/EventRibbon/visit-single",
@@ -1372,20 +1397,21 @@
       "playground": "Organisms/CalendarMonth/playground",
       "path": "organisms/calendar_month.dart",
       "props": [
-        { "name": "view", "type": "CalendarMonthView", "required": true, "default": "the seven narrow weekday labels of the header, starting on the first day of the week the app picks, the days as whole weeks in order (each a CalendarMonthDay: its YYYY-MM-DD date, the visible number, its spoken label, whether it is in the month and the kinds of its events, one CalendarEventKind per event), which date is today and which is selected, or null, and the title (a CalendarMonthTitle: the name of the month, an optional subtitle such as the year, and the names of the previous and next buttons) or null for none" },
+        { "name": "view", "type": "CalendarMonthView", "required": true, "default": "the seven narrow weekday labels of the header, starting on the first day of the week the app picks, the days as whole weeks in order (each a CalendarMonthDay: its YYYY-MM-DD date, the visible number, its spoken label, whether it is in the month), the ribbons of the weeks (each a CalendarMonthRibbon, finished by the app: the index of its week, its first and last column 0 to 6, its lane, its kind, the join order of the member away for an absence, and whether it goes on before or after the week), which date is today and which is selected, or null, and the title (a CalendarMonthTitle: the name of the month, an optional subtitle such as the year, and the names of the previous and next buttons) or null for none" },
         { "name": "onDayTap", "type": "ValueChanged<String>?", "required": true, "default": "called with the YYYY-MM-DD date of the tapped day; null disables the days" },
         { "name": "onPrevious", "type": "VoidCallback?", "required": false, "default": "null: the button of the month before is disabled; called by it, shown only with a title" },
         { "name": "onNext", "type": "VoidCallback?", "required": false, "default": "null: the button of the month after is disabled; called by it, shown only with a title" }
       ],
       "variants": ["month"],
-      "states": ["default", "selected-day", "six-weeks", "sunday-start", "untitled"],
-      "semantics": "A container holding, with a title, one heading node (the title and its subtitle read together) and the previous and next buttons named by their labels, then one button per day, in reading order; the weekdays are excluded. A day is a single button node named by the app's spoken label of the day, which must contain the visible number and says how many events the day has and what they are; it has a selected state, and is disabled when onDayTap is null. The markers are decorative and say nothing: the grid adds colour only. Today is an iris disc and the selected day the lens (a clay disc ringed in iris, its number heavier), never colour alone: the app says both in the label. Calm: no danger color, never who is behind",
-      "key": "calendar.month (also calendar.title on the heading, calendar.previous and calendar.next on its buttons, calendar.week.<yyyy-mm-dd of its first day> on a week, calendar.day.<yyyy-mm-dd> on the button of a day, calendar.disc.<yyyy-mm-dd> on its disc, calendar.markers.<yyyy-mm-dd> on the markers of a day with events, and calendar.marker.<kind> on each dot)",
+      "states": ["default", "selected-day", "six-weeks", "sunday-start", "untitled", "crowded"],
+      "semantics": "A container holding, with a title, one heading node (the title and its subtitle read together) and the previous and next buttons named by their labels, then one button per day, in reading order; the weekdays are excluded. A day is a single button node named by the app's spoken label of the day, which must contain the visible number and says how many events the day has and what they are; it has a selected state, and is disabled when onDayTap is null. The ribbons are decorative and say nothing: the grid adds colour only, and the list under the grid carries the names. Today is an iris disc and the selected day the lens (a clay disc ringed in iris, its number heavier), never colour alone: the app says both in the label. Calm: no danger color, never who is behind",
+      "key": "calendar.month (also calendar.title on the heading, calendar.previous and calendar.next on its buttons, calendar.week.<yyyy-mm-dd of its first day> on a week, calendar.day.<yyyy-mm-dd> on the button of a day, calendar.disc.<yyyy-mm-dd> on its disc, and calendar.ribbons.<yyyy-mm-dd of its first day> on the band of a week)",
       "notes": [
         "Glasshouse (#67): a Clay card with radius.tile (32), as the Calendar artboard. Dates are YYYY-MM-DD strings in the home's zone that the grid only compares as strings: the app builds the weeks (whole weeks from the first day of the week it picks, including the days of the months around), the words and the kinds of the events of each day. A const constructor cannot read the length of a list, so CalendarMonth asserts seven weekdays, whole weeks, unique dates in order and a spoken label of each day that contains its number in debug builds.",
         "The disc of a day is size.calendar-day (38), as on the artboard, and grows with its number. It is not the boundary of the button: the whole cell is, at least 48 tall and spilling over its neighbors to 48 wide in a narrow column (44.6 at 320), so the drawn-size floor of 44 does not apply to the disc. Today is iris with the glow of elevation.nav-active; the lens is clay with a 2 px (size.border-emphasis, the artboard's 2.5 rounded to the token) iris ring and the same glow, its number w800 in iris-deep; a selected today stays iris, ringed in ink; both rings are drawn outside the disc, so the number keeps its fill all around it.",
-        "Under the discs each week has a band of size.calendar-band (16), laid over the bottom of its cells and out of semantics and hit testing: the slot of the ribbons of #68, which paints them per week row. Until then the band holds one dot (size.calendar-marker, 6) per kind of the events of a day, in the order the kinds first appear: the fill of the kind, as in CalendarLegend, and ink-muted for an absence (its fill is the sunken clay of the card). The dots add colour only and have no contrast floor of their own; the label carries the count.",
-        "Breaking in #67: CalendarMonthDay.away and CalendarMonthView.events are gone (who is away and the ribbons move to the band of #68), CalendarMonthDay.eventKinds is new, and CalendarMonth.maxLanes, the pebbles, the +N counts and the v1 ribbon lanes are removed. The app passes the kinds of the events of each day in place of the events and who is away.",
+        "Under the discs each week has a band of size.calendar-band (16), laid over the bottom of its cells and out of semantics and hit testing, painted by one CustomPainter per week (CalendarBandPainter) once per change of its ribbons (#68). The ribbons arrive finished (CalendarMonthView.ribbons): the app groups its events by week, clips them, assigns their lanes and says where they go on; the package does no event logic. Two lanes fit the band (CalendarMonth.ribbonLanes, a size.calendar-ribbon of 7 and a hairline each, as on the artboard); a ribbon in a later lane is not drawn, and the spoken label of its days (N events) and the list under the grid carry it. Debug builds assert ribbons inside the weeks and never two in one lane on the same column.",
+        "An absence is a ribbon in the light of the member away (AppColors.lightAt of its join order), as on the artboard. Any other kind is drawn in the fill of its kind (calendarEventStyle, as CalendarLegend): a ribbon when it covers two days or goes on past the week, a dot (size.calendar-marker, 6) at the centre of its column for a one-day event. A ribbon is inset 4 (spacing.xs, the artboard's 5) from its columns at an end where the event starts or ends, and runs flat to the edge of the week where it goes on, so a range reads as one across a week break; it mirrors in right-to-left. Every ribbon and dot has a 1 px edge of on-light over its colour at decor.ribbon-edge (0.3), so even amber keeps 3:1 against day clay (the lights alone keep it against night clay). Board gap: the artboard paints the overnight guest in ember and the other event as an ink dot; the grid keeps the kind fills of CalendarLegend and EventRibbon so the three agree.",
+        "Breaking in #67: CalendarMonthDay.away and CalendarMonthView.events are gone, and CalendarMonth.maxLanes, the pebbles, the +N counts and the v1 ribbon lanes are removed. Breaking in #68: CalendarMonthDay.eventKinds (the dots of #67) is gone; the app passes CalendarMonthView.ribbons instead.",
         "A focused day draws the theme's 2 px ink ring outside its cell (a stadium) and paints after its neighbors, so the ring is not covered by a filled day beside it. A press springs the cell through PressFeedback.",
         "The title sits on Air over the card, as on the artboard: the month in font.display (ink), the subtitle in font.label at w600 (ink-muted), and two round AppButton.icon in the glass variant with the back and forward arrows, which mirror in right-to-left. They are two of the three glass surfaces of the screen's AppGlassGroup (with the nav bar, the third), so the screen's other floating surfaces must be Clay, and a month with a title must not sit inside a scrolling list; a screen that scrolls the month passes no title and shows the month in its top bar. At large text the title wraps and the buttons keep their size."
       ],
@@ -1394,7 +1420,8 @@
         "Organisms/CalendarMonth/month-selected-day",
         "Organisms/CalendarMonth/month-six-weeks",
         "Organisms/CalendarMonth/month-sunday-start",
-        "Organisms/CalendarMonth/month-untitled"
+        "Organisms/CalendarMonth/month-untitled",
+        "Organisms/CalendarMonth/month-crowded"
       ]
     },
     {

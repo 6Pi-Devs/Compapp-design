@@ -1147,6 +1147,23 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<SheetHeader>(t).namesRoute, isTrue),
     ),
   ],
+  'AppTypeTile': [
+    KnobCase(
+      'label',
+      'Zed',
+      (t) => expect(_widget<AppTypeTile>(t).label, 'Zed'),
+    ),
+    KnobCase(
+      'icon',
+      'oven',
+      (t) => expect(_widget<AppTypeTile>(t).icon, AppIcons.oven),
+    ),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<AppTypeTile>(t).onTap, isNull),
+    ),
+  ],
   'AppEmptyState': [
     KnobCase(
       'title',
@@ -1480,14 +1497,26 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<CalendarMonth>(t).view.selected, '2026-12-05'),
     ),
     KnobCase(
+      'crowded',
+      'true',
+      (t) => expect(
+        _widget<CalendarMonth>(t).view.ribbons.map((ribbon) => ribbon.lane),
+        contains(CalendarMonth.ribbonLanes),
+      ),
+    ),
+    KnobCase(
       'events',
       '1',
-      (t) => expect(
-        _widget<CalendarMonth>(t).view.days
-            .map((day) => day.eventKinds.length)
-            .fold(0, (a, b) => a + b),
-        5,
-      ),
+      (t) => expect(_widget<CalendarMonth>(t).view.ribbons, const [
+        CalendarMonthRibbon(
+          week: 1,
+          start: 2,
+          end: 6,
+          lane: 0,
+          kind: CalendarEventKind.absence,
+          joinOrder: 3,
+        ),
+      ]),
     ),
     KnobCase(
       'firstWeekday',

@@ -218,6 +218,13 @@ abstract final class AppSizes {
   /// (`size.code-tile`).
   static const double codeTile = 40;
 
+  /// Least height of a type tile of a tap-first picker (`size.type-tile`). It
+  /// grows with its text.
+  static const double typeTile = 92;
+
+  /// Side of the round glyph plate of a type tile (`size.type-tile-glyph`).
+  static const double typeTileGlyph = 40;
+
   /// The v1 height of the presence controls (`size.presence-control`). No
   /// component uses it since #61; it stays until a breaking release.
   static const double presenceControl = 68;
@@ -344,6 +351,8 @@ abstract final class AppSizes {
     'size.calendar-ribbon': calendarRibbon,
     'size.activity-tile': activityTile,
     'size.code-tile': codeTile,
+    'size.type-tile': typeTile,
+    'size.type-tile-glyph': typeTileGlyph,
     'size.presence-control': presenceControl,
     'size.presence-switch': presenceSwitch,
     'size.nav-tab': navTab,
