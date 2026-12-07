@@ -158,7 +158,9 @@ List<NavDestinationView> _destinations(
   ),
 ];
 
-/// The body of a tab, scrolling inside the room the shell leaves it.
+/// The body of a tab, scrolling inside the room the shell leaves it. Its own
+/// padding adds the bottom padding the shell gives it, so the content scrolls
+/// fully above the floating nav bar.
 Widget _body(BuildContext context, _Tab tab) {
   final content = switch (tab) {
     _Tab.home => _plan(context),
@@ -166,10 +168,13 @@ Widget _body(BuildContext context, _Tab tab) {
     _Tab.tasks => _tasks(context),
     _Tab.calendar => _week(context),
   };
-  return SingleChildScrollView(
+  return Builder(
     key: Key('sample.body.${tab.name}'),
-    padding: const EdgeInsets.all(AppSpacing.md),
-    child: content,
+    builder: (context) => SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.md)
+          .add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
+      child: content,
+    ),
   );
 }
 

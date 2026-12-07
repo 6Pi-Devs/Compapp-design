@@ -309,8 +309,8 @@ void main() {
       expect(bar.top, lessThan(body.top));
       expect(
         body.bottom,
-        nav.top,
-        reason: 'the body ends where the bar starts',
+        640,
+        reason: 'the body runs under the floating nav bar',
       );
       expect(nav.bottom, 640, reason: 'the nav bar is at the bottom');
       expect(body.width, 360);
@@ -515,9 +515,8 @@ void main() {
       );
     });
 
-    testWidgets('the body sees neither inset, so nothing is counted twice', (
-      tester,
-    ) async {
+    testWidgets('the body sees no top inset and the nav bar as its bottom '
+        'padding', (tester) async {
       final seen = <MediaQueryData>[];
       await _pump(
         tester,
@@ -529,7 +528,11 @@ void main() {
 
       final data = seen.last;
       expect(data.padding.top, 0);
-      expect(data.padding.bottom, 0);
+      expect(
+        data.padding.bottom,
+        tester.getSize(_navLandmark).height,
+        reason: 'the floating bar with its margins and the home indicator',
+      );
       expect(data.viewPadding.top, 0);
       expect(data.textScaler.scale(10), 15);
       expect(tester.getSize(_body).width, 360);
@@ -550,6 +553,159 @@ void main() {
       final bar = tester.getRect(find.byType(AppTopBar));
       expect(screenBody.top, bar.bottom);
       expect(screenBody.bottom, tester.getRect(_navLandmark).top);
+    });
+  });
+
+  group('floating nav bar', () {
+    Finder navGlass() =>
+        find.descendant(of: _navLandmark, matching: find.byType(GlassSurface));
+
+    testWidgets('a list in a tab scrolls fully above the bar, behind it on '
+        'the way', (tester) async {
+      await _pump(
+        tester,
+        _shell(
+          tester,
+          body: ListView(
+            key: const Key('test.body'),
+            children: [
+              for (var i = 0; i < 40; i++)
+                SizedBox(height: 48, child: Text('Row $i', key: Key('row.$i'))),
+            ],
+          ),
+        ),
+        homeIndicator: 34,
+      );
+
+      final glass = tester.getRect(navGlass());
+      expect(
+        tester.getRect(find.byKey(const Key('row.0'))).top,
+        tester.getRect(_body).top,
+      );
+      // Rows pass behind the glass while the list rests.
+      final behind = [
+        for (var i = 0; i < 40; i++)
+          if (find.byKey(Key('row.$i')).evaluate().isNotEmpty &&
+              tester.getRect(find.byKey(Key('row.$i'))).overlaps(glass))
+            i,
+      ];
+      expect(behind, isNotEmpty);
+
+      await tester.drag(_body, const Offset(0, -5000));
+      await tester.pumpAndSettle();
+
+      final last = tester.getRect(find.byKey(const Key('row.39')));
+      expect(last.bottom, lessThanOrEqualTo(glass.top));
+      expect(
+        last.bottom,
+        greaterThan(glass.top - AppSpacing.md),
+        reason: 'it ends right above the bar, not above an empty band',
+      );
+    });
+
+    testWidgets('the body and the nav bar share the screen glass group', (
+      tester,
+    ) async {
+      await _pump(tester, _shell(tester));
+
+      final groups = find.ancestor(
+        of: navGlass(),
+        matching: find.byType(AppGlassGroup),
+      );
+      expect(groups, findsOneWidget);
+      expect(
+        find.ancestor(of: _body, matching: find.byType(AppGlassGroup)),
+        findsOneWidget,
+      );
+      expect(
+        tester.element(
+          find.ancestor(of: _body, matching: find.byType(AppGlassGroup)),
+        ),
+        same(tester.element(groups)),
+      );
+    });
+
+    testWidgets('the nav bar is one of the three glass surfaces of a screen', (
+      tester,
+    ) async {
+      Widget glassBody(int surfaces) => Column(
+        key: const Key('test.body'),
+        children: [
+          for (var i = 0; i < surfaces; i++)
+            AppGlass(child: SizedBox(height: 48, child: Text('Glass $i'))),
+        ],
+      );
+
+      await _pump(tester, _shell(tester, body: glassBody(2)));
+      expect(tester.takeException(), isNull, reason: 'two and the nav bar');
+
+      await _pump(tester, _shell(tester, body: glassBody(3)));
+      expect(tester.takeException(), isNotNull, reason: 'a fourth asserts');
+    });
+
+    for (final reduced in [false, true]) {
+      testWidgets(
+        'a tab change fades the body in${reduced ? ' (reduce '
+                  'motion)' : ''}',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await _pump(
+            tester,
+            AppAccessibilityScope(
+              reduceMotion: reduced,
+              child: _Tabs(
+                builder: (selected, select) => _shell(
+                  tester,
+                  selectedIndex: selected,
+                  onTabSelected: select,
+                  body: Text('Tab $selected', key: const Key('test.body')),
+                ),
+              ),
+            ),
+          );
+          double opacity() => tester
+              .widget<FadeTransition>(
+                find
+                    .ancestor(of: _body, matching: find.byType(FadeTransition))
+                    .first,
+              )
+              .opacity
+              .value;
+          expect(opacity(), 1);
+
+          await tester.tap(_nav('things'));
+          await tester.pump();
+          expect(find.text('Tab 1'), findsOneWidget);
+          expect(opacity(), 0, reason: 'the old content goes at once');
+          expect(
+            find.bySemanticsLabel('Tab 1'),
+            findsOneWidget,
+            reason: 'the body stays in the semantics while it fades',
+          );
+
+          final fade = reduced
+              ? AppMotion.navContentInReduced.duration
+              : AppMotion.navContentIn;
+          await tester.pump(fade ~/ 2);
+          expect(opacity(), inExclusiveRange(0, 1));
+          if (reduced) expect(opacity(), closeTo(0.5, 0.05), reason: 'linear');
+
+          await tester.pump(fade ~/ 2);
+          expect(opacity(), 1, reason: 'opaque when it ends');
+          handle.dispose();
+        },
+      );
+    }
+
+    testWidgets('a rebuild on the same tab does not fade', (tester) async {
+      await _pump(tester, _shell(tester, selectedIndex: 2));
+      await _pump(tester, _shell(tester, selectedIndex: 2, unreadCount: 4));
+
+      final fade = tester.widget<FadeTransition>(
+        find.ancestor(of: _body, matching: find.byType(FadeTransition)).first,
+      );
+      expect(fade.opacity.value, 1);
+      expect(tester.hasRunningAnimations, isFalse);
     });
   });
 
@@ -916,7 +1072,8 @@ void main() {
             );
             expect(
               tester.getRect(_body).bottom,
-              tester.getRect(_navLandmark).top,
+              tester.getRect(_navLandmark).bottom,
+              reason: 'the body runs under the floating nav bar',
             );
             expect(tester.getRect(_body).height, greaterThan(0));
           });
@@ -1056,24 +1213,31 @@ void main() {
               tester,
               selectedIndex: selected,
               onTabSelected: select,
+              // A body that does not scroll keeps clear of the floating
+              // nav bar with a SafeArea.
               body: Builder(
-                builder: (context) => Column(
-                  key: const Key('test.column'),
-                  children: [
-                    const Expanded(child: _Probe(name: 'tab')),
-                    TextButton(
-                      key: const Key('open'),
-                      onPressed: () =>
-                          Navigator.of(context, rootNavigator: true).push<void>(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const Scaffold(
-                                body: Text('Pushed page', key: Key('pushed')),
+                builder: (context) => SafeArea(
+                  child: Column(
+                    key: const Key('test.column'),
+                    children: [
+                      const Expanded(child: _Probe(name: 'tab')),
+                      TextButton(
+                        key: const Key('open'),
+                        onPressed: () =>
+                            Navigator.of(
+                              context,
+                              rootNavigator: true,
+                            ).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const Scaffold(
+                                  body: Text('Pushed page', key: Key('pushed')),
+                                ),
                               ),
                             ),
-                          ),
-                      child: const Text('Open'),
-                    ),
-                  ],
+                        child: const Text('Open'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
