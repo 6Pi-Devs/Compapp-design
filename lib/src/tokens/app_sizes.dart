@@ -202,9 +202,14 @@ abstract final class AppSizes {
   /// its markers and ribbons go (`size.calendar-band`).
   static const double calendarBand = 16;
 
-  /// Side of the dot of a kind of event in the band of a day of the month
-  /// grid (`size.calendar-marker`).
+  /// Side of the dot of a one-day event that is not an absence, in the band
+  /// of a week of the month grid (`size.calendar-marker`).
   static const double calendarMarker = 6;
+
+  /// Height of a ribbon in the band of a week of the month grid
+  /// (`size.calendar-ribbon`). A lane is a ribbon and a [hairline], so two
+  /// lanes fit the band.
+  static const double calendarRibbon = 7;
 
   /// Side of the glyph tile of an activity row (`size.activity-tile`).
   static const double activityTile = 40;
@@ -339,6 +344,7 @@ abstract final class AppSizes {
     'size.calendar-day': calendarDay,
     'size.calendar-band': calendarBand,
     'size.calendar-marker': calendarMarker,
+    'size.calendar-ribbon': calendarRibbon,
     'size.activity-tile': activityTile,
     'size.code-tile': codeTile,
     'size.type-tile': typeTile,

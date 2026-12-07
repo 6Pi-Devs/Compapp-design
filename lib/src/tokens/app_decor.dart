@@ -114,6 +114,11 @@ abstract final class AppDecor {
   /// outline, as a share of iris (`decor.house-outline`).
   static const double houseOutline = 0.1;
 
+  /// 1 px edge of a ribbon or a dot of the month grid: on-light over the
+  /// light at this share, so the palest light (amber) keeps 3:1 against clay
+  /// (`decor.ribbon-edge`).
+  static const double ribbonEdge = 0.3;
+
   /// Every token by its JSON name, checked by the parity test.
   static const Map<String, double> values = {
     'room-edge': roomEdge,
@@ -144,5 +149,6 @@ abstract final class AppDecor {
     'house-pool-breathe': housePoolBreathe,
     'house-orb-glow': houseOrbGlow,
     'house-outline': houseOutline,
+    'ribbon-edge': ribbonEdge,
   };
 }
