@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:compapp_design/src/atoms/app_air_background.dart';
+import 'package:compapp_design/src/atoms/app_glass_group.dart';
+import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/models/member_view.dart';
 import 'package:compapp_design/src/models/nav_destination_view.dart';
 import 'package:compapp_design/src/molecules/app_nav_bar.dart';
 import 'package:compapp_design/src/molecules/app_top_bar.dart';
+import 'package:compapp_design/src/tokens/app_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -28,11 +31,29 @@ import 'package:flutter/scheduler.dart';
 /// `SnackBar` would go to the wrong one (see AGENTS.md).
 ///
 /// **Insets.** The bar takes the top inset of the screen (the status bar) and
-/// the nav bar paints under the bottom inset (the home indicator), so the shell
-/// needs no `SafeArea`. The body is told so: both insets are taken out of the
-/// `MediaQuery` it sees, so a `SafeArea` or a list padding inside a tab does
-/// not count them twice. The sides of the screen (a landscape cutout) are not
-/// handled by the shell.
+/// the nav bar floats above the bottom inset (the home indicator), so the
+/// shell needs no `SafeArea`. The nav bar floats over the body: the body runs
+/// down to the bottom of the screen, under the Glass of the bar, and sees the
+/// height of the bar (its margins and the home indicator included) as the
+/// bottom padding of its `MediaQuery`, and no top padding. A `ListView` or a
+/// `CustomScrollView` in a tab pads itself by it, so its content scrolls fully
+/// above the bar and passes behind the glass on the way; a scroll view that
+/// sets its own padding adds `MediaQuery.paddingOf(context).bottom` to it, and
+/// a body that does not scroll keeps clear of the bar with a `SafeArea`. The
+/// sides of the screen (a landscape cutout) are not handled by the shell.
+///
+/// **Glass.** The shell puts the screen's `AppGlassGroup` around the body and
+/// the nav bar, so their glass shares one backdrop read. The nav bar is one of
+/// the three glass surfaces of a screen, which leaves two for a tab body and
+/// its snackbars; a tab body puts no `AppGlassGroup` of its own. The round
+/// buttons of the top bar have a group of their own (see [AppTopBar]).
+///
+/// **Tab change.** When [selectedIndex] changes, the body fades in over
+/// `motion.nav-content-in` (210 ms, decelerate) while the pill of the nav bar
+/// slides. The body the app passes already is the new tab, so the old content
+/// goes at once (as `motion.nav-content-out` does under reduce motion) rather
+/// than fading out for 90 ms. With reduce motion the body fades in over
+/// 150 ms. The fade keeps the body in the semantics and ends fully opaque.
 ///
 /// **Keyboard.** The shell is a `Scaffold`, so the body is laid out above the
 /// keyboard (`MediaQuery.viewInsets`) and a field in it is scrolled into view
@@ -40,7 +61,8 @@ import 'package:flutter/scheduler.dart';
 /// the keyboard covers it: it takes no room from the body, the room is not
 /// counted twice, and while it is covered it is out of the focus order and of
 /// the semantics, so Tab and a screen reader never land on a button that
-/// cannot be seen. A `SnackBar` rides above the keyboard. The keyboard is on
+/// cannot be seen; the body ends at the keyboard and has no bottom padding.
+/// A `SnackBar` rides above the keyboard. The keyboard is on
 /// screen while the person types, so the bar gives way too: when it alone
 /// would take more than half of the room above the keyboard (200% text on a
 /// short screen) it is taken out of the layout, out of the focus order and out
@@ -77,7 +99,7 @@ import 'package:flutter/scheduler.dart';
 /// right-to-left. The labels and the badge counts of the nav bar stop growing
 /// at 1.3, as [AppNavBar] defines, and its width limit is its own: it
 /// supports 360; 320 is unsupported, as for [AppNavBar], though it was checked
-/// with short labels. It has no motion of its own.
+/// with short labels. Its one motion is the fade of the body on a tab change.
 class AppHomeShell extends StatefulWidget {
   const new({
     required this.title,
@@ -141,16 +163,27 @@ class AppHomeShell extends StatefulWidget {
   /// Name of the navigation landmark, for example "Main".
   final String navigationLabel;
 
-  /// The body of the selected tab. It sees no top or bottom inset, has a
-  /// bounded height and holds no `Scaffold`.
+  /// The body of the selected tab. It runs under the floating nav bar and
+  /// sees its height as the bottom padding of `MediaQuery` (no top padding),
+  /// has a bounded height and holds no `Scaffold`.
   final Widget body;
 
   @override
   State<AppHomeShell> createState() => _AppHomeShellState();
 }
 
-class _AppHomeShellState extends State<AppHomeShell> {
+class _AppHomeShellState extends State<AppHomeShell>
+    with SingleTickerProviderStateMixin {
   final OrderedTraversalPolicy _policy = OrderedTraversalPolicy();
+
+  /// The opacity of the body, which fades in on a tab change. It keeps its
+  /// durations when the platform disables animations: reduce motion has a
+  /// fade of its own.
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    value: 1,
+    animationBehavior: AnimationBehavior.preserve,
+  );
   final FocusNode _bodyFocus = FocusNode(
     debugLabel: 'AppHomeShell.body',
     canRequestFocus: false,
@@ -190,6 +223,7 @@ class _AppHomeShellState extends State<AppHomeShell> {
   @override
   void didUpdateWidget(AppHomeShell oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex) _fadeIn();
     if (_bodyFocus.hasFocus) {
       _scheduleCheck(force: oldWidget.selectedIndex != widget.selectedIndex);
     }
@@ -231,8 +265,27 @@ class _AppHomeShellState extends State<AppHomeShell> {
     }
   }
 
+  /// The new tab fades in: `motion.nav-content-in`, or its reduced fade.
+  void _fadeIn() {
+    final reduced = AccessibilityPreferences.reduceMotionOf(context);
+    final fade = reduced
+        ? AppMotion.navContentInReduced.duration
+        : AppMotion.navContentIn;
+    if (fade == Duration.zero) {
+      _fade.value = 1;
+      return;
+    }
+    _fade.value = 0;
+    _fade.animateTo(
+      1,
+      duration: fade,
+      curve: reduced ? Curves.linear : AppMotion.navContentInCurve,
+    );
+  }
+
   @override
   void dispose() {
+    _fade.dispose();
     _bodyFocus.dispose();
     _navFocus.dispose();
     _barFocus.dispose();
@@ -256,65 +309,76 @@ class _AppHomeShellState extends State<AppHomeShell> {
       // Air once, behind the bar, the body of every tab and the nav bar: the
       // Scaffold is transparent over it and a tab body paints no ground.
       child: AppAirBackground(
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          body: _ShellLayout(
-            collapsible: keyboardUp,
-            onCollapsedChanged: _collapsedChanged,
-            header: FocusTraversalOrder(
-              order: const NumericFocusOrder(0),
-              child: ExcludeFocus(
-                excluding: _barCollapsed,
-                child: Focus(
-                  focusNode: _barFocus,
-                  child: AppTopBar.home(
-                    title: widget.title,
-                    subtitle: widget.subtitle,
-                    activityLabel: widget.activityLabel,
-                    unreadCount: widget.unreadCount,
-                    onActivity: widget.onActivity,
-                    me: widget.me,
-                    accountLabel: widget.accountLabel,
-                    onAccount: widget.onAccount,
-                    namesRoute: true,
+        // The screen's group: the glass of the body and of the nav bar share
+        // one backdrop read and one budget of three.
+        child: AppGlassGroup(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            // The nav bar floats over the body, which gets its height as the
+            // bottom padding while the keyboard is down.
+            extendBody: true,
+            body: _ShellLayout(
+              collapsible: keyboardUp,
+              onCollapsedChanged: _collapsedChanged,
+              header: FocusTraversalOrder(
+                order: const NumericFocusOrder(0),
+                child: ExcludeFocus(
+                  excluding: _barCollapsed,
+                  child: Focus(
+                    focusNode: _barFocus,
+                    child: AppTopBar.home(
+                      title: widget.title,
+                      subtitle: widget.subtitle,
+                      activityLabel: widget.activityLabel,
+                      unreadCount: widget.unreadCount,
+                      onActivity: widget.onActivity,
+                      me: widget.me,
+                      accountLabel: widget.accountLabel,
+                      onAccount: widget.onAccount,
+                      namesRoute: true,
+                    ),
                   ),
                 ),
               ),
-            ),
-            body: FocusTraversalOrder(
-              order: const NumericFocusOrder(1),
-              child: Focus(
-                focusNode: _bodyFocus,
-                child: FocusTraversalGroup(
-                  child: Builder(
-                    // Read below the Scaffold, which has already taken the
-                    // keyboard out of what the body sees.
-                    builder: (context) => MediaQuery.removePadding(
-                      context: context,
-                      removeTop: true,
-                      removeBottom: true,
-                      child: widget.body,
+              body: FocusTraversalOrder(
+                order: const NumericFocusOrder(1),
+                child: Focus(
+                  focusNode: _bodyFocus,
+                  child: FocusTraversalGroup(
+                    child: Builder(
+                      // Read below the Scaffold, which has already taken the
+                      // keyboard out of what the body sees and given it the
+                      // height of the floating nav bar as its bottom padding.
+                      builder: (context) => MediaQuery.removePadding(
+                        context: context,
+                        removeTop: true,
+                        child: FadeTransition(
+                          opacity: _fade,
+                          alwaysIncludeSemantics: true,
+                          child: widget.body,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          // The bottom bar of the Scaffold, so a SnackBar sits above it. It
-          // stays at the bottom of the screen and the keyboard covers it.
-          bottomNavigationBar: FocusTraversalOrder(
-            order: const NumericFocusOrder(2),
-            child: ExcludeSemantics(
-              excluding: keyboardUp,
-              child: ExcludeFocus(
+            // The bottom bar of the Scaffold, so a SnackBar sits above it. It
+            // stays at the bottom of the screen and the keyboard covers it.
+            bottomNavigationBar: FocusTraversalOrder(
+              order: const NumericFocusOrder(2),
+              child: ExcludeSemantics(
                 excluding: keyboardUp,
-                child: Focus(
-                  focusNode: _navFocus,
-                  child: AppNavBar(
-                    destinations: widget.destinations,
-                    selectedIndex: widget.selectedIndex,
-                    onSelected: widget.onTabSelected,
-                    semanticLabel: widget.navigationLabel,
+                child: ExcludeFocus(
+                  excluding: keyboardUp,
+                  child: Focus(
+                    focusNode: _navFocus,
+                    child: AppNavBar(
+                      destinations: widget.destinations,
+                      selectedIndex: widget.selectedIndex,
+                      onSelected: widget.onTabSelected,
+                      semanticLabel: widget.navigationLabel,
+                    ),
                   ),
                 ),
               ),
