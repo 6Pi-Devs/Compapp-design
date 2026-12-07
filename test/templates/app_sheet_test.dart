@@ -1,4 +1,5 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -22,9 +23,10 @@ const _spanishBody =
 final Finder _root = find.byType(AppSheet);
 
 /// The painted sheet, without the room left for the keyboard under it.
-final Finder _sheet = find
-    .descendant(of: _root, matching: find.byType(DecoratedBox))
-    .first;
+final Finder _sheet = find.descendant(
+  of: _root,
+  matching: find.byType(GlassSurface),
+);
 final Finder _titleText = find.byKey(const Key('sheet.title'));
 final Finder _close = find.byKey(const Key('sheet.close'));
 final Finder _body = find.byKey(const Key('appSheet.body'));
@@ -240,25 +242,28 @@ void main() {
       expect(_body, findsOneWidget);
     });
 
-    testWidgets('draws the sheet surface of the theme, light and dark', (
-      tester,
-    ) async {
+    testWidgets('is a Glass sheet with 36 top corners, and Clay under reduce '
+        'transparency, light and dark', (tester) async {
+      await _pump(tester, _app());
+      expect(
+        tester.widget<GlassSurface>(_sheet).borderRadius,
+        const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+      );
+      expect(
+        find.descendant(of: _root, matching: find.byType(BackdropFilter)),
+        findsOneWidget,
+      );
       for (final (name, theme) in themes) {
-        await _pump(tester, _app(), theme: theme);
+        await _pump(
+          tester,
+          AppAccessibilityScope(reduceTransparency: true, child: _app()),
+          theme: theme,
+        );
         await tester.pumpAndSettle();
-        final surface = tester.widget<DecoratedBox>(_sheet);
-        final decoration = surface.decoration as BoxDecoration;
-
         expect(
-          decoration.color,
-          theme.colorScheme.surfaceContainerLowest,
-          reason: name,
+          find.descendant(of: _root, matching: find.byType(BackdropFilter)),
+          findsNothing,
         );
-        expect(
-          decoration.borderRadius,
-          const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
-        );
-        expect(decoration.boxShadow, AppShadows.sheet);
         final painted = await paintedColorAt(
           tester,
           barBoundaryKey,

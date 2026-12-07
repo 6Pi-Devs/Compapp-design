@@ -4,7 +4,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../helpers/bar_host.dart' show themes;
 import '../helpers/bundled_fonts.dart';
 import '../helpers/host.dart' show semanticsNodes;
 
@@ -168,8 +167,8 @@ void main() {
       expect(tester.getSize(_submit).width, 360 - 2 * AppSpacing.md);
       expect(
         tester.getSize(find.byKey(const Key('test.field.0'))).width,
-        360 - 2 * AppSpacing.md,
-        reason: 'the fields are as wide as the page allows',
+        360 - 4 * AppSpacing.md,
+        reason: 'the fields fill their Clay card, inside its padding',
       );
       expect(
         tester.getTopLeft(find.byKey(const Key('test.field.1'))).dy -
@@ -249,32 +248,42 @@ void main() {
       );
     });
 
-    testWidgets('draws the page of the theme with a line above the button', (
-      tester,
-    ) async {
-      for (final (name, theme) in themes) {
-        await _pump(
-          tester,
-          _page(fields: _textFields(tester, 1)),
-          theme: theme,
-        );
-        final bar = tester.widget<DecoratedBox>(
-          find.ancestor(of: _submit, matching: find.byType(DecoratedBox)).first,
-        );
-        final decoration = bar.decoration as BoxDecoration;
+    testWidgets('paints Air once under a transparent page, and the button is '
+        'the pinned primary pill with no bar of its own', (tester) async {
+      await _pump(tester, _page(fields: _textFields(tester, 1)));
 
-        expect(decoration.color, theme.colorScheme.surface, reason: name);
-        expect(
-          decoration.border,
-          Border(top: BorderSide(color: theme.colorScheme.outlineVariant)),
-          reason: name,
-        );
-        expect(
-          tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-          isNull,
-          reason: 'the page color is the theme scaffold color',
-        );
-      }
+      expect(find.byType(AppAirBackground), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.byType(Scaffold),
+          matching: find.byType(AppAirBackground),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+        Colors.transparent,
+      );
+      final bottomBar = tester
+          .widget<Scaffold>(find.byType(Scaffold))
+          .bottomNavigationBar!;
+      expect(
+        find.descendant(
+          of: find.byWidget(bottomBar),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is DecoratedBox &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration as BoxDecoration).border != null,
+          ),
+        ),
+        findsNothing,
+        reason: 'no line above the button',
+      );
+      expect(
+        tester.widget<AppButton>(_submit).variant,
+        AppButtonVariant.primary,
+      );
     });
   });
 
