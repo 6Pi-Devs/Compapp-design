@@ -1,6 +1,10 @@
+import 'package:compapp_design/src/atoms/app_air_background.dart';
 import 'package:compapp_design/src/atoms/app_button.dart';
+import 'package:compapp_design/src/foundation/clay_decoration.dart';
+import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/foundation/header_body.dart';
 import 'package:compapp_design/src/molecules/app_top_bar.dart';
+import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -8,6 +12,14 @@ import 'package:flutter/semantics.dart';
 /// The skeleton of a pushed screen that holds a form: the pushed [AppTopBar],
 /// a column of fields the app fills in and the button that submits, which stays
 /// at the bottom of the screen.
+///
+/// Glasshouse: the page is painted on Air ([AppAirBackground], once, behind
+/// the whole `Scaffold`, which is transparent), the bar is the pushed
+/// [AppTopBar] with its round Glass back button, the fields sit on one Clay
+/// card (`radius.tile`: what people read and fill in goes on Clay, and an
+/// error line under a field would not keep 4.5:1 over the Air lights), and
+/// the submit button is the primary pill pinned at the bottom, on the Air with
+/// no bar of its own.
 ///
 /// It takes plain data, the [fields] slot and two callbacks: [onBack], called
 /// by the back button of the bar, and [onSubmit], called by the submit button
@@ -152,7 +164,6 @@ class _AppFormPageState extends State<AppFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final padding = MediaQuery.paddingOf(context);
     final insets = MediaQuery.viewInsetsOf(context);
     final widget = this.widget;
@@ -160,59 +171,72 @@ class _AppFormPageState extends State<AppFormPage> {
 
     return FocusTraversalGroup(
       policy: _policy,
-      child: Scaffold(
-        body: Scrollable(
-          viewportBuilder: (context, position) => HeaderBody(
-            offset: position,
-            header: FocusTraversalOrder(
-              order: const NumericFocusOrder(0),
-              child: AppTopBar.pushed(
-                title: widget.title,
-                backLabel: widget.backLabel,
-                onBack: widget.onBack,
-                namesRoute: true,
-              ),
-            ),
-            body: FocusTraversalOrder(
-              order: const NumericFocusOrder(1),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                  AppSpacing.md,
-                  AppSpacing.md,
+      // Air once, under the whole page: the Scaffold and its bottom bar are
+      // transparent over it.
+      child: AppAirBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Scrollable(
+            viewportBuilder: (context, position) => HeaderBody(
+              offset: position,
+              header: FocusTraversalOrder(
+                order: const NumericFocusOrder(0),
+                child: AppTopBar.pushed(
+                  title: widget.title,
+                  backLabel: widget.backLabel,
+                  onBack: widget.onBack,
+                  namesRoute: true,
                 ),
-                child: FocusTraversalGroup(
-                  child: Semantics(
-                    role: SemanticsRole.form,
-                    container: true,
-                    explicitChildNodes: true,
-                    child: Column(
-                      key: const Key('formPage.fields'),
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: AppFormPage._gap,
-                      children: widget.fields,
+              ),
+              body: FocusTraversalOrder(
+                order: const NumericFocusOrder(1),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                  ),
+                  child: FocusTraversalGroup(
+                    child: Semantics(
+                      role: SemanticsRole.form,
+                      container: true,
+                      explicitChildNodes: true,
+                      child: DecoratedBox(
+                        key: const Key('formPage.card'),
+                        decoration: ClayDecoration.of(
+                          context,
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(AppRadius.tile),
+                          ),
+                        ),
+                        child: ClayGroupScope(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            child: Column(
+                              key: const Key('formPage.fields'),
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: AppFormPage._gap,
+                              children: widget.fields,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-        // The bottom bar of the Scaffold, so a SnackBar sits above it. The
-        // Scaffold puts it at the bottom of the screen, under the keyboard, so
-        // the room the keyboard takes is added under it: the bar is then
-        // taller than the keyboard and the body ends above the button.
-        bottomNavigationBar: Padding(
-          padding: EdgeInsets.only(bottom: insets.bottom),
-          child: FocusTraversalOrder(
-            order: const NumericFocusOrder(2),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: scheme.surface,
-                border: Border(top: BorderSide(color: scheme.outlineVariant)),
-              ),
+          // The bottom bar of the Scaffold, so a SnackBar sits above it. The
+          // Scaffold puts it at the bottom of the screen, under the keyboard,
+          // so the room the keyboard takes is added under it: the bar is then
+          // taller than the keyboard and the body ends above the button.
+          bottomNavigationBar: Padding(
+            padding: EdgeInsets.only(bottom: insets.bottom),
+            child: FocusTraversalOrder(
+              order: const NumericFocusOrder(2),
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   AppSpacing.md,

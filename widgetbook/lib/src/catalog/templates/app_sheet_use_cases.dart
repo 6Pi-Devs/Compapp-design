@@ -1,5 +1,7 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design_widgetbook/src/catalog/atoms/app_glass_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
+import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
@@ -21,7 +23,7 @@ WidgetbookComponent buildAppSheet() {
       _playground(),
       WidgetbookUseCase(
         name: 'sheet-plain',
-        builder: (context) => barFrame(
+        builder: (context) => _frame(
           child: AppSheet(
             title: context.sample(
               en: 'Who is home?',
@@ -35,7 +37,21 @@ WidgetbookComponent buildAppSheet() {
       ),
       WidgetbookUseCase(
         name: 'sheet-one-action',
-        builder: (context) => barFrame(
+        builder: (context) => _frame(
+          child: AppSheet(
+            title: _archiveTitle(context),
+            closeLabel: _closeLabel(context),
+            onClose: _noop,
+            body: _paragraph(context, _archiveBody(context)),
+            actions: [_primary(_archiveLabel(context))],
+          ),
+        ),
+      ),
+      // The Clay fallback of the Glass sheet.
+      WidgetbookUseCase(
+        name: 'sheet-${GlassLook.reduceTransparency.storyName}',
+        builder: (context) => _frame(
+          look: GlassLook.reduceTransparency,
           child: AppSheet(
             title: _archiveTitle(context),
             closeLabel: _closeLabel(context),
@@ -47,7 +63,7 @@ WidgetbookComponent buildAppSheet() {
       ),
       WidgetbookUseCase(
         name: 'sheet-two-actions',
-        builder: (context) => barFrame(
+        builder: (context) => _frame(
           child: AppSheet(
             title: _leaveTitle(context),
             closeLabel: _closeLabel(context),
@@ -65,6 +81,16 @@ WidgetbookComponent buildAppSheet() {
 }
 
 void _noop() {}
+
+/// [child] on the four Air lights, as over a screen (the sheet is Glass),
+/// under the accessibility setting of [look].
+Widget _frame({required Widget child, GlassLook look = GlassLook.glass}) =>
+    barFrame(
+      child: AirLightsBackdrop(
+        padding: const EdgeInsets.only(top: AppSpacing.lg),
+        child: look.wrap(child),
+      ),
+    );
 
 String _closeLabel(BuildContext context) =>
     context.sample(en: 'Close', es: 'Cerrar');
@@ -246,7 +272,7 @@ WidgetbookUseCase _playground() {
       );
 
       return SingleChildScrollView(
-        child: barFrame(
+        child: _frame(
           child: AppSheet(
             title: title,
             closeLabel: closeLabel,
