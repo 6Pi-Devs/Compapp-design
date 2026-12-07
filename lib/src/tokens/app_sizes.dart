@@ -48,6 +48,18 @@ abstract final class AppSizes {
   /// (`size.empty-motif-height`).
   static const double emptyMotifHeight = 60;
 
+  /// Widest the isometric illustration of an empty state draws
+  /// (`size.illustration-width`). It shrinks to fit a narrower panel.
+  static const double illustrationWidth = 300;
+
+  /// Height of the illustration of an empty state at its widest
+  /// (`size.illustration-height`).
+  static const double illustrationHeight = 150;
+
+  /// Stroke of the dashed outline and of the details of an empty state
+  /// illustration, in screen pixels (`size.illustration-stroke`).
+  static const double illustrationStroke = 1.6;
+
   /// Selected, focused and error borders, spinner stroke
   /// (`size.border-emphasis`).
   static const double borderEmphasis = 2;
@@ -278,6 +290,9 @@ abstract final class AppSizes {
     'size.sheet-handle-height': sheetHandleHeight,
     'size.empty-motif-width': emptyMotifWidth,
     'size.empty-motif-height': emptyMotifHeight,
+    'size.illustration-width': illustrationWidth,
+    'size.illustration-height': illustrationHeight,
+    'size.illustration-stroke': illustrationStroke,
     'size.border-emphasis': borderEmphasis,
     'size.focus-ring': focusRing,
     'size.spinner-md': spinnerMd,

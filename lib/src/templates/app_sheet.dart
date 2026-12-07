@@ -1,8 +1,8 @@
 import 'package:compapp_design/src/atoms/app_button.dart';
+import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:compapp_design/src/foundation/header_body.dart';
 import 'package:compapp_design/src/molecules/sheet_header.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
-import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,7 +11,8 @@ import 'package:flutter/services.dart';
 /// button, a body the app fills and the actions under it.
 ///
 /// It is the layout `ItemSheet` proved, with the content left to the app: the
-/// sheet surface (the sheet fill, top corners and shadow), a [SheetHeader], the
+/// Glass sheet (`GlassSurface`, `radius.sheet` 36 at the top corners; Clay
+/// under reduce transparency or high contrast), a [SheetHeader], the
 /// [body] slot and the [actions] slot, stacked and stretched to the width. It
 /// takes plain data and one callback, [onClose], called by the close button and
 /// by the Escape key. The app owns the words, what the body shows, the
@@ -112,7 +113,6 @@ class _AppSheetState extends State<AppSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final padding = MediaQuery.paddingOf(context);
     final insets = MediaQuery.viewInsetsOf(context);
     final actions = widget.actions;
@@ -126,13 +126,11 @@ class _AppSheetState extends State<AppSheet> {
         explicitChildNodes: true,
         child: Padding(
           padding: EdgeInsets.only(bottom: insets.bottom),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerLowest,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppRadius.sheet),
-              ),
-              boxShadow: AppShadows.sheet,
+          // The sheet is one glass surface; the screen under it keeps its
+          // own. What the body shows to read goes on Clay.
+          child: GlassSurface(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.sheet),
             ),
             child: Scrollable(
               viewportBuilder: (context, position) => HeaderBody(

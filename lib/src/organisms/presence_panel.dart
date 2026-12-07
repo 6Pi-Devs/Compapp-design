@@ -18,10 +18,12 @@ import 'package:flutter/semantics.dart';
 /// own heading in the Title style, and the button that asks the home who is
 /// in.
 ///
-/// The group of the members at home leads with how many they are as the big
-/// numeral of the Dashboard artboard (iris on Air, the one iris text the Air
-/// takes) and their orbs beside its heading. The numeral and the orbs are
-/// drawn only: the list under them says the same to assistive technology.
+/// The card of the members at home leads with how many they are as the big
+/// numeral of the Dashboard artboard, in iris, and their orbs beside its
+/// heading. The artboard draws it on Air; it sits on the Clay of the card,
+/// because iris keeps 4.5:1 on Clay but not over every Air light or on a Glass
+/// sheet at night. The numeral and the orbs are drawn only: the list under them
+/// says the same to assistive technology.
 ///
 /// It composes [MemberRow]s in a Clay card per group and a [KnockButton] with
 /// the words around it, and takes plain data ([PresenceView]) and one callback,
@@ -174,6 +176,7 @@ class _Section extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final emptyLabel = group.emptyLabel;
     final entries = group.entries;
+    final home = sectionId == 'home';
 
     return Semantics(
       key: Key('presence.section.$sectionId'),
@@ -183,19 +186,29 @@ class _Section extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (sectionId == 'home')
-            _HomeHeading(group: group)
-          else
+          // The count of the members at home leads their card, on Clay: iris
+          // text on Glass or over the Air lights does not keep 4.5:1.
+          if (!home) ...[
             _Heading(group.title),
-          const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           _Card(
             key: Key('presence.card.$sectionId'),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: PresencePanel._gap,
               ),
-              child: entries.isEmpty
-                  ? Padding(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (home)
+                    Padding(
+                      padding: const EdgeInsets.only(top: PresencePanel._gap),
+                      child: _HomeHeading(group: group),
+                    ),
+                  if (entries.isEmpty)
+                    Padding(
                       padding: const EdgeInsets.symmetric(
                         vertical: PresencePanel._gap,
                       ),
@@ -207,7 +220,8 @@ class _Section extends StatelessWidget {
                         ),
                       ),
                     )
-                  : Semantics(
+                  else
+                    Semantics(
                       container: true,
                       explicitChildNodes: true,
                       role: SemanticsRole.list,
@@ -229,6 +243,8 @@ class _Section extends StatelessWidget {
                         ],
                       ),
                     ),
+                ],
+              ),
             ),
           ),
         ],
