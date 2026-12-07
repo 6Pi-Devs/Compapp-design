@@ -40,16 +40,6 @@ abstract final class AppSizes {
   /// (`size.sheet-handle-height`).
   static const double sheetHandleHeight = 4;
 
-  /// The v1 width of the dashed plan motif of an empty state
-  /// (`size.empty-motif-width`). No component uses it since #70; it stays
-  /// until a breaking release.
-  static const double emptyMotifWidth = 80;
-
-  /// The v1 height of the dashed plan motif of an empty state
-  /// (`size.empty-motif-height`). No component uses it since #70; it stays
-  /// until a breaking release.
-  static const double emptyMotifHeight = 60;
-
   /// Widest the isometric illustration of an empty state draws
   /// (`size.illustration-width`). It shrinks to fit a narrower panel.
   static const double illustrationWidth = 300;
@@ -153,8 +143,8 @@ abstract final class AppSizes {
   /// Least height of a list row (`size.row`). It grows with its text.
   static const double row = 64;
 
-  /// Least height of a row of room tiles, on the floorplan and in the room
-  /// draw (`size.row-tall`). It grows with its text.
+  /// Least height of a row of room tiles in the room draw
+  /// (`size.row-tall`). It grows with its text.
   static const double rowTall = 72;
 
   /// Side of the round glyph tile of a Clay row: the task tile with its
@@ -225,10 +215,6 @@ abstract final class AppSizes {
   /// Side of the round glyph plate of a type tile (`size.type-tile-glyph`).
   static const double typeTileGlyph = 40;
 
-  /// The v1 height of the presence controls (`size.presence-control`). No
-  /// component uses it since #61; it stays until a breaking release.
-  static const double presenceControl = 68;
-
   /// Height of the Glass presence switch, which grows with its text, and side
   /// of the round knock button beside it (`size.presence-switch`).
   static const double presenceSwitch = 60;
@@ -240,10 +226,6 @@ abstract final class AppSizes {
   /// Side of a floating round button, such as back or add
   /// (`size.float-button`).
   static const double floatButton = 48;
-
-  /// The v1 least width of the knock button (`size.knock-width`). Unused
-  /// since #61; it stays until a breaking release.
-  static const double knockWidth = 96;
 
   /// Side of the ring the knock button shows in place of its glyph while it
   /// waits (`size.knock-ring`).
@@ -297,8 +279,6 @@ abstract final class AppSizes {
     'size.nav-plate-padding': navPlatePadding,
     'size.sheet-handle-width': sheetHandleWidth,
     'size.sheet-handle-height': sheetHandleHeight,
-    'size.empty-motif-width': emptyMotifWidth,
-    'size.empty-motif-height': emptyMotifHeight,
     'size.illustration-width': illustrationWidth,
     'size.illustration-height': illustrationHeight,
     'size.illustration-stroke': illustrationStroke,
@@ -349,11 +329,9 @@ abstract final class AppSizes {
     'size.code-tile': codeTile,
     'size.type-tile': typeTile,
     'size.type-tile-glyph': typeTileGlyph,
-    'size.presence-control': presenceControl,
     'size.presence-switch': presenceSwitch,
     'size.nav-tab': navTab,
     'size.float-button': floatButton,
-    'size.knock-width': knockWidth,
     'size.knock-ring': knockRing,
     'size.dialog-max-width': dialogMaxWidth,
     'size.wire-stroke': wireStroke,
