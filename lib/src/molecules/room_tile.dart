@@ -68,12 +68,12 @@ import 'package:flutter/material.dart';
 /// draw.
 ///
 /// It fills the height it is given and otherwise takes the height of its
-/// content. A row of the plan is a least height (`FloorplanMap` uses
-/// `AppSizes.rowTall`, 72): it grows with the text scale, so the plan gives the
-/// tile the height of its tallest content and not a fixed one. The beacons and
-/// the pebbles share a line while they fit (a beacon and one pebble fit a cell
-/// 170 wide) and wrap onto more lines when they do not; a beacon cannot shrink
-/// below its glyph. It mirrors in right-to-left.
+/// content. A row of tiles is a least height (`RoomDrawBoard` uses
+/// `AppSizes.rowTall`, 72): it grows with the text scale, so the board gives
+/// the tile the height of its tallest content and not a fixed one. The beacons
+/// and the pebbles share a line while they fit (a beacon and one pebble fit a
+/// cell 170 wide) and wrap onto more lines when they do not; a beacon cannot
+/// shrink below its glyph. It mirrors in right-to-left.
 class RoomTile extends StatelessWidget {
   const new({
     required this.room,
