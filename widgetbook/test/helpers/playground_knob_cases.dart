@@ -1168,6 +1168,24 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'false',
       (t) => expect(_widget<AppEmptyState>(t).onAction, isNull),
     ),
+    KnobCase(
+      'illustration',
+      'rooms',
+      (t) => expect(
+        _widget<AppEmptyState>(t).illustration,
+        AppEmptyIllustration.rooms,
+      ),
+    ),
+    KnobCase(
+      'illustrationLabel',
+      'Zed',
+      (t) => expect(_widget<AppEmptyState>(t).illustrationLabel, 'Zed'),
+    ),
+    KnobCase(
+      'floating',
+      'false',
+      (t) => expect(_widget<AppEmptyState>(t).floating, isFalse),
+    ),
   ],
   'AppSnackbar': [
     KnobCase(

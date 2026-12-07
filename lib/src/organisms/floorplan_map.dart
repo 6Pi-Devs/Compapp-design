@@ -122,7 +122,11 @@ class FloorplanMap extends StatelessWidget {
         child: Center(child: AppProgressRing(semanticLabel: view.loadingLabel)),
       );
     } else if (rooms.isEmpty) {
-      content = AppEmptyState(title: view.emptyTitle, body: view.emptyBody);
+      content = AppEmptyState(
+        title: view.emptyTitle,
+        body: view.emptyBody,
+        floating: false,
+      );
     } else {
       content = _Plan(
         view: view,
