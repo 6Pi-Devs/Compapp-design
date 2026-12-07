@@ -33,6 +33,7 @@ export 'src/models/calendar_event_kind.dart';
 export 'src/models/calendar_event_view.dart';
 export 'src/models/calendar_legend_entry.dart';
 export 'src/models/calendar_month_day.dart';
+export 'src/models/calendar_month_ribbon.dart';
 export 'src/models/calendar_month_title.dart';
 export 'src/models/calendar_month_view.dart';
 export 'src/models/calendar_strip_day.dart';

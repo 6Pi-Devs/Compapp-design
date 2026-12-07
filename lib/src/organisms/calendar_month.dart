@@ -1,4 +1,5 @@
 import 'package:compapp_design/src/atoms/app_button.dart';
+import 'package:compapp_design/src/foundation/calendar_band_painter.dart';
 import 'package:compapp_design/src/foundation/calendar_event_style.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/equal_row.dart';
@@ -8,9 +9,11 @@ import 'package:compapp_design/src/foundation/widen.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/calendar_event_kind.dart';
 import 'package:compapp_design/src/models/calendar_month_day.dart';
+import 'package:compapp_design/src/models/calendar_month_ribbon.dart';
 import 'package:compapp_design/src/models/calendar_month_title.dart';
 import 'package:compapp_design/src/models/calendar_month_view.dart';
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
+import 'package:compapp_design/src/tokens/app_decor.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
@@ -33,14 +36,20 @@ import 'package:flutter/material.dart';
 /// Today is an iris disc that glows. The selected day is the lens: a clay disc
 /// ringed in iris that glows, its number heavier in iris-deep; when it is also
 /// today it stays iris, ringed in ink. The rings are drawn outside the disc.
-/// A day outside the month is muted. Under the disc, the band of the week
-/// holds one dot per kind of event of the day
-/// ([CalendarMonthDay.eventKinds]), in the colour of its kind. The band is
-/// the slot of the ribbons of a week (#68).
+/// A day outside the month is muted. Under the discs, the band of each week
+/// holds its ribbons ([CalendarMonthView.ribbons]), painted from finished
+/// data: the app groups the events by week and assigns their lanes. An
+/// absence is a ribbon in the light of the member away, any other kind a
+/// ribbon in the colour of its kind, or a dot when it is a one-day event. A
+/// ribbon that goes on past its week has a flat end at the edge of the week,
+/// so a range reads as one across the break. The band holds [ribbonLanes]
+/// lanes; a ribbon in a later lane is not drawn. Every ribbon and dot has a
+/// hairline edge of on-light over its light (`decor.ribbon-edge`), so even
+/// the pale amber keeps 3:1 against clay.
 ///
 /// Each day is one button node named by the app's spoken label of the day,
 /// which says how many events it has and what they are (the grid adds colour
-/// only), with a selected state. The weekdays and the markers say nothing: a
+/// only), with a selected state. The weekdays and the ribbons say nothing: a
 /// screen reader reads the days, in order. The whole cell takes the tap and is
 /// at least `AppSizes.minTarget` wide and tall: in a phone column narrower
 /// than that it spills over its neighbors by a pixel or two. The day with
@@ -67,6 +76,11 @@ class CalendarMonth extends StatelessWidget {
     super.key,
   });
 
+  /// How many lanes of ribbons the band of a week draws. A ribbon in a later
+  /// lane is left out: the spoken label of its days and the list under the
+  /// grid still carry it.
+  static const int ribbonLanes = CalendarBandPainter.lanes;
+
   final CalendarMonthView view;
 
   /// Called with the date of the tapped day; null disables the days.
@@ -90,6 +104,14 @@ class CalendarMonth extends StatelessWidget {
     assert(
       days.every((day) => day.semanticLabel.contains(day.dayNumber)),
       'The spoken label of a day contains its number (label in name)',
+    );
+    assert(
+      view.ribbons.every((ribbon) => ribbon.week < days.length ~/ 7),
+      'A ribbon is in one of the weeks of the days',
+    );
+    assert(
+      _lanesApart(view.ribbons),
+      'Two ribbons of a week in the same lane never share a column',
     );
 
     return Semantics(
@@ -118,6 +140,10 @@ class CalendarMonth extends StatelessWidget {
                     _Week(
                       key: Key('calendar.week.${days[start].date}'),
                       days: days.sublist(start, start + 7),
+                      ribbons: [
+                        for (final ribbon in view.ribbons)
+                          if (ribbon.week == start ~/ 7) ribbon,
+                      ],
                       today: view.today,
                       selected: view.selected,
                       onDayTap: onDayTap,
@@ -129,6 +155,22 @@ class CalendarMonth extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static bool _lanesApart(List<CalendarMonthRibbon> ribbons) {
+    for (var i = 0; i < ribbons.length; i++) {
+      for (var j = i + 1; j < ribbons.length; j++) {
+        final a = ribbons[i];
+        final b = ribbons[j];
+        if (a.week == b.week &&
+            a.lane == b.lane &&
+            a.start <= b.end &&
+            b.start <= a.end) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   static bool _datesInOrder(List<CalendarMonthDay> days) {
@@ -242,11 +284,12 @@ class _Weekdays extends StatelessWidget {
   }
 }
 
-/// One week: the buttons of its days, with the band of its markers over the
+/// One week: the buttons of its days, with the band of its ribbons over the
 /// bottom of their cells.
 class _Week extends StatelessWidget {
   const new({
     required this.days,
+    required this.ribbons,
     required this.today,
     required this.selected,
     required this.onDayTap,
@@ -254,6 +297,7 @@ class _Week extends StatelessWidget {
   });
 
   final List<CalendarMonthDay> days;
+  final List<CalendarMonthRibbon> ribbons;
   final String? today;
   final String? selected;
   final ValueChanged<String>? onDayTap;
@@ -287,7 +331,12 @@ class _Week extends StatelessWidget {
           bottom: 0,
           height: AppSizes.calendarBand,
           child: IgnorePointer(
-            child: ExcludeSemantics(child: _Band(days: days)),
+            child: ExcludeSemantics(
+              child: _Band(
+                key: Key('calendar.ribbons.${days.first.date}'),
+                ribbons: ribbons,
+              ),
+            ),
           ),
         ),
       ],
@@ -295,66 +344,48 @@ class _Week extends StatelessWidget {
   }
 }
 
-/// The band of a week: under each day, one dot per kind of its events.
+/// The band of a week: its ribbons and dots, painted once per change.
 class _Band extends StatelessWidget {
-  const new({required this.days});
+  const new({required this.ribbons, super.key});
 
-  final List<CalendarMonthDay> days;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final day in days)
-          Expanded(
-            child: day.eventKinds.isEmpty
-                ? const SizedBox.shrink()
-                : _Markers(
-                    key: Key('calendar.markers.${day.date}'),
-                    kinds: day.eventKinds.toSet().toList(),
-                  ),
-          ),
-      ],
-    );
-  }
-}
-
-/// One dot per kind, in the order the kinds first appear.
-class _Markers extends StatelessWidget {
-  const new({required this.kinds, super.key});
-
-  final List<CalendarEventKind> kinds;
+  final List<CalendarMonthRibbon> ribbons;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xs / 2),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: AppSpacing.xs / 2,
-        children: [
-          for (final kind in kinds)
-            SizedBox.square(
-              key: Key('calendar.marker.${kind.name}'),
-              dimension: AppSizes.calendarMarker,
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: markerColor(context, kind),
-                  shape: const CircleBorder(),
-                ),
-              ),
-            ),
-        ],
+    return CustomPaint(
+      painter: CalendarBandPainter(
+        marks: [for (final ribbon in ribbons) markOf(context, ribbon)],
+        textDirection: Directionality.of(context),
       ),
+      size: Size.infinite,
     );
   }
 
-  /// The colour of the marker of [kind]: the fill of its kind, or its glyph
-  /// for an absence, whose fill is the sunken clay of the card.
-  static Color markerColor(BuildContext context, CalendarEventKind kind) {
-    final style = calendarEventStyle(context, kind);
-    return style.border ? style.glyph : style.fill;
+  /// The mark of [ribbon]: the light of the member away for an absence, the
+  /// fill of its kind otherwise, with an edge of on-light over that colour.
+  static CalendarBandMark markOf(
+    BuildContext context,
+    CalendarMonthRibbon ribbon,
+  ) {
+    final colors = context.appColors;
+    final joinOrder = ribbon.joinOrder;
+    final fill = joinOrder != null
+        ? colors.lightAt(joinOrder)
+        : calendarEventStyle(context, ribbon.kind).fill;
+    return CalendarBandMark(
+      start: ribbon.start,
+      end: ribbon.end,
+      lane: ribbon.lane,
+      fill: fill,
+      edge: Color.lerp(fill, colors.onLight, AppDecor.ribbonEdge)!,
+      dot:
+          ribbon.start == ribbon.end &&
+          !ribbon.continuesBefore &&
+          !ribbon.continuesAfter &&
+          ribbon.kind != CalendarEventKind.absence,
+      continuesBefore: ribbon.continuesBefore,
+      continuesAfter: ribbon.continuesAfter,
+    );
   }
 }
 

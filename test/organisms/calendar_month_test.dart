@@ -1,4 +1,5 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/calendar_band_painter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,28 +35,82 @@ String _number(String date) => '${int.parse(date.substring(8))}';
 
 String _label(String date) => 'Day ${_number(date)}';
 
-/// Every kind on the 4th (the absence twice), one visit on the 6th.
-const Map<String, List<CalendarEventKind>> _events = {
-  '2026-11-04': [
-    CalendarEventKind.absence,
-    CalendarEventKind.visit,
-    CalendarEventKind.absence,
-    CalendarEventKind.overnight,
-    CalendarEventKind.other,
-  ],
-  '2026-11-06': [CalendarEventKind.visit],
-};
+/// Luis (teal) away from Thursday 29 October to Wednesday 4 November, across
+/// the week break; Ana (rose) away on the 4th; Carlos (azure) away on the 4th
+/// too, in a third lane that is not drawn; an overnight stay on the 6th and
+/// 7th; the boiler check (other) on the 5th and a visit on the 8th.
+const _luisBefore = CalendarMonthRibbon(
+  week: 0,
+  start: 3,
+  end: 6,
+  lane: 0,
+  kind: CalendarEventKind.absence,
+  joinOrder: 3,
+  continuesAfter: true,
+);
+const _luisAfter = CalendarMonthRibbon(
+  week: 1,
+  start: 0,
+  end: 2,
+  lane: 0,
+  kind: CalendarEventKind.absence,
+  joinOrder: 3,
+  continuesBefore: true,
+);
+const _ana = CalendarMonthRibbon(
+  week: 1,
+  start: 2,
+  end: 2,
+  lane: 1,
+  kind: CalendarEventKind.absence,
+  joinOrder: 0,
+);
+const _carlos = CalendarMonthRibbon(
+  week: 1,
+  start: 2,
+  end: 2,
+  lane: 2,
+  kind: CalendarEventKind.absence,
+  joinOrder: 1,
+);
+const _overnight = CalendarMonthRibbon(
+  week: 1,
+  start: 4,
+  end: 5,
+  lane: 0,
+  kind: CalendarEventKind.overnight,
+);
+const _other = CalendarMonthRibbon(
+  week: 1,
+  start: 3,
+  end: 3,
+  lane: 0,
+  kind: CalendarEventKind.other,
+);
+const _visit = CalendarMonthRibbon(
+  week: 1,
+  start: 6,
+  end: 6,
+  lane: 0,
+  kind: CalendarEventKind.visit,
+);
+const List<CalendarMonthRibbon> _ribbons = [
+  _luisBefore,
+  _luisAfter,
+  _ana,
+  _carlos,
+  _overnight,
+  _other,
+  _visit,
+];
 
-List<CalendarMonthDay> _days({
-  Map<String, List<CalendarEventKind>> events = const {},
-}) => [
+List<CalendarMonthDay> _days() => [
   for (final date in _dates)
     CalendarMonthDay(
       date: date,
       dayNumber: _number(date),
       semanticLabel: _label(date),
       inMonth: date.startsWith('2026-11'),
-      eventKinds: events[date] ?? const [],
     ),
 ];
 
@@ -67,7 +122,7 @@ const _title = CalendarMonthTitle(
 );
 
 CalendarMonthView _view({
-  Map<String, List<CalendarEventKind>> events = const {},
+  List<CalendarMonthRibbon> ribbons = const [],
   String? today = _today,
   String? selected,
   List<String> weekdays = _weekdays,
@@ -75,7 +130,8 @@ CalendarMonthView _view({
   CalendarMonthTitle? title,
 }) => CalendarMonthView(
   weekdays: weekdays,
-  days: days ?? _days(events: events),
+  days: days ?? _days(),
+  ribbons: ribbons,
   today: today,
   selected: selected,
   title: title,
@@ -102,7 +158,19 @@ const _next = Key('calendar.next');
 
 Finder _day(String date) => find.byKey(Key('calendar.day.$date'));
 Finder _disc(String date) => find.byKey(Key('calendar.disc.$date'));
-Finder _markers(String date) => find.byKey(Key('calendar.markers.$date'));
+Finder _band(String firstDate) =>
+    find.byKey(Key('calendar.ribbons.$firstDate'));
+
+CalendarBandPainter _painter(WidgetTester tester, String firstDate) =>
+    tester
+            .widget<CustomPaint>(
+              find.descendant(
+                of: _band(firstDate),
+                matching: find.byType(CustomPaint),
+              ),
+            )
+            .painter!
+        as CalendarBandPainter;
 
 BoxDecoration? _decoration(WidgetTester tester, String date) =>
     tester
@@ -123,13 +191,6 @@ Text _numberText(WidgetTester tester, String date) => tester.widget<Text>(
 
 ButtonStyle _style(WidgetTester tester, String date) =>
     tester.widget<TextButton>(_day(date)).style!;
-
-List<Color> _markerColors(WidgetTester tester, String date) => [
-  for (final box in tester.widgetList<DecoratedBox>(
-    find.descendant(of: _markers(date), matching: find.byType(DecoratedBox)),
-  ))
-    (box.decoration as ShapeDecoration).color!,
-];
 
 /// A widget test on a surface tall enough for the whole grid.
 void _widgets(
@@ -175,7 +236,7 @@ void main() {
     });
 
     _widgets('has its keys', (tester) async {
-      await tester.pumpWidget(host(_month(view: _view(events: _events))));
+      await tester.pumpWidget(host(_month(view: _view(ribbons: _ribbons))));
 
       for (final key in [
         'calendar.month',
@@ -183,7 +244,8 @@ void main() {
         'calendar.week.2026-11-02',
         'calendar.day.2026-11-04',
         'calendar.disc.2026-11-04',
-        'calendar.markers.2026-11-04',
+        'calendar.ribbons.2026-10-26',
+        'calendar.ribbons.2026-11-02',
       ]) {
         expect(find.byKey(Key(key)), findsOneWidget, reason: key);
       }
@@ -317,70 +379,141 @@ void main() {
     });
   });
 
-  group('markers', () {
+  group('ribbons', () {
     for (final (name, theme) in themes) {
-      _widgets('a day shows one dot per kind of its events, in the order '
-          'they first appear, in the colour of the kind ($name)', (
+      _widgets('an absence is a ribbon in the light of the member away, any '
+          'other kind a ribbon or a one-day dot in the colour of its kind, '
+          'each with an edge of on-light over its colour ($name)', (
         tester,
       ) async {
         await tester.pumpWidget(
           host(
-            _month(view: _view(events: _events)),
+            _month(view: _view(ribbons: _ribbons)),
             theme: theme,
           ),
         );
-        final scheme = theme.colorScheme;
         final colors = theme.extension<AppColors>()!;
+        CalendarBandMark mark(
+          CalendarMonthRibbon ribbon,
+          Color fill, {
+          bool dot = false,
+        }) => CalendarBandMark(
+          start: ribbon.start,
+          end: ribbon.end,
+          lane: ribbon.lane,
+          fill: fill,
+          edge: Color.lerp(fill, colors.onLight, AppDecor.ribbonEdge)!,
+          dot: dot,
+          continuesBefore: ribbon.continuesBefore,
+          continuesAfter: ribbon.continuesAfter,
+        );
 
-        expect(_markerColors(tester, '2026-11-04'), [
-          scheme.onSurfaceVariant,
-          colors.lightAzure,
-          colors.lightAmber,
-          colors.lightTeal,
+        expect(_painter(tester, '2026-10-26').marks, [
+          mark(_luisBefore, colors.lightTeal),
         ]);
-        expect(_markerColors(tester, '2026-11-06'), [colors.lightAzure]);
+        expect(_painter(tester, '2026-11-02').marks, [
+          mark(_luisAfter, colors.lightTeal),
+          mark(_ana, colors.lightAt(0)),
+          mark(_carlos, colors.lightAt(1)),
+          mark(_overnight, colors.lightAmber),
+          mark(_other, colors.lightTeal, dot: true),
+          mark(_visit, colors.lightAzure, dot: true),
+        ]);
       });
     }
 
-    _widgets('a day without events has no markers', (tester) async {
-      await tester.pumpWidget(host(_month(view: _view(events: _events))));
-
-      expect(_markers('2026-11-05'), findsNothing);
-      expect(find.byKey(const Key('calendar.marker.visit')), findsNWidgets(2));
+    test('the edge keeps 3:1 against day clay for every light (the lights '
+        'themselves keep it against night clay)', () {
+      final clay = CompappTheme.light.colorScheme.surface;
+      for (final light in AppColors.light.lights) {
+        final edge = Color.lerp(
+          light,
+          AppColors.light.onLight,
+          AppDecor.ribbonEdge,
+        )!;
+        expect(
+          contrastRatio(edge, clay),
+          greaterThanOrEqualTo(3),
+          reason: '$light',
+        );
+      }
     });
 
-    _widgets('the markers sit in the band under the disc, inside the column '
-        'of their day', (tester) async {
-      await tester.pumpWidget(host(_month(view: _view(events: _events))));
+    _widgets('a week without ribbons paints nothing', (tester) async {
+      await tester.pumpWidget(host(_month()));
 
-      final disc = tester.getRect(_disc('2026-11-04'));
-      final markers = tester.getRect(_markers('2026-11-04'));
+      expect(_painter(tester, '2026-10-26').marks, isEmpty);
+      expect(_painter(tester, '2026-11-02').marks, isEmpty);
+    });
+
+    _widgets('the band lies under the discs, over the bottom of the cells', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(_month(view: _view(ribbons: _ribbons))));
+
+      final band = tester.getRect(_band('2026-11-02'));
       final cell = tester.getRect(_day('2026-11-04'));
-      expect(markers.top, greaterThanOrEqualTo(disc.bottom));
-      expect(markers.bottom, lessThanOrEqualTo(cell.bottom + 0.01));
-      expect(markers.center.dx, moreOrLessEquals(disc.center.dx));
+      expect(band.height, AppSizes.calendarBand);
       expect(
-        tester.getSize(find.byKey(const Key('calendar.marker.visit')).first),
-        const Size.square(AppSizes.calendarMarker),
+        band.top,
+        greaterThanOrEqualTo(tester.getRect(_disc('2026-11-04')).bottom),
       );
+      expect(band.bottom, moreOrLessEquals(cell.bottom));
+    });
+
+    _widgets('paints a ribbon in its light where its columns are, and a '
+        'ribbon past the lanes nowhere', (tester) async {
+      await tester.pumpWidget(host(_month(view: _view(ribbons: _ribbons))));
+      const colors = AppColors.light;
+      final boundary = tester.getTopLeft(find.byKey(hostBoundaryKey));
+      final band = tester.getRect(_band('2026-11-02')).shift(-boundary);
+      final column = band.width / 7;
+      Rect lane(int lane, int col) => Rect.fromLTWH(
+        band.left + col * column + column / 2 - 1,
+        band.top + CalendarBandPainter.laneTop(lane) + 2,
+        2,
+        AppSizes.calendarRibbon - 4,
+      );
+
+      final luis = await paintedPixels(
+        tester,
+        hostBoundaryKey,
+        region: lane(0, 1),
+      );
+      expect(countPixels(luis, colors.lightTeal), luis.length);
+      final ana = await paintedPixels(
+        tester,
+        hostBoundaryKey,
+        region: lane(1, 2),
+      );
+      expect(countPixels(ana, colors.lightAt(0)), ana.length);
+      // Carlos is in the third lane, which would fall under the band.
+      final third = await paintedPixels(
+        tester,
+        hostBoundaryKey,
+        region: lane(CalendarBandPainter.lanes, 2),
+      );
+      expect(countPixels(third, colors.lightAt(1)), 0);
     });
   });
 
   group('callbacks', () {
-    _widgets('a tap on the number or on the markers reports the date of the '
+    _widgets('a tap on the number or on the ribbons reports the date of the '
         'day', (tester) async {
       final taps = <String>[];
       await tester.pumpWidget(
         host(
           _month(
-            view: _view(events: _events),
+            view: _view(ribbons: _ribbons),
             onDayTap: taps.add,
           ),
         ),
       );
 
       await tester.tap(_disc('2026-11-04'));
-      await tester.tap(_markers('2026-11-06'));
+      final band = tester.getRect(_band('2026-11-02'));
+      final cell = tester.getRect(_day('2026-11-06'));
+      await tester.tapAt(Offset(cell.center.dx, band.center.dy));
       expect(taps, ['2026-11-04', '2026-11-06']);
     });
 
@@ -419,7 +552,7 @@ void main() {
       await tester.pumpWidget(
         host(
           _month(
-            view: _view(events: _events, selected: '2026-11-05'),
+            view: _view(ribbons: _ribbons, selected: '2026-11-05'),
           ),
         ),
       );
@@ -567,13 +700,13 @@ void main() {
 
   group('large text and narrow columns', () {
     for (final scale in [1.0, 2.0]) {
-      _widgets('fits 320 wide at text scale $scale with every marker, '
+      _widgets('fits 320 wide at text scale $scale with every ribbon, '
           'without overflow', (tester) async {
         await loadBundledFonts();
         await tester.pumpWidget(
           host(
             _month(
-              view: _view(events: _events, selected: '2026-11-28'),
+              view: _view(ribbons: _ribbons, selected: '2026-11-28'),
             ),
             textScale: scale,
           ),
@@ -582,11 +715,10 @@ void main() {
         expect(tester.takeException(), isNull);
         final grid = tester.getRect(find.byType(CalendarMonth));
         expect(grid.width, hostWidth);
-        // The markers stay inside the column of their day.
-        final column = (grid.width - 2 * (AppSpacing.sm + AppSpacing.xs)) / 7;
+        // The band is as wide as the inside of the card.
         expect(
-          tester.getSize(_markers('2026-11-04')).width,
-          lessThanOrEqualTo(column + 0.01),
+          tester.getSize(_band('2026-11-02')).width,
+          moreOrLessEquals(grid.width - 2 * (AppSpacing.sm + AppSpacing.xs)),
         );
         // The disc grows with its number and stays above the band.
         final disc = tester.getRect(_disc(_today));
@@ -597,7 +729,7 @@ void main() {
           ),
         );
         expect(
-          tester.getRect(_markers('2026-11-04')).top,
+          tester.getRect(_band('2026-11-02')).top,
           greaterThanOrEqualTo(tester.getRect(_disc('2026-11-04')).bottom),
         );
       });
@@ -606,7 +738,7 @@ void main() {
     _widgets('can be measured by intrinsic sizing, as the goldens do', (
       tester,
     ) async {
-      await tester.pumpWidget(host(_month(view: _view(events: _events))));
+      await tester.pumpWidget(host(_month(view: _view(ribbons: _ribbons))));
       final box = tester.renderObject<RenderBox>(find.byType(CalendarMonth));
 
       expect(box.getMinIntrinsicHeight(hostWidth), box.size.height);
@@ -623,7 +755,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         host(
-          _month(view: _view(events: _events)),
+          _month(view: _view(ribbons: _ribbons)),
           direction: TextDirection.rtl,
         ),
       );
@@ -632,10 +764,7 @@ void main() {
         tester.getCenter(_day(_dates[7])).dx,
         greaterThan(tester.getCenter(_day(_dates[8])).dx),
       );
-      expect(
-        tester.getCenter(_markers('2026-11-04')).dx,
-        moreOrLessEquals(tester.getCenter(_disc('2026-11-04')).dx),
-      );
+      expect(_painter(tester, '2026-11-02').textDirection, TextDirection.rtl);
     });
   });
 
@@ -645,6 +774,29 @@ void main() {
       'whole weeks': _view(days: _days().sublist(1)),
       'some days': _view(days: const []),
       'dates in order': _view(days: _days().reversed.toList()),
+      'ribbons in the weeks': _view(
+        ribbons: const [
+          CalendarMonthRibbon(
+            week: 2,
+            start: 0,
+            end: 0,
+            lane: 0,
+            kind: CalendarEventKind.other,
+          ),
+        ],
+      ),
+      'ribbons apart in a lane': _view(
+        ribbons: const [
+          _overnight,
+          CalendarMonthRibbon(
+            week: 1,
+            start: 5,
+            end: 6,
+            lane: 0,
+            kind: CalendarEventKind.visit,
+          ),
+        ],
+      ),
       'a label that says the number': _view(
         days: [
           for (final day in _days())

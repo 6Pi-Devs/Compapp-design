@@ -33,7 +33,8 @@ enum _MonthState {
   selectedDay('selected-day'),
   sixWeeks('six-weeks'),
   sundayStart('sunday-start'),
-  untitled('untitled');
+  untitled('untitled'),
+  crowded('crowded');
 
   new(this.id);
 
@@ -48,8 +49,10 @@ final _selected = DateTime.utc(2026, 12, 12);
 
 /// One use case per state: December with its title, today and a few events
 /// of every kind, the same with the lens on a day with two events, November
-/// in six weeks, December with weeks that start on Sunday, and December
-/// without its title. Nothing moves, so no motion is frozen.
+/// in six weeks (absences across week breaks), December with weeks that
+/// start on Sunday, December without its title, and a crowded December
+/// (overlapping absences, one-day absences, more absences than lanes and one
+/// across a week). Nothing moves, so no motion is frozen.
 WidgetbookComponent buildCalendarMonth() {
   return WidgetbookComponent(
     name: 'CalendarMonth',
@@ -73,6 +76,7 @@ WidgetbookComponent buildCalendarMonth() {
                   weekStart: _WeekStart.sunday,
                 ),
                 _MonthState.untitled => _view(context, titled: false),
+                _MonthState.crowded => _view(context, crowded: true),
               },
               onDayTap: _ignore,
               onPrevious: _nothing,
@@ -148,12 +152,20 @@ CalendarMonthTitle _title(
   );
 }
 
-/// A sample event: its kind, its first and last day, and its title.
+/// The join order of the members of the samples, which picks their light.
+const _ana = 0;
+const _carlos = 1;
+const _marta = 2;
+const _luis = 3;
+
+/// A sample event: its kind, its first and last day, its title, and for an
+/// absence the join order of the member away.
 typedef _Event = ({
   CalendarEventKind kind,
   DateTime first,
   DateTime last,
   String title,
+  int? joinOrder,
 });
 
 _Event _event(
@@ -163,11 +175,31 @@ _Event _event(
   DateTime last, {
   required String en,
   required String es,
+  int? joinOrder,
 }) => (
   kind: kind,
   first: first,
   last: last,
   title: context.sample(en: en, es: es),
+  joinOrder: joinOrder,
+);
+
+/// An absence of the member [joinOrder], named [en] or [es].
+_Event _away(
+  BuildContext context,
+  int joinOrder,
+  DateTime first,
+  DateTime last, {
+  required String en,
+  required String es,
+}) => _event(
+  context,
+  CalendarEventKind.absence,
+  first,
+  last,
+  en: en,
+  es: es,
+  joinOrder: joinOrder,
 );
 
 /// The sample events of [month]: those of the artboard in December (Luis
@@ -177,9 +209,9 @@ List<_Event> _events(BuildContext context, _Month month) {
   DateTime at(int m, int d) => DateTime.utc(m == 1 ? 2027 : 2026, m, d);
   return switch (month) {
     _Month.december => [
-      _event(
+      _away(
         context,
-        CalendarEventKind.absence,
+        _luis,
         at(12, 9),
         at(12, 13),
         en: 'Luis is away',
@@ -209,9 +241,9 @@ List<_Event> _events(BuildContext context, _Month month) {
         en: 'Visit, Marta’s parents',
         es: 'Visita, padres de Marta',
       ),
-      _event(
+      _away(
         context,
-        CalendarEventKind.absence,
+        _marta,
         at(12, 24),
         at(12, 27),
         en: 'Marta is away',
@@ -219,9 +251,9 @@ List<_Event> _events(BuildContext context, _Month month) {
       ),
     ],
     _Month.november => [
-      _event(
+      _away(
         context,
-        CalendarEventKind.absence,
+        _ana,
         at(10, 30),
         at(11, 3),
         en: 'Ana is away',
@@ -251,9 +283,9 @@ List<_Event> _events(BuildContext context, _Month month) {
         en: 'Cleaning day',
         es: 'Día de limpieza',
       ),
-      _event(
+      _away(
         context,
-        CalendarEventKind.absence,
+        _luis,
         at(11, 30),
         at(12, 2),
         en: 'Luis is away',
@@ -263,10 +295,85 @@ List<_Event> _events(BuildContext context, _Month month) {
   };
 }
 
+/// The crowded December: Luis away Monday 7 to Wednesday 9, Ana on Tuesday 8
+/// alone, Carlos Wednesday 9 to Friday 11 beside Luis, Marta on Thursday 10;
+/// Luis, Ana and Carlos all away on the weekend of the 12th, so the third is
+/// in a lane the band does not draw; Marta away from Thursday 17 to Tuesday
+/// 22, across the week break.
+List<_Event> _crowdedEvents(BuildContext context) {
+  DateTime at(int d) => DateTime.utc(2026, 12, d);
+  _Event away(int member, int first, int last) {
+    const names = ['Ana', 'Carlos', 'Marta', 'Luis'];
+    final name = names[member];
+    return _away(
+      context,
+      member,
+      at(first),
+      at(last),
+      en: '$name is away',
+      es: '$name está fuera',
+    );
+  }
+
+  return [
+    away(_luis, 7, 9),
+    away(_ana, 8, 8),
+    away(_carlos, 9, 11),
+    away(_marta, 10, 10),
+    away(_luis, 12, 13),
+    away(_ana, 12, 13),
+    away(_carlos, 12, 13),
+    away(_marta, 17, 22),
+  ];
+}
+
+/// The ribbons of [events] over [dates] (whole weeks), as the app builds
+/// them: each event clipped to every week it touches, put in the first lane
+/// of that week where it overlaps no event placed before it, with a flat end
+/// where it goes on into the week before or after.
+List<CalendarMonthRibbon> _ribbons(List<String> dates, List<_Event> events) {
+  final ribbons = <CalendarMonthRibbon>[];
+  for (var week = 0; week < dates.length ~/ 7; week++) {
+    final days = dates.sublist(week * 7, week * 7 + 7);
+    final placed = <CalendarMonthRibbon>[];
+    for (final event in events) {
+      final first = _date(event.first);
+      final last = _date(event.last);
+      final covered = [
+        for (var i = 0; i < 7; i++)
+          if (days[i].compareTo(first) >= 0 && days[i].compareTo(last) <= 0) i,
+      ];
+      if (covered.isEmpty) continue;
+      final start = covered.first;
+      final end = covered.last;
+      var lane = 0;
+      while (placed.any(
+        (r) => r.lane == lane && r.start <= end && start <= r.end,
+      )) {
+        lane++;
+      }
+      final ribbon = CalendarMonthRibbon(
+        week: week,
+        start: start,
+        end: end,
+        lane: lane,
+        kind: event.kind,
+        joinOrder: event.joinOrder,
+        continuesBefore: first.compareTo(days.first) < 0,
+        continuesAfter: last.compareTo(days.last) > 0,
+      );
+      placed.add(ribbon);
+    }
+    ribbons.addAll(placed);
+  }
+  return ribbons;
+}
+
 /// The whole weeks of [month] from [weekStart] with the first [events] of its
-/// samples, under its title unless not [titled]: each day says whether it is
-/// today, how many events it has and what they are in its spoken label, as
-/// the app builds it.
+/// samples (or of the crowded sample when [crowded]), under its title unless
+/// not [titled]: each day says whether it is today, how many events it has
+/// and what they are in its spoken label, and the ribbons are placed per
+/// week, as the app builds them.
 CalendarMonthView _view(
   BuildContext context, {
   _Month month = _Month.december,
@@ -278,6 +385,7 @@ CalendarMonthView _view(
   int? events,
   String? firstWeekday,
   bool hasToday = true,
+  bool crowded = false,
 }) {
   final first = DateTime.utc(2026, month.number);
   final last = DateTime.utc(2026, month.number + 1, 0);
@@ -287,7 +395,7 @@ CalendarMonthView _view(
   final end = last.add(
     Duration(days: (weekStart.weekday - 1 - last.weekday) % 7),
   );
-  final all = _events(context, month);
+  final all = crowded ? _crowdedEvents(context) : _events(context, month);
   final shown = all.take(events ?? all.length).toList();
   final todayDate = hasToday ? _date(today ?? _today) : null;
   final days = <CalendarMonthDay>[];
@@ -320,7 +428,6 @@ CalendarMonthView _view(
         date: date,
         dayNumber: number,
         inMonth: day.month == month.number,
-        eventKinds: [for (final event in covering) event.kind],
         semanticLabel: [
           [
             if (date == todayDate) context.sample(en: 'Today', es: 'Hoy'),
@@ -339,6 +446,7 @@ CalendarMonthView _view(
   return CalendarMonthView(
     weekdays: [firstWeekday ?? weekdays.first, ...weekdays.skip(1)],
     days: days,
+    ribbons: _ribbons([for (final day in days) day.date], shown),
     today: todayDate,
     selected: selected == null ? null : _date(selected),
     title: titled ? title ?? _title(context, month) : null,
@@ -347,7 +455,8 @@ CalendarMonthView _view(
 
 /// Every prop of [CalendarMonth] as a knob: the month and the first day of
 /// the week, which day is today and which is selected (as a day of the month,
-/// 0 for none), how many events of the sample pool it shows, the first label
+/// 0 for none), whether the pool is the crowded sample (December only), how
+/// many events of the pool it shows, the first label
 /// of the header, whether the days take taps, and the title: whether it is
 /// shown, its texts and whether its buttons take taps.
 WidgetbookUseCase _playground() {
@@ -382,7 +491,17 @@ WidgetbookUseCase _playground() {
             divisions: lastDay,
           )
           .clamp(0, lastDay);
-      final pool = _events(context, month).length;
+      final crowded = context.knobs.boolean(
+        label: 'crowded',
+        description:
+            'The crowded pool in December: overlapping absences, more '
+            'than the lanes, one across a week',
+      );
+      final pool =
+          (crowded && month == _Month.december
+                  ? _crowdedEvents(context)
+                  : _events(context, month))
+              .length;
       final events = context.knobs.int
           .slider(
             label: 'events',
@@ -437,6 +556,7 @@ WidgetbookUseCase _playground() {
               hasToday: todayDay != 0,
               selected: dayOf(selectedDay),
               events: events,
+              crowded: crowded && month == _Month.december,
               firstWeekday: firstWeekday.isEmpty ? null : firstWeekday,
               titled: titled,
               title: _title(
