@@ -20,7 +20,7 @@ const _states = [('default', false), ('badges', true)];
 
 /// One use case per tab and state: the shell with the body of that tab, a real
 /// organism or the molecules of the board. The bodies follow the business
-/// rules: the plan shows who is home and who is away, the items are in use by
+/// rules: the house shows who is home and what runs, the items are in use by
 /// one person at a time, a task shows when it was last done and never who is
 /// behind, and the calendar is informational.
 WidgetbookComponent buildAppHomeShell() {
@@ -178,117 +178,99 @@ Widget _body(BuildContext context, _Tab tab) {
   );
 }
 
-MemberView _member(
-  BuildContext context,
-  String id,
-  String name,
-  int joinOrder, {
-  MemberStatus status = MemberStatus.home,
-}) => MemberView(
+/// A flatmate at home.
+MemberView _member(String id, String name, int joinOrder) => MemberView(
   id: id,
   name: name,
   initials: name[0],
   joinOrder: joinOrder,
-  status: status,
-  semanticLabel: status == MemberStatus.away
-      ? context.sample(en: '$name, away', es: '$name, fuera')
-      : name,
+  semanticLabel: name,
 );
 
+/// The home tab: the Glasshouse of the sample home, Ana in her bedroom,
+/// Carlos in the bathroom, Luis away (his bedroom dark) and the washer running
+/// in the kitchen. Nothing is selected.
 Widget _plan(BuildContext context) {
-  final carlos = _member(context, 'carlos', 'Carlos', 1);
-  return FloorplanMap(
-    view: FloorplanView(
+  final ana = _member('ana', 'Ana', 0);
+  final carlos = _member('carlos', 'Carlos', 1);
+  final washer = context.sample(en: 'Washer', es: 'Lavadora');
+  GlasshouseRoom room(
+    String id,
+    GlasshouseRoomKind kind,
+    String name, {
+    required String status,
+    required String spoken,
+    List<MemberView> occupants = const [],
+    List<GlasshouseBeacon> beacons = const [],
+  }) => GlasshouseRoom(
+    room: RoomView(id: id, name: name),
+    kind: kind,
+    status: status,
+    semanticLabel: '$name, $spoken',
+    glow: occupants.isNotEmpty,
+    occupants: occupants,
+    beacons: beacons,
+  );
+
+  return Glasshouse(
+    view: GlasshouseView(
       rooms: [
-        FloorplanRoom(
-          room: RoomView(
-            id: 'ana',
-            name: context.sample(en: "Ana's room", es: 'Cuarto de Ana'),
-          ),
-          kind: FloorplanRoomKind.bedroom,
-          state: RoomTileState.home,
-          caption: context.sample(en: 'Home · 3 h', es: 'En casa · 3 h'),
-          semanticLabel: context.sample(
-            en: "Ana's room, Ana is home, 3 hours",
-            es: 'Cuarto de Ana, Ana está en casa, 3 horas',
-          ),
-          occupants: [_member(context, 'ana', 'Ana', 0)],
+        room(
+          'ana',
+          GlasshouseRoomKind.bedroom,
+          context.sample(en: "Ana's room", es: 'Cuarto de Ana'),
+          status: context.sample(en: 'Ana · 3 h', es: 'Ana · 3 h'),
+          spoken: context.sample(en: 'Ana is home', es: 'Ana está en casa'),
+          occupants: [ana],
         ),
-        FloorplanRoom(
-          room: RoomView(
-            id: 'bathroom',
-            name: context.sample(en: 'Bathroom', es: 'Baño'),
-          ),
-          kind: FloorplanRoomKind.common,
-          state: RoomTileState.occupied,
-          caption: context.sample(
-            en: 'In use · 12 min',
-            es: 'Ocupado · 12 min',
-          ),
-          semanticLabel: context.sample(
-            en: 'Bathroom, occupied by Carlos, 12 minutes',
-            es: 'Baño, ocupado por Carlos, 12 minutos',
+        room(
+          'bathroom',
+          GlasshouseRoomKind.bathroom,
+          context.sample(en: 'Bathroom', es: 'Baño'),
+          status: context.sample(en: 'Carlos · 12 min', es: 'Carlos · 12 min'),
+          spoken: context.sample(
+            en: 'occupied by Carlos, 12 minutes',
+            es: 'ocupado por Carlos, 12 minutos',
           ),
           occupants: [carlos],
         ),
-        FloorplanRoom(
-          room: RoomView(
-            id: 'luis',
-            name: context.sample(en: "Luis's room", es: 'Cuarto de Luis'),
-          ),
-          kind: FloorplanRoomKind.bedroom,
-          state: RoomTileState.away,
-          caption: context.sample(en: 'Away', es: 'Fuera'),
-          semanticLabel: context.sample(
-            en: "Luis's room, Luis is away",
-            es: 'Cuarto de Luis, Luis está fuera',
-          ),
+        room(
+          'luis',
+          GlasshouseRoomKind.bedroom,
+          context.sample(en: "Luis's room", es: 'Cuarto de Luis'),
+          status: context.sample(en: 'Away', es: 'Fuera'),
+          spoken: context.sample(en: 'Luis is away', es: 'Luis está fuera'),
         ),
-        FloorplanRoom(
-          room: RoomView(
-            id: 'kitchen',
-            name: context.sample(en: 'Kitchen', es: 'Cocina'),
+        room(
+          'kitchen',
+          GlasshouseRoomKind.kitchen,
+          context.sample(en: 'Kitchen', es: 'Cocina'),
+          status: context.sample(en: 'Free', es: 'Libre'),
+          spoken: context.sample(
+            en: 'free, $washer running',
+            es: 'libre, $washer en marcha',
           ),
-          kind: FloorplanRoomKind.common,
-          state: RoomTileState.free,
-          caption: context.sample(en: 'Free', es: 'Libre'),
-          semanticLabel: context.sample(
-            en: 'Kitchen, free',
-            es: 'Cocina, libre',
-          ),
-        ),
-      ],
-      absences: [
-        FloorplanAbsence(
-          member: _member(
-            context,
-            'luis',
-            'Luis',
-            2,
-            status: MemberStatus.away,
-          ),
-          label: context.sample(en: 'until Fri', es: 'hasta el vie'),
+          beacons: [
+            GlasshouseBeacon(
+              item: ItemView(id: 'washer', name: washer, icon: AppIcons.washer),
+              user: carlos,
+              semanticLabel: context.sample(
+                en: '$washer, Carlos, running',
+                es: '$washer, Carlos, en marcha',
+              ),
+              progress: 0.6,
+            ),
+          ],
         ),
       ],
-      awayLabel: context.sample(en: 'Away', es: 'Fuera'),
-      emptyTitle: context.sample(
-        en: 'No rooms yet',
-        es: 'Todavía no hay habitaciones',
-      ),
-      emptyBody: context.sample(
-        en: 'Add the rooms of the home to see them here.',
-        es: 'Añade las habitaciones de la casa para verlas aquí.',
-      ),
-      loadingLabel: context.sample(
-        en: 'Loading the plan',
-        es: 'Cargando el plano',
-      ),
     ),
-    onRoomTap: _ignoreId,
-    onItemTap: _ignoreId,
-    onMemberTap: _ignoreId,
+    freeLabel: context.sample(en: 'free', es: 'libre'),
+    onSelect: _ignoreSelection,
+    onAction: _ignoreId,
   );
 }
+
+void _ignoreSelection(String? id) {}
 
 void _ignoreId(String id) {}
 

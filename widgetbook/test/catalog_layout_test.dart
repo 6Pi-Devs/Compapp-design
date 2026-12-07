@@ -31,7 +31,6 @@ const _leastWidthOf = <String, double>{
   'CalendarStrip': 300,
   'CalendarMonth': 300,
   'TaskComposer': 300,
-  'FloorplanMap': 300,
   'ItemSheet': 300,
   'RoomEditor': 300,
   'RoomDrawBoard': 300,

@@ -1147,6 +1147,23 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<SheetHeader>(t).namesRoute, isTrue),
     ),
   ],
+  'AppTypeTile': [
+    KnobCase(
+      'label',
+      'Zed',
+      (t) => expect(_widget<AppTypeTile>(t).label, 'Zed'),
+    ),
+    KnobCase(
+      'icon',
+      'oven',
+      (t) => expect(_widget<AppTypeTile>(t).icon, AppIcons.oven),
+    ),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<AppTypeTile>(t).onTap, isNull),
+    ),
+  ],
   'AppEmptyState': [
     KnobCase(
       'title',
@@ -1480,14 +1497,26 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<CalendarMonth>(t).view.selected, '2026-12-05'),
     ),
     KnobCase(
+      'crowded',
+      'true',
+      (t) => expect(
+        _widget<CalendarMonth>(t).view.ribbons.map((ribbon) => ribbon.lane),
+        contains(CalendarMonth.ribbonLanes),
+      ),
+    ),
+    KnobCase(
       'events',
       '1',
-      (t) => expect(
-        _widget<CalendarMonth>(t).view.days
-            .map((day) => day.eventKinds.length)
-            .fold(0, (a, b) => a + b),
-        5,
-      ),
+      (t) => expect(_widget<CalendarMonth>(t).view.ribbons, const [
+        CalendarMonthRibbon(
+          week: 1,
+          start: 2,
+          end: 6,
+          lane: 0,
+          kind: CalendarEventKind.absence,
+          joinOrder: 3,
+        ),
+      ]),
     ),
     KnobCase(
       'firstWeekday',
@@ -1604,73 +1633,6 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'loadingLabel',
       'Zed',
       (t) => expect(_widget<TaskComposer>(t).view.loadingLabel, 'Zed'),
-    ),
-  ],
-  'FloorplanMap': [
-    KnobCase(
-      'rooms',
-      '3',
-      (t) => expect(_widget<FloorplanMap>(t).view.rooms, hasLength(3)),
-    ),
-    KnobCase(
-      'archivedRooms',
-      '2',
-      (t) => expect(
-        _widget<FloorplanMap>(t).view.rooms.where((r) => r.archived),
-        hasLength(2),
-      ),
-    ),
-    KnobCase(
-      'absences',
-      '2',
-      (t) => expect(_widget<FloorplanMap>(t).view.absences, hasLength(2)),
-    ),
-    KnobCase(
-      'washerInUse',
-      'false',
-      (t) => expect(
-        _widget<FloorplanMap>(t).view.rooms
-            .firstWhere((r) => r.room.id == 'kitchen')
-            .items
-            .single
-            .status,
-        ItemStatus.free,
-      ),
-    ),
-    KnobCase(
-      'loading',
-      'true',
-      (t) => expect(_widget<FloorplanMap>(t).view.loading, isTrue),
-    ),
-    KnobCase(
-      'firstRoomName',
-      'Zed',
-      (t) => expect(_widget<FloorplanMap>(t).view.rooms.first.room.name, 'Zed'),
-    ),
-    KnobCase(
-      'firstRoomCaption',
-      'Zed',
-      (t) => expect(_widget<FloorplanMap>(t).view.rooms.first.caption, 'Zed'),
-    ),
-    KnobCase(
-      'awayLabel',
-      'Zed',
-      (t) => expect(_widget<FloorplanMap>(t).view.awayLabel, 'Zed'),
-    ),
-    KnobCase(
-      'emptyTitle',
-      'Zed',
-      (t) => expect(_widget<FloorplanMap>(t).view.emptyTitle, 'Zed'),
-    ),
-    KnobCase(
-      'emptyBody',
-      'Zed',
-      (t) => expect(_widget<FloorplanMap>(t).view.emptyBody, 'Zed'),
-    ),
-    KnobCase(
-      'loadingLabel',
-      'Zed',
-      (t) => expect(_widget<FloorplanMap>(t).view.loadingLabel, 'Zed'),
     ),
   ],
   'Glasshouse': [
