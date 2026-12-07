@@ -223,6 +223,10 @@ abstract final class AppSizes {
   /// (`size.nav-tab`).
   static const double navTab = 56;
 
+  /// Padding of the Glass of the floating nav bar around its tabs
+  /// (`size.nav-inset`).
+  static const double navInset = 6;
+
   /// Side of a floating round button, such as back or add
   /// (`size.float-button`).
   static const double floatButton = 48;
@@ -331,6 +335,7 @@ abstract final class AppSizes {
     'size.type-tile-glyph': typeTileGlyph,
     'size.presence-switch': presenceSwitch,
     'size.nav-tab': navTab,
+    'size.nav-inset': navInset,
     'size.float-button': floatButton,
     'size.knock-ring': knockRing,
     'size.dialog-max-width': dialogMaxWidth,

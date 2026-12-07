@@ -242,6 +242,7 @@
     "type-tile-glyph": { "$type": "dimension", "$value": "40px", "$description": "side of the round glyph plate of a type tile" },
     "presence-switch": { "$type": "dimension", "$value": "60px", "$description": "height of the Glass presence switch, it grows with its text, and side of the round knock button beside it" },
     "nav-tab": { "$type": "dimension", "$value": "56px", "$description": "height of a tab of the floating nav bar and of its active pill" },
+    "nav-inset": { "$type": "dimension", "$value": "6px", "$description": "padding of the Glass of the floating nav bar around its tabs" },
     "float-button": { "$type": "dimension", "$value": "48px", "$description": "side of a floating round button, such as back or add" },
     "knock-ring": { "$type": "dimension", "$value": "24px", "$description": "side of the ring the knock button shows in place of its glyph while it waits" },
     "dialog-max-width": { "$type": "dimension", "$value": "560px", "$description": "widest a dialog grows on a tablet or in landscape, as on Material 3" },
