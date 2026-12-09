@@ -5,7 +5,7 @@ import 'package:path_parsing/path_parsing.dart';
 
 void main() {
   test('defines the glyphs of the canvas boards, alert included', () {
-    expect(AppIcons.values, hasLength(35));
+    expect(AppIcons.values, hasLength(37));
     expect(AppIcons.values.map((icon) => icon.name), contains('alert'));
   });
 
@@ -20,6 +20,8 @@ void main() {
         'check',
         'back',
         'regenerate',
+        'person',
+        'lock',
       ]),
     );
   });
@@ -35,6 +37,20 @@ void main() {
         .toSet();
 
     expect(mirrored, {AppIcons.back, AppIcons.forward, AppIcons.signOut});
+  });
+
+  test('lock matches the Account artboard bounds', () {
+    expect(
+      _boundsOf(AppIcons.lock),
+      _rectCloseTo(const Rect.fromLTRB(5.5, 4.5, 18.5, 20)),
+    );
+  });
+
+  test('person matches the Account artboard bounds', () {
+    expect(
+      _boundsOf(AppIcons.person),
+      _rectCloseTo(const Rect.fromLTRB(5, 5, 19, 19.5)),
+    );
   });
 
   for (final icon in AppIcons.values) {
@@ -53,6 +69,21 @@ void main() {
     });
   }
 }
+
+Rect _boundsOf(AppIcons icon) {
+  final builder = _PathBuilder();
+  writeSvgPathDataToPath(icon.pathData, builder);
+  return builder.path.getBounds();
+}
+
+Matcher _rectCloseTo(Rect expected) => predicate<Rect>(
+  (bounds) =>
+      (bounds.left - expected.left).abs() < 0.01 &&
+      (bounds.top - expected.top).abs() < 0.01 &&
+      (bounds.right - expected.right).abs() < 0.01 &&
+      (bounds.bottom - expected.bottom).abs() < 0.01,
+  'bounds close to $expected',
+);
 
 Matcher _within(Rect grid) => predicate<Rect>(
   (bounds) =>

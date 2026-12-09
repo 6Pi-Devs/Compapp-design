@@ -127,6 +127,20 @@ enum AppIcons {
     'M6 5.5H18A2.5 2.5 0 0 1 20.5 8V16A2.5 2.5 0 0 1 18 18.5H6 '
     'A2.5 2.5 0 0 1 3.5 16V8A2.5 2.5 0 0 1 6 5.5ZM4 7l8 6 8-6',
   ),
+
+  /// A head over a shoulder arc: the name row of the Account details group.
+  person(
+    'M15.5 8.5A3.5 3.5 0 1 1 8.5 8.5A3.5 3.5 0 1 1 15.5 8.5Z '
+    'M5 19.5a7 7 0 0 1 14 0',
+  ),
+
+  /// A padlock with its shackle closed: the password row of the Account
+  /// details group.
+  lock(
+    'M8 10.5H16A2.5 2.5 0 0 1 18.5 13V17.5A2.5 2.5 0 0 1 16 20H8 '
+    'A2.5 2.5 0 0 1 5.5 17.5V13A2.5 2.5 0 0 1 8 10.5Z '
+    'M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5',
+  ),
   signOut(
     'M14 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H14 '
     'M10 12h10M16.5 8.5L20 12l-3.5 3.5',
