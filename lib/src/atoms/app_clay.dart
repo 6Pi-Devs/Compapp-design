@@ -1,7 +1,7 @@
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The corner of an [AppClay], one per container step of `AppRadius`.
 enum AppClayShape {

@@ -6,7 +6,7 @@ import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A labeled single-line text field on top of Material's `TextField`, which
 /// `CompappTheme` styles through its input decoration theme: 52 tall,

@@ -19,7 +19,7 @@ import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A month on a Clay card: a row of weekdays, then one row per week, each day
 /// a disc with its number over a band of markers. Over the card, when the view

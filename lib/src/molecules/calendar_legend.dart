@@ -5,7 +5,7 @@ import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// What the marks of a calendar mean: for each entry, the swatch of its kind
 /// (the glyph on the fill an `EventRibbon` of that kind draws) and its label.

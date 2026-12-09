@@ -1,7 +1,7 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/tokens/app_palette.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   for (final (name, theme, palette, extras, brightness) in [

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Type scale. Unbounded (wide, rounded, loud) is only for numerals and short
 /// titles, never for sentences; Figtree is for everything people read.

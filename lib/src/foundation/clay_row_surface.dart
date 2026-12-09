@@ -2,7 +2,7 @@ import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The surface of a reading row: Clay with `radius.row` (26) and [padding]
 /// around [child] when the row stands alone in a list, and nothing at all

@@ -1,6 +1,6 @@
 import 'package:compapp_design/src/foundation/glyph_path.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A stroke glyph of the [AppIcons] set.
 ///

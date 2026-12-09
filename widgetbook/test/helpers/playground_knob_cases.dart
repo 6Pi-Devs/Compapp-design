@@ -1,6 +1,6 @@
 import 'package:compapp_design/compapp_design.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One row of the knob table: a knob of a playground, a value other than its
 /// default, and a check of what the rendered component receives. [also] holds

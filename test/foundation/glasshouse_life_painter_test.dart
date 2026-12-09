@@ -7,8 +7,8 @@ import 'package:compapp_design/src/foundation/glasshouse_life_palette.dart';
 import 'package:compapp_design/src/foundation/glasshouse_outline_motion.dart';
 import 'package:compapp_design/src/foundation/glasshouse_plan.dart';
 import 'package:compapp_design/src/foundation/glasshouse_scene.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _size = Size(328, 260);
 const _pixelRatio = 2.0;

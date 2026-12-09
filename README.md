@@ -22,6 +22,7 @@ Bump the tag to upgrade. Releases and their notes are listed on the [Releases pa
 
 ```dart
 import 'package:compapp_design/compapp_design.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   CompappDesign.registerLicenses(); // lists the bundled OFL fonts in the license page
@@ -34,6 +35,8 @@ void main() {
   );
 }
 ```
+
+The package is built on the standalone [`material_ui`](https://pub.dev/packages/material_ui) package, not on the bundled `package:flutter/material.dart`. The two define different `ThemeData`, `MaterialApp` and `MaterialLocalizations` types, so an app that uses this package imports `material_ui` too (`GlobalMaterialLocalizations.delegates` comes from it as well) and adds it to its own `pubspec.yaml`.
 
 Read colors from `Theme.of(context).colorScheme`, or `context.appColors` for the colors without a Material slot: the Air mesh, glass, the signals (ember, mint) and the member lights. Spacing, radius, motion and sizes come from `AppSpacing`, `AppRadius`, `AppMotion` and `AppSizes`. Each motion token and spring in `AppMotion` carries its reduce motion equivalent.
 

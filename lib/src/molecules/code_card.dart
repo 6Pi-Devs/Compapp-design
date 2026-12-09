@@ -14,8 +14,8 @@ import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A personal code on a holographic card: a foil ground with a sheen that
 /// sweeps across it, a title, an optional hint, the code on a plate, a copy

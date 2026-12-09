@@ -6,8 +6,8 @@ import 'package:compapp_design/src/foundation/header_body.dart';
 import 'package:compapp_design/src/molecules/app_top_bar.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The skeleton of a pushed screen that holds a form: the pushed [AppTopBar],
 /// a column of fields the app fills in and the button that submits, which stays

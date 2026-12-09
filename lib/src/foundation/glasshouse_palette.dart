@@ -2,7 +2,7 @@ import 'package:compapp_design/src/foundation/furniture_kind.dart';
 import 'package:compapp_design/src/tokens/app_colors.dart';
 import 'package:compapp_design/src/tokens/app_decor.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The colours of the static layer of the Glasshouse, all derived from the
 /// theme, so the night theme follows without colours of its own.

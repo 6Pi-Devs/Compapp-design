@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:alchemist/alchemist.dart';
 import 'package:compapp_design_widgetbook/src/catalog/catalog.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'helpers/use_case_harness.dart';
 

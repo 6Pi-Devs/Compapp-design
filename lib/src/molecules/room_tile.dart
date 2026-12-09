@@ -16,7 +16,7 @@ import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_state_layers.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A room of the home on the plan: its name, a [caption] under it, the
 /// [beacons] pinned at the bottom start and the [occupants] as pebbles at the

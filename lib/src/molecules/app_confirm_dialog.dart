@@ -3,7 +3,7 @@ import 'package:compapp_design/src/atoms/app_clay.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A dialog that asks the user to confirm or cancel one action.
 ///

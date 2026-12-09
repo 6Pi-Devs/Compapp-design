@@ -1,6 +1,6 @@
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/tokens/app_shadows.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Clay, the opaque material of anything people read or scan in a list:
 /// clay (`colorScheme.surfaceContainerLowest`, night-raise at night) with a
