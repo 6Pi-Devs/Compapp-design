@@ -897,15 +897,17 @@
         { "name": "continuesBefore", "type": "bool", "required": false, "default": "false; flat start edge, mirrored in right-to-left" },
         { "name": "continuesAfter", "type": "bool", "required": false, "default": "false; flat end edge, mirrored in right-to-left" },
         { "name": "compact", "type": "bool", "required": false, "default": "false; the glyph alone, for a cell too narrow for a title (about 44 wide). The title is one line with an ellipsis otherwise" },
-        { "name": "caption", "type": "String?", "required": false, "default": "null draws the ribbon; a date line (\"Overnight guest · Sat 12 – Sun 13 Dec\") draws the event tile of a list. Never with compact" }
+        { "name": "caption", "type": "String?", "required": false, "default": "null draws the ribbon; a date line (\"Overnight guest · Sat 12 – Sun 13 Dec\") draws the event tile of a list. Never with compact" },
+        { "name": "member", "type": "MemberView?", "required": false, "default": "null draws no avatar; the member the event is about, drawn as a 32 pebble (size.orb-sm) at the end of the tile. Only with caption, never with compact" }
       ],
       "variants": ["visit", "overnight", "absence", "other"],
-      "states": ["single", "continues-before", "continues-after", "continues-both", "compact", "tile"],
-      "semantics": "One container node named by semanticLabel (\"Absence, Luis, until Fri 6 Nov\"), not interactive; the glyph and the visible title add nothing of their own, and the compact form says the same with no title. The kind is told by its glyph and title, never by color alone, and a flat edge is only a shape, so the label says that the event goes on",
+      "states": ["single", "continues-before", "continues-after", "continues-both", "compact", "tile", "tile-member"],
+      "semantics": "One container node named by semanticLabel (\"Absence, Luis, until Fri 6 Nov\"), not interactive; the glyph and the visible title add nothing of their own, and the compact form says the same with no title. The kind is told by its glyph and title, never by color alone, and a flat edge is only a shape, so the label says that the event goes on. The member avatar of the tile is excluded from semantics: the label names who it is about",
       "key": "event.<eventId>",
       "notes": [
         "Glasshouse (Compapp-design#60): with a caption the ribbon is the event tile of the list under the Calendar artboard: the glyph (22, size.glyph-nav) on its kind's fill in a 48 circle (size.row-tile), the title (font.label) over the caption (font.caption, ink-muted), on a Clay row (radius.row) alone in a list and flat inside a Clay group (AppClay). At least 72 tall alone, 64 in a group; the title and the caption wrap.",
-        "Board gap: the artboard paints an absence in the soft member light of the person away, an overnight stay in peach and other in clay-sunken, and adds the member's orb at the end. The tile keeps the fills of the ribbon kinds (CalendarEventView has no member), so the list matches the strip and the legend; the month grid (Compapp-design#68) paints an absence in the member's light, but the tile still has no member: a follow-up.",
+        "Board gap: the artboard paints an absence in the soft member light of the person away, an overnight stay in peach and other in clay-sunken. The tile keeps the fills of the ribbon kinds so the list matches the strip and the legend; tinting the absence tile with the member's light is out of scope.",
+        "Member avatar: with a member the tile ends in the member's orb as under the Calendar artboard, an AppPebble at s32 (size.orb-sm) after the text, 12 from it, with no status badge. The avatar takes its own width (it grows only with large initials, as every pebble), so the title and the caption wrap beside it and large text never overflows. It is decoration: the tile stays one node, so semanticLabel should say who the event is about.",
         "The ribbon form over the days (CalendarStrip) keeps its look; CalendarMonth paints its own ribbons in the band of a week (Compapp-design#68)."
       ],
       "stories": [
@@ -915,24 +917,28 @@
         "Molecules/EventRibbon/visit-continues-both",
         "Molecules/EventRibbon/visit-compact",
         "Molecules/EventRibbon/visit-tile",
+        "Molecules/EventRibbon/visit-tile-member",
         "Molecules/EventRibbon/overnight-single",
         "Molecules/EventRibbon/overnight-continues-before",
         "Molecules/EventRibbon/overnight-continues-after",
         "Molecules/EventRibbon/overnight-continues-both",
         "Molecules/EventRibbon/overnight-compact",
         "Molecules/EventRibbon/overnight-tile",
+        "Molecules/EventRibbon/overnight-tile-member",
         "Molecules/EventRibbon/absence-single",
         "Molecules/EventRibbon/absence-continues-before",
         "Molecules/EventRibbon/absence-continues-after",
         "Molecules/EventRibbon/absence-continues-both",
         "Molecules/EventRibbon/absence-compact",
         "Molecules/EventRibbon/absence-tile",
+        "Molecules/EventRibbon/absence-tile-member",
         "Molecules/EventRibbon/other-single",
         "Molecules/EventRibbon/other-continues-before",
         "Molecules/EventRibbon/other-continues-after",
         "Molecules/EventRibbon/other-continues-both",
         "Molecules/EventRibbon/other-compact",
-        "Molecules/EventRibbon/other-tile"
+        "Molecules/EventRibbon/other-tile",
+        "Molecules/EventRibbon/other-tile-member"
       ]
     },
     {

@@ -680,6 +680,12 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'true',
       (t) => expect(_widget<EventRibbon>(t).compact, isTrue),
     ),
+    KnobCase(
+      'member',
+      'true',
+      (t) => expect(_widget<EventRibbon>(t).member, isNotNull),
+      also: {'caption': 'Zed'},
+    ),
   ],
   'CalendarLegend': [
     KnobCase(

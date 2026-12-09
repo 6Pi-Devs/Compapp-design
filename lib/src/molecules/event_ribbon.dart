@@ -1,7 +1,9 @@
 import 'package:compapp_design/src/atoms/app_icon.dart';
+import 'package:compapp_design/src/atoms/app_pebble.dart';
 import 'package:compapp_design/src/foundation/calendar_event_style.dart';
 import 'package:compapp_design/src/foundation/clay_row_surface.dart';
 import 'package:compapp_design/src/models/calendar_event_view.dart';
+import 'package:compapp_design/src/models/member_view.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
@@ -46,6 +48,11 @@ import 'package:material_ui/material_ui.dart';
 /// group), wraps its title and caption and grows with large text; the edges
 /// and [compact] do not apply to it. It is one node named by [semanticLabel],
 /// as the ribbon is.
+///
+/// A [member] adds the avatar of the person the event is about, at the end of
+/// the tile: a 32 pebble (`AppSizes.orbSm`) without a status badge, 12 after
+/// the text, which wraps in the room that is left. The avatar is decoration,
+/// so say who in [semanticLabel].
 class EventRibbon extends StatelessWidget {
   const new({
     required this.event,
@@ -54,11 +61,16 @@ class EventRibbon extends StatelessWidget {
     this.continuesAfter = false,
     this.compact = false,
     this.caption,
+    this.member,
     super.key,
   }) : assert(semanticLabel != '', 'The ribbon needs a spoken label'),
        assert(
          caption == null || !compact,
          'The tile of a list is never compact',
+       ),
+       assert(
+         member == null || caption != null,
+         'Only the tile of a list has a member',
        );
 
   final CalendarEventView event;
@@ -79,6 +91,10 @@ class EventRibbon extends StatelessWidget {
   /// a list. Null draws the ribbon.
   final String? caption;
 
+  /// The person the event is about, drawn at the end of the tile. Only with a
+  /// [caption]: the ribbon form has no room for it.
+  final MemberView? member;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -87,6 +103,7 @@ class EventRibbon extends StatelessWidget {
       event.kind,
     );
     final caption = this.caption;
+    final member = this.member;
     if (caption != null) {
       return Semantics(
         key: Key('event.${event.id}'),
@@ -140,6 +157,15 @@ class EventRibbon extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (member != null) ...[
+                    const SizedBox(width: AppSpacing.sm + AppSpacing.xs),
+                    AppPebble(
+                      initials: member.initials,
+                      joinOrder: member.joinOrder,
+                      semanticLabel: member.semanticLabel,
+                      size: AppPebbleSize.s32,
+                    ),
+                  ],
                 ],
               ),
             ),
