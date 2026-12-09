@@ -529,7 +529,7 @@
       "notes": [
         "The Light material of Compapp-design#54: a radial gradient from white at 32% / 26% to the colour of the light from 52% (AppShadows.lightFill), a 2 px white ring at 90% and a glow of 0 10 30 in that colour at 55% (AppShadows.light). At night the ring is white at 40% (AppShadows.lightNight) and the glow, the highlight and the lights stay. Orbs and the iris tile use the same internal decoration in foundation/.",
         "The variants are the four member lights; the stories show the light alone, since text on a gradient is not readable by the contrast harness. Ink on each member light is checked in the token contrast test.",
-        "The same in both themes; the stronger room glow at night waits for the night review (Compapp-design#79). No blur: the cost is two shadows and a gradient.",
+        "The glow and the lights are the same in both themes: only the ring dims at night, and there is no stronger room glow. No blur: the cost is two shadows and a gradient.",
         "On a box that is not square the gradient radius follows the shortest side, where CSS measures to the farthest corner."
       ]
     },
