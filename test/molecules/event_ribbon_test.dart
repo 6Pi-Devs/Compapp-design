@@ -801,4 +801,181 @@ void main() {
       expect(tester.getSize(circle()), const Size.square(AppSizes.rowTile));
     });
   });
+
+  group('member avatar', () {
+    setUpAll(loadBundledFonts);
+
+    const caption = 'Overnight guest · Sat 12 – Sun 13 Dec';
+    const marta = MemberView(
+      id: 'marta',
+      name: 'Marta',
+      initials: 'M',
+      joinOrder: 2,
+      semanticLabel: 'Marta, at home',
+    );
+
+    EventRibbon tile({
+      MemberView? member = marta,
+      String title = 'Irene stays over',
+      String line = caption,
+    }) => EventRibbon(
+      event: CalendarEventView(
+        id: 'irene',
+        kind: CalendarEventKind.overnight,
+        title: title,
+      ),
+      semanticLabel: 'Irene stays over, with Marta, Sat 12 to Sun 13 Dec',
+      caption: line,
+      member: member,
+    );
+
+    Finder avatar() =>
+        find.descendant(of: _key('irene'), matching: find.byType(AppPebble));
+
+    for (final (name, theme) in themes) {
+      testWidgets('ends the tile with a 32 pebble of the member ($name)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(host(tile(), theme: theme));
+        final row = tester.getRect(_key('irene'));
+        final orb = tester.getRect(avatar());
+        final pebble = tester.widget<AppPebble>(avatar());
+
+        expect(orb.size, const Size.square(AppSizes.orbSm));
+        expect(orb.right, row.right - (AppSpacing.sm + AppSpacing.xs));
+        expect(orb.center.dy, closeTo(row.center.dy, 0.01));
+        expect(pebble.initials, marta.initials);
+        expect(pebble.joinOrder, marta.joinOrder);
+        expect(pebble.size, AppPebbleSize.s32);
+        expect(pebble.status, AppPebbleStatus.home);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('keeps the glyph, the title and the height of the tile', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(tile(member: null, line: 'Sat 12 Dec')));
+      final without = tester.getRect(_key('irene'));
+      final glyph = tester.getRect(find.byType(AppIcon));
+
+      await tester.pumpWidget(host(tile(line: 'Sat 12 Dec')));
+
+      expect(tester.getRect(_key('irene')), without);
+      expect(tester.getRect(find.byType(AppIcon)), glyph);
+      expect(
+        tester.getRect(find.text('Irene stays over')).right,
+        lessThanOrEqualTo(tester.getRect(avatar()).left),
+      );
+    });
+
+    testWidgets('draws no avatar by default', (tester) async {
+      await tester.pumpWidget(host(tile(member: null)));
+
+      expect(find.byType(AppPebble), findsNothing);
+    });
+
+    testWidgets('the ribbon form draws no avatar', (tester) async {
+      await tester.pumpWidget(host(_ribbon(), width: _ribbonWidth));
+
+      expect(find.byType(AppPebble), findsNothing);
+      expect(tester.getSize(_key('visit')), const Size(_ribbonWidth, 28));
+    });
+
+    testWidgets('only the tile of a list takes a member', (tester) async {
+      const event = CalendarEventView(
+        id: 'a',
+        kind: CalendarEventKind.other,
+        title: 'A',
+      );
+
+      expect(
+        () => EventRibbon(event: event, semanticLabel: 'A', member: marta),
+        throwsAssertionError,
+      );
+      expect(
+        () => EventRibbon(
+          event: event,
+          semanticLabel: 'A',
+          compact: true,
+          member: marta,
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets('in a Clay group it still ends the tile', (tester) async {
+      await tester.pumpWidget(host(AppClay(child: tile())));
+
+      expect(
+        tester.getRect(avatar()).right,
+        tester.getRect(_key('irene')).right,
+      );
+    });
+
+    testWidgets('stays one node named by the label, the pebble says nothing', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(tile()));
+
+      expect(semanticsLabels(tester), [
+        'Irene stays over, with Marta, Sat 12 to Sun 13 Dec',
+      ]);
+      expect(find.bySemanticsLabel('Marta, at home'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('right to left puts the avatar at the left, after the text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(tile(), direction: TextDirection.rtl));
+      final row = tester.getRect(_key('irene'));
+      final orb = tester.getRect(avatar());
+
+      expect(orb.left, row.left + AppSpacing.sm + AppSpacing.xs);
+      expect(
+        tester.getRect(find.text('Irene stays over')).left,
+        greaterThanOrEqualTo(orb.right),
+      );
+      expect(
+        tester.getRect(find.byType(AppIcon)).right,
+        lessThanOrEqualTo(row.right),
+      );
+    });
+
+    testWidgets('wraps the text beside it at 2.0 and nothing overflows', (
+      tester,
+    ) async {
+      for (final width in [320.0, 240.0]) {
+        await tester.pumpWidget(
+          host(
+            tile(title: 'Irene, la hermana de Marta, se queda a dormir'),
+            width: width,
+            textScale: 2,
+          ),
+        );
+        final row = tester.getRect(_key('irene'));
+        final orb = tester.getRect(avatar());
+        final title = tester.getRect(
+          find.text('Irene, la hermana de Marta, se queda a dormir'),
+        );
+
+        expect(tester.takeException(), isNull, reason: '$width');
+        expect(
+          orb.width,
+          greaterThanOrEqualTo(AppSizes.orbSm),
+          reason: '$width',
+        );
+        expect(orb.width, orb.height, reason: '$width');
+        expect(orb.right, lessThanOrEqualTo(row.right), reason: '$width');
+        expect(title.right, lessThanOrEqualTo(orb.left), reason: '$width');
+        expect(
+          tester.getRect(find.text(caption)).bottom,
+          lessThan(row.bottom),
+          reason: '$width',
+        );
+      }
+    });
+  });
 }

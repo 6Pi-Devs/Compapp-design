@@ -24,19 +24,56 @@ enum _Span {
   continuesAfter('continues-after', before: false, after: true),
   continuesBoth('continues-both', before: true, after: true),
   compact('compact', before: false, after: false),
-  tile('tile', before: false, after: false);
+  tile('tile', before: false, after: false),
+  tileMember('tile-member', before: false, after: false);
 
   new(this.label, {required this.before, required this.after});
 
   final String label;
   final bool before;
   final bool after;
+
+  bool get isTile => this == tile || this == tileMember;
 }
+
+/// The person each kind is about on the tile: Luis is the one away, the
+/// others are the flatmates who host the visit, the stay or the day.
+MemberView _member(CalendarEventKind kind) => switch (kind) {
+  CalendarEventKind.visit => const MemberView(
+    id: 'marta',
+    name: 'Marta',
+    initials: 'M',
+    joinOrder: 2,
+    semanticLabel: 'Marta',
+  ),
+  CalendarEventKind.overnight => const MemberView(
+    id: 'carlos',
+    name: 'Carlos',
+    initials: 'C',
+    joinOrder: 1,
+    semanticLabel: 'Carlos',
+  ),
+  CalendarEventKind.absence => const MemberView(
+    id: 'luis',
+    name: 'Luis',
+    initials: 'L',
+    joinOrder: 3,
+    semanticLabel: 'Luis',
+  ),
+  CalendarEventKind.other => const MemberView(
+    id: 'ana',
+    name: 'Ana',
+    initials: 'A',
+    joinOrder: 0,
+    semanticLabel: 'Ana',
+  ),
+};
 
 /// One use case per kind and span: the four kinds of the Molecules board, each
 /// whole, with a flat start edge, a flat end edge and both, the compact
 /// glyph-only form in the width of a day, and the Clay event tile of the list
-/// under the Calendar artboard, with its date caption.
+/// under the Calendar artboard, with its date caption and with the orb of the
+/// member it is about at the end.
 WidgetbookComponent buildEventRibbon() {
   return WidgetbookComponent(
     name: 'EventRibbon',
@@ -50,7 +87,7 @@ WidgetbookComponent buildEventRibbon() {
               child: SizedBox(
                 width: switch (span) {
                   _Span.compact => _dayWidth,
-                  _Span.tile => _tileWidth,
+                  _Span.tile || _Span.tileMember => _tileWidth,
                   _ => _ribbonWidth,
                 },
                 child: EventRibbon(
@@ -59,7 +96,8 @@ WidgetbookComponent buildEventRibbon() {
                   continuesBefore: span.before,
                   continuesAfter: span.after,
                   compact: span == _Span.compact,
-                  caption: span == _Span.tile ? _caption(context, kind) : null,
+                  caption: span.isTile ? _caption(context, kind) : null,
+                  member: span == _Span.tileMember ? _member(kind) : null,
                 ),
               ),
             ),
@@ -137,12 +175,15 @@ String _spoken(BuildContext context, CalendarEventKind kind, _Span span) {
       es: ', empezó antes y continúa',
     ),
   };
-  return '$base$goes';
+  final who = span == _Span.tileMember && !base.contains(_member(kind).name)
+      ? ', ${_member(kind).name}'
+      : '';
+  return '$base$who$goes';
 }
 
 /// Every prop of [EventRibbon] as a knob: the event (its kind and the title to
 /// show), the spoken label, the two flat edges, the compact form and the
-/// caption that makes it the event tile of a list.
+/// caption that makes it the event tile of a list, and the member it ends in.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
@@ -179,6 +220,13 @@ WidgetbookUseCase _playground() {
         description: 'The date line of the event tile; set, compact is off',
       );
 
+      final member = context.knobs.boolean(
+        label: 'member',
+        description:
+            'The orb of the member it is about, at the end of the tile; '
+            'needs the caption',
+      );
+
       return useCaseFrame(
         child: SizedBox(
           width: caption != null
@@ -195,6 +243,7 @@ WidgetbookUseCase _playground() {
             continuesAfter: continuesAfter,
             compact: caption == null && compact,
             caption: caption,
+            member: caption != null && member ? _member(kind) : null,
           ),
         ),
       );
