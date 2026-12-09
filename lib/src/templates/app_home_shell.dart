@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:compapp_design/src/atoms/app_air_background.dart';
 import 'package:compapp_design/src/atoms/app_glass_group.dart';
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
-import 'package:compapp_design/src/models/member_view.dart';
 import 'package:compapp_design/src/models/nav_destination_view.dart';
 import 'package:compapp_design/src/molecules/app_nav_bar.dart';
 import 'package:compapp_design/src/molecules/app_top_bar.dart';
@@ -12,17 +11,21 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The skeleton of the main screens of a home: the home [AppTopBar] on top, the
-/// body of the selected tab and the [AppNavBar] at the bottom.
+/// The skeleton of the main screens of a home: the [header] of the selected tab
+/// on top, its body and the [AppNavBar] at the bottom.
 ///
-/// It takes plain data and one callback, [onTabSelected], called with the index
-/// of the tapped destination, also when it is the selected one (the app may
-/// scroll to the top). The app owns everything else: the tab state (the
-/// selected index comes in, the shell never changes it), the routing and the
-/// navigators (a `StatefulShellRoute` supplies the [body]), the words, the
-/// badges (a count on a [NavDestinationView] is plain data the shell passes
-/// through) and what the bar buttons do. The shell holds no state of its own
-/// beyond the layout.
+/// Each tab brings its own [header]: [AppTopBar.home] for the home tab,
+/// [AppTopBar.tab] for the others. The shell places it and keeps what it
+/// needs, whichever it is (the collapse under the keyboard, the focus order,
+/// the top inset, the glass group). It takes plain data and one callback,
+/// [onTabSelected], called with the index of the tapped destination, also when
+/// it is the selected one (the app may scroll to the top). The app owns
+/// everything else: the tab state (the selected index comes in, the shell
+/// never changes it), the routing and the navigators (a `StatefulShellRoute`
+/// supplies the [body]), the words, the badges (a count on a
+/// [NavDestinationView] is plain data the shell passes through) and what the
+/// buttons of the header do. The shell holds no state of its own beyond the
+/// layout.
 ///
 /// The shell is the outer `Scaffold` of the main screens. A page that is pushed
 /// from a tab (a form, a detail) goes on the root navigator, above the shell,
@@ -30,8 +33,8 @@ import 'package:material_ui/material_ui.dart';
 /// not hold a `Scaffold`: two of them would both take the insets, and a
 /// `SnackBar` would go to the wrong one (see AGENTS.md).
 ///
-/// **Insets.** The bar takes the top inset of the screen (the status bar) and
-/// the nav bar floats above the bottom inset (the home indicator), so the
+/// **Insets.** The header takes the top inset of the screen (the status bar)
+/// and the nav bar floats above the bottom inset (the home indicator), so the
 /// shell needs no `SafeArea`. The nav bar floats over the body: the body runs
 /// down to the bottom of the screen, under the Glass of the bar, and sees the
 /// height of the bar (its margins and the home indicator included) as the
@@ -63,36 +66,38 @@ import 'package:material_ui/material_ui.dart';
 /// the semantics, so Tab and a screen reader never land on a button that
 /// cannot be seen; the body ends at the keyboard and has no bottom padding.
 /// A `SnackBar` rides above the keyboard. The keyboard is on
-/// screen while the person types, so the bar gives way too: when it alone
+/// screen while the person types, so the header gives way too: when it alone
 /// would take more than half of the room above the keyboard (200% text on a
 /// short screen) it is taken out of the layout, out of the focus order and out
 /// of the semantics until the keyboard goes, so the body keeps the room. With
-/// no keyboard the bar always stays, however tall.
+/// no keyboard the header always stays, however tall.
 ///
-/// **Route name and tabs.** The title names the route that shows the shell
-/// ([AppTopBar]'s `namesRoute`), so a screen reader announces it when the shell
-/// opens. The shell announces nothing when the tab changes, as Material's
+/// **Route name and tabs.** The title of the [header] names the route that
+/// shows the shell ([AppTopBar]'s `namesRoute`, which the app sets to true and
+/// the shell asserts), so a screen reader announces it when the shell opens.
+/// The shell announces nothing when the tab changes, as Material's
 /// `NavigationBar` does not: the selected state of the destination is the cue.
-/// The app puts the name of the tab, or of the home, in [title]; where the
-/// platform treats a new route name as a new window title (Android), a changed
-/// title is read by that mechanism and the shell adds nothing to it.
+/// The app puts the name of the tab, or of the home, in the title of the
+/// header; where the platform treats a new route name as a new window title
+/// (Android), a changed title is read by that mechanism and the shell adds
+/// nothing to it.
 ///
-/// **Focus.** Tab goes through the bar, the body, then the nav bar, whatever
+/// **Focus.** Tab goes through the header, the body, then the nav bar, whatever
 /// has scrolled out of sight: the order is set by the shell, and an order the
 /// app sets inside the body (a group of its own) never moves anything in front
-/// of the bar or behind the nav bar. The shell does not key the body: the app
-/// decides whether a tab change gives a fresh body, by keying its own (a body
-/// with a `GlobalKey`, such as go_router's `StatefulNavigationShell`, keeps
-/// everything it has, scroll positions included, and a keyed body is a fresh
-/// subtree). When the tab changes while focus is inside the body and the person
-/// is using a keyboard (traditional navigation), focus moves after the frame to
-/// the first stop of the body, then to the first stop of the nav bar, only to
-/// nodes that are attached. The same hand-over runs when focus was in the body
-/// and the node that held it is gone after a rebuild with the same tab, when
-/// the bar leaves the layout while focus is in it, and when the keyboard covers
-/// the nav bar while focus is in it; a rebuild that leaves focus where it was
-/// moves nothing, and with touch nothing is moved. A tap on a destination
-/// leaves focus on that button.
+/// of the header or behind the nav bar. The shell does not key the body: the
+/// app decides whether a tab change gives a fresh body, by keying its own (a
+/// body with a `GlobalKey`, such as go_router's `StatefulNavigationShell`,
+/// keeps everything it has, scroll positions included, and a keyed body is a
+/// fresh subtree). When the tab changes while focus is inside the body and the
+/// person is using a keyboard (traditional navigation), focus moves after the
+/// frame to the first stop of the body, then to the first stop of the nav bar,
+/// only to nodes that are attached. The same hand-over runs when focus was in
+/// the body and the node that held it is gone after a rebuild with the same
+/// tab, when the header leaves the layout while focus is in it, and when the
+/// keyboard covers the nav bar while focus is in it; a rebuild that leaves
+/// focus where it was moves nothing, and with touch nothing is moved. A tap on
+/// a destination leaves focus on that button.
 ///
 /// It fills the height it is given, so it needs a bounded height, as a route
 /// has. It grows with large text instead of clipping and mirrors in
@@ -101,27 +106,24 @@ import 'package:material_ui/material_ui.dart';
 /// supports 360; 320 is unsupported, as for [AppNavBar], though it was checked
 /// with short labels. Its one motion is the fade of the body on a tab change.
 class AppHomeShell extends StatefulWidget {
-  const new({
-    required this.title,
-    required this.activityLabel,
-    required this.unreadCount,
-    required this.onActivity,
-    required this.me,
-    required this.accountLabel,
-    required this.onAccount,
+  new({
+    required this.header,
     required this.destinations,
     required this.selectedIndex,
     required this.onTabSelected,
     required this.navigationLabel,
     required this.body,
-    this.subtitle,
     super.key,
-  }) : assert(title != '', 'The title names the route'),
-       assert(unreadCount >= 0, 'An unread count cannot be negative'),
-       assert(activityLabel != '', 'The bell needs a spoken label'),
-       assert(accountLabel != '', 'The account button needs a spoken label'),
+  }) : assert(
+         header.variant != AppTopBarVariant.pushed,
+         'A tab header has no back button: use AppTopBar.home or AppTopBar.tab',
+       ),
+       assert(
+         header.namesRoute,
+         'The header names the route: build it with namesRoute: true',
+       ),
        assert(navigationLabel != '', 'The landmark needs a spoken label'),
-       assert(destinations.length > 0, 'The shell needs a destination'),
+       assert(destinations.isNotEmpty, 'The shell needs a destination'),
        assert(
          destinations.length <= AppNavBar.maxDestinations,
          'The shell holds at most ${AppNavBar.maxDestinations} destinations',
@@ -131,25 +133,11 @@ class AppHomeShell extends StatefulWidget {
          'selectedIndex is outside the destinations',
        );
 
-  /// The heading of the bar. It names the route, so it is never empty.
-  final String title;
-
-  /// Second line of the bar, such as who is home.
-  final String? subtitle;
-
-  /// Spoken name of the bell, with the unread count in words.
-  final String activityLabel;
-
-  /// Unread count on the bell. Zero draws no badge.
-  final int unreadCount;
-  final VoidCallback onActivity;
-
-  /// The signed-in member the account pebble is drawn from.
-  final MemberView me;
-
-  /// Spoken name of the account button, the action it does ("Your account").
-  final String accountLabel;
-  final VoidCallback onAccount;
+  /// The bar of the selected tab: [AppTopBar.home] for the home tab,
+  /// [AppTopBar.tab] for another one. The app builds it and keeps what it does
+  /// (the actions, the bell); the shell only places it. It names the route
+  /// (`namesRoute: true`) and is never the pushed bar.
+  final AppTopBar header;
 
   /// The tabs, at most [AppNavBar.maxDestinations]. Their ids key the body.
   final List<NavDestinationView> destinations;
@@ -324,20 +312,7 @@ class _AppHomeShellState extends State<AppHomeShell>
                 order: const NumericFocusOrder(0),
                 child: ExcludeFocus(
                   excluding: _barCollapsed,
-                  child: Focus(
-                    focusNode: _barFocus,
-                    child: AppTopBar.home(
-                      title: widget.title,
-                      subtitle: widget.subtitle,
-                      activityLabel: widget.activityLabel,
-                      unreadCount: widget.unreadCount,
-                      onActivity: widget.onActivity,
-                      me: widget.me,
-                      accountLabel: widget.accountLabel,
-                      onAccount: widget.onAccount,
-                      namesRoute: true,
-                    ),
-                  ),
+                  child: Focus(focusNode: _barFocus, child: widget.header),
                 ),
               ),
               body: FocusTraversalOrder(

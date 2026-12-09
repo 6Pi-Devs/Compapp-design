@@ -307,6 +307,11 @@ void main() {
           'subtitle': '',
         },
       ),
+      (
+        'AppHomeShell',
+        {'header': 'tab', 'title': '', 'subtitle': '', 'actions': '0'},
+      ),
+      ('AppHomeShell', {'header': 'tab', 'actions': '3'}),
       ('AppHomeShell', {'destinations': '99', 'selectedIndex': '99'}),
       ('AppHomeShell', {'destinations': '-3', 'selectedIndex': '-3'}),
       ('AppHomeShell', {'destinations': '2', 'selectedIndex': '3'}),
