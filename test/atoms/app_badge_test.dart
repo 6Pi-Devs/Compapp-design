@@ -129,9 +129,11 @@ void main() {
         await tester.pumpWidget(_host(const AppBadge.count(3), theme: theme));
         expect(
           shapeOf(),
-          const StadiumBorder(
+          StadiumBorder(
             side: BorderSide(
-              color: Color(0xFFFFFFFF),
+              color: theme.brightness == Brightness.dark
+                  ? AppShadows.lightRingNight
+                  : const Color(0xFFFFFFFF),
               width: 2,
               strokeAlign: BorderSide.strokeAlignOutside,
             ),

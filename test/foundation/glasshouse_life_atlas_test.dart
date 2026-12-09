@@ -104,6 +104,11 @@ void main() {
       expect(_light.lightOf(_member('x', 5)), colors.lightAt(5));
     });
 
+    test('rings an orb in white by day and dimmer at night', () {
+      expect(_light.ring, AppShadows.lightHighlight);
+      expect(_palette(CompappTheme.dark).ring, AppShadows.lightRingNight);
+    });
+
     test('differs between the themes', () {
       expect(_palette(CompappTheme.dark), isNot(_light));
       expect(_palette(CompappTheme.light), _light);

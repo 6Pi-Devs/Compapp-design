@@ -1,32 +1,32 @@
 {
   "color": {
     "air": { "$type": "color", "$value": "#F5F0FF", "$extensions": { "mode": { "dark": "#0E0920" } }, "$description": "the ground under the mesh; at night: night" },
-    "air-peach": { "$type": "color", "$value": "#FFCFB0", "$extensions": { "mode": { "dark": "#3A1C2A" } }, "$description": "mesh light of the Air ground; night value provisional" },
-    "air-lilac": { "$type": "color", "$value": "#CFC0FF", "$extensions": { "mode": { "dark": "#2A1D5E" } }, "$description": "mesh light of the Air ground, the worst backdrop for text; night value provisional" },
-    "air-sky": { "$type": "color", "$value": "#B5DCFF", "$extensions": { "mode": { "dark": "#13284A" } }, "$description": "mesh light of the Air ground; night value provisional" },
-    "air-butter": { "$type": "color", "$value": "#FFE9A6", "$extensions": { "mode": { "dark": "#332810" } }, "$description": "mesh light of the Air ground; night value provisional" },
+    "air-peach": { "$type": "color", "$value": "#FFCFB0", "$extensions": { "mode": { "dark": "#3A1C2A" } }, "$description": "mesh light of the Air ground" },
+    "air-lilac": { "$type": "color", "$value": "#CFC0FF", "$extensions": { "mode": { "dark": "#2A1D5E" } }, "$description": "mesh light of the Air ground, the worst backdrop for text" },
+    "air-sky": { "$type": "color", "$value": "#B5DCFF", "$extensions": { "mode": { "dark": "#13284A" } }, "$description": "mesh light of the Air ground" },
+    "air-butter": { "$type": "color", "$value": "#FFE9A6", "$extensions": { "mode": { "dark": "#332810" } }, "$description": "mesh light of the Air ground" },
     "clay": { "$type": "color", "$value": "#FFFFFF", "$extensions": { "mode": { "dark": "#1A1236" } }, "$description": "opaque surface for what people read; at night: night-raise" },
-    "clay-sunken": { "$type": "color", "$value": "#EFE9FB", "$extensions": { "mode": { "dark": "#140C2C" } }, "$description": "night value provisional" },
-    "line": { "$type": "color", "$value": "#E2DAF3", "$extensions": { "mode": { "dark": "#3A2F66" } }, "$description": "decorative hairline; night value provisional" },
+    "clay-sunken": { "$type": "color", "$value": "#EFE9FB", "$extensions": { "mode": { "dark": "#140C2C" } }, "$description": "sunken well inside Clay; ink-muted keeps 4.5:1 on it in both themes" },
+    "line": { "$type": "color", "$value": "#E2DAF3", "$extensions": { "mode": { "dark": "#3A2F66" } }, "$description": "decorative hairline" },
     "glass": { "$type": "color", "$value": "#FFFFFF85", "$extensions": { "mode": { "dark": "#FFFFFF1A" } }, "$description": "tint of the Glass material: white at 52% (#RRGGBBAA), at night white at 10%" },
     "ink": { "$type": "color", "$value": "#1B1235", "$extensions": { "mode": { "dark": "#F4EFFF" } }, "$description": "text; at night: on-night" },
     "ink-muted": { "$type": "color", "$value": "#574B80", "$extensions": { "mode": { "dark": "#B8ACDC" } }, "$description": "secondary text and control outlines; at night: on-night-muted" },
     "iris": { "$type": "color", "$value": "#5B36F0", "$extensions": { "mode": { "dark": "#A692FF" } }, "$description": "the one action or the one thing that is yours; at night: iris-bright. On Air only for the display numeral at 54 px and above (3.9:1)" },
     "on-iris": { "$type": "color", "$value": "#FFFFFF", "$extensions": { "mode": { "dark": "#1B1235" } }, "$description": "text on iris: white, and ink on iris-bright at night" },
-    "iris-deep": { "$type": "color", "$value": "#3A1DB4", "$extensions": { "mode": { "dark": "#C9BDFF" } }, "$description": "links and iris text on Glass, the liquid fill; night value provisional" },
-    "iris-soft": { "$type": "color", "$value": "#E4DCFF", "$extensions": { "mode": { "dark": "#2E2170" } }, "$description": "night value provisional" },
-    "on-iris-muted": { "$type": "color", "$value": "#E9E3FF", "$extensions": { "mode": { "dark": "#2E1F70" } }, "$description": "secondary text on iris; night value provisional" },
+    "iris-deep": { "$type": "color", "$value": "#3A1DB4", "$extensions": { "mode": { "dark": "#C9BDFF" } }, "$description": "links and iris text on Glass, the liquid fill" },
+    "iris-soft": { "$type": "color", "$value": "#E4DCFF", "$extensions": { "mode": { "dark": "#2E2170" } }, "$description": "soft iris fill, such as a suggestion pill; iris-deep keeps 4.5:1 on it in both themes" },
+    "on-iris-muted": { "$type": "color", "$value": "#E9E3FF", "$extensions": { "mode": { "dark": "#2E1F70" } }, "$description": "secondary text on iris" },
     "ember": { "$type": "color", "$value": "#FF7A45", "$extensions": { "mode": { "dark": "#FF7A45" } }, "$description": "running late or waiting, always with a word or an icon; text on it is on-light" },
-    "ember-ink": { "$type": "color", "$value": "#9C2F0A", "$extensions": { "mode": { "dark": "#FFAB87" } }, "$description": "ember text, ring and glyph; night value provisional" },
-    "ember-soft": { "$type": "color", "$value": "#FFE1D2", "$extensions": { "mode": { "dark": "#4A1E10" } }, "$description": "night value provisional" },
+    "ember-ink": { "$type": "color", "$value": "#9C2F0A", "$extensions": { "mode": { "dark": "#FFAB87" } }, "$description": "ember text, ring and glyph" },
+    "ember-soft": { "$type": "color", "$value": "#FFE1D2", "$extensions": { "mode": { "dark": "#4A1E10" } }, "$description": "fill of something in use; ember-ink keeps 4.5:1 on it in both themes" },
     "mint": { "$type": "color", "$value": "#2FD6A3", "$extensions": { "mode": { "dark": "#2FD6A3" } }, "$description": "free or done, always with a word or an icon; text on it is on-light" },
-    "mint-ink": { "$type": "color", "$value": "#0A6149", "$extensions": { "mode": { "dark": "#7BE8C6" } }, "$description": "mint text and glyph; night value provisional" },
-    "mint-soft": { "$type": "color", "$value": "#D2F7EA", "$extensions": { "mode": { "dark": "#0E3B2F" } }, "$description": "night value provisional" },
-    "foil-sky": { "$type": "color", "$value": "#CFE9FF", "$extensions": { "mode": { "dark": "#163552" } }, "$description": "pale sky stop of the code card foil, between iris-soft and ember-soft; night value provisional" },
-    "foil-butter": { "$type": "color", "$value": "#FFF3C4", "$extensions": { "mode": { "dark": "#3B2F0C" } }, "$description": "pale butter stop of the code card foil, between ember-soft and mint-soft; night value provisional" },
-    "foil-plate": { "$type": "color", "$value": "#FFFFFFB3", "$extensions": { "mode": { "dark": "#1A1236B3" } }, "$description": "the plate under the code on the foil: white at 70% (#RRGGBBAA), at night night-raise at 70%; night value provisional" },
-    "foil-sheen": { "$type": "color", "$value": "#FFFFFFD9", "$extensions": { "mode": { "dark": "#FFFFFF1F" } }, "$description": "the heart of the sheen band that sweeps the foil: white at 85%, at night white at 12%; night value provisional" },
-    "danger": { "$type": "color", "$value": "#B81F47", "$extensions": { "mode": { "dark": "#FF8FAA" } }, "$description": "night value provisional" },
+    "mint-ink": { "$type": "color", "$value": "#0A6149", "$extensions": { "mode": { "dark": "#7BE8C6" } }, "$description": "mint text and glyph" },
+    "mint-soft": { "$type": "color", "$value": "#D2F7EA", "$extensions": { "mode": { "dark": "#0E3B2F" } }, "$description": "fill of something free or done; mint-ink keeps 4.5:1 on it in both themes" },
+    "foil-sky": { "$type": "color", "$value": "#CFE9FF", "$extensions": { "mode": { "dark": "#163552" } }, "$description": "pale sky stop of the code card foil, between iris-soft and ember-soft" },
+    "foil-butter": { "$type": "color", "$value": "#FFF3C4", "$extensions": { "mode": { "dark": "#3B2F0C" } }, "$description": "pale butter stop of the code card foil, between ember-soft and mint-soft" },
+    "foil-plate": { "$type": "color", "$value": "#FFFFFFB3", "$extensions": { "mode": { "dark": "#1A1236B3" } }, "$description": "the plate under the code on the foil: white at 70% (#RRGGBBAA), at night night-raise at 70%" },
+    "foil-sheen": { "$type": "color", "$value": "#FFFFFFD9", "$extensions": { "mode": { "dark": "#FFFFFF1F" } }, "$description": "the heart of the sheen band that sweeps the foil: white at 85%, at night white at 12%" },
+    "danger": { "$type": "color", "$value": "#B81F47", "$extensions": { "mode": { "dark": "#FF8FAA" } }, "$description": "error text and glyph; keeps 4.5:1 on Glass and on Clay in both themes" },
     "danger-soft": { "$type": "color", "$value": "#FBDCE4", "$extensions": { "mode": { "dark": "#4D1428" } }, "$description": "error container; not on the Glasshouse sheet, kept for the Material error container" },
     "on-light": { "$type": "color", "$value": "#1B1235", "$extensions": { "mode": { "dark": "#1B1235" } }, "$description": "initials on a member light and text on mint or ember: these fills stay bright at night, so the text is ink in both themes" }
   },
@@ -92,13 +92,14 @@
     "sheet": {
       "$type": "shadow",
       "$value": { "color": "#1B1235", "offsetX": "0px", "offsetY": "-8px", "blur": "32px", "spread": "0px" },
-      "$extensions": { "opacity": 0.18, "colorToken": "color.ink" }
+      "$extensions": { "opacity": 0.18, "colorToken": "color.ink", "mode": { "dark": { "color": ["#05030F"], "opacity": [0.55] } } },
+      "$description": "at night the shade is night-black violet, because ink would lighten the night ground"
     },
     "clay": {
       "$type": "shadow",
       "$value": { "color": "#3A1DB4", "offsetX": "0px", "offsetY": "10px", "blur": "28px", "spread": "0px" },
-      "$extensions": { "opacity": 0.10, "colorToken": "color.iris-deep" },
-      "$description": "soft violet shadow of Clay, the same in both themes until the night review (#79)"
+      "$extensions": { "opacity": 0.10, "colorToken": "color.iris-deep", "mode": { "dark": { "color": ["#05030F"], "opacity": [0.40] } } },
+      "$description": "soft violet shadow of Clay; at night night-black violet at 40%, because a violet shadow vanishes on the night ground"
     },
     "glass": {
       "$type": "shadow",
@@ -107,14 +108,14 @@
         { "color": "#FFFFFF", "offsetX": "0px", "offsetY": "1px", "blur": "0px", "spread": "0px", "inset": true },
         { "color": "#1B1235", "offsetX": "0px", "offsetY": "-1px", "blur": "0px", "spread": "0px", "inset": true }
       ],
-      "$extensions": { "opacity": [0.16, 0.95, 0.06], "colorToken": ["color.iris-deep", null, "color.ink"] },
-      "$description": "shadow of Glass, then its inner top highlight and inner bottom edge; the same in both themes until the night review (#79)"
+      "$extensions": { "opacity": [0.16, 0.95, 0.06], "colorToken": ["color.iris-deep", null, "color.ink"], "mode": { "dark": { "color": ["#05030F", "#FFFFFF", "#05030F"], "opacity": [0.50, 0.14, 0.35] } } },
+      "$description": "shadow of Glass, then its inner top highlight and inner bottom edge; at night the shadow and the bottom edge are night-black violet and the top highlight white at 14%, so the glass does not glare"
     },
     "glass-border": {
       "$type": "border",
       "$value": { "color": "#FFFFFF", "width": "1px", "style": "solid" },
-      "$extensions": { "opacity": 0.92 },
-      "$description": "bright edge of Glass"
+      "$extensions": { "opacity": 0.92, "mode": { "dark": { "color": "#FFFFFF", "opacity": 0.22 } } },
+      "$description": "bright edge of Glass; at night white at 22%"
     },
     "light": {
       "$type": "shadow",
@@ -122,8 +123,8 @@
         { "color": "{light.*}", "offsetX": "0px", "offsetY": "10px", "blur": "30px", "spread": "0px" },
         { "color": "#FFFFFF", "offsetX": "0px", "offsetY": "0px", "blur": "0px", "spread": "2px" }
       ],
-      "$extensions": { "opacity": [0.55, 0.9], "colorToken": ["light.*", null] },
-      "$description": "glow of a member light or a running thing, in the colour of that light, under a white ring; glow replaces the neutral drop shadow. Layers bottom to top"
+      "$extensions": { "opacity": [0.55, 0.9], "colorToken": ["light.*", null], "mode": { "dark": { "color": ["{light.*}", "#FFFFFF"], "opacity": [0.55, 0.4] } } },
+      "$description": "glow of a member light or a running thing, in the colour of that light, under a white ring (white at 40% at night); glow replaces the neutral drop shadow. Layers bottom to top"
     },
     "light-fill": {
       "$type": "gradient",

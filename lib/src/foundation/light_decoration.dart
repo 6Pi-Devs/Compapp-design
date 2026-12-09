@@ -1,3 +1,5 @@
+import 'dart:ui' show Brightness;
+
 import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:flutter/painting.dart';
 
@@ -7,15 +9,20 @@ import 'package:flutter/painting.dart';
 /// and a glow of that colour ([AppShadows.light]).
 ///
 /// A circle (a member orb) when `borderRadius` is null, else a rounded box
-/// (the iris tile). The same in both themes until the night review (#79).
-/// There is no blur and no filter: its cost is two shadows and a gradient.
+/// (the iris tile). The lights and the glow stay bright at night; only the
+/// ring dims ([AppShadows.lightNight]). There is no blur and no filter: its
+/// cost is two shadows and a gradient.
 abstract final class LightDecoration {
-  static BoxDecoration of(Color color, {BorderRadiusGeometry? borderRadius}) {
+  static BoxDecoration of(
+    Color color, {
+    required Brightness brightness,
+    BorderRadiusGeometry? borderRadius,
+  }) {
     return BoxDecoration(
       gradient: AppShadows.lightFill(color),
       shape: borderRadius == null ? BoxShape.circle : BoxShape.rectangle,
       borderRadius: borderRadius,
-      boxShadow: AppShadows.light(color),
+      boxShadow: AppShadows.lightFor(color, brightness),
     );
   }
 }

@@ -5,9 +5,8 @@ import 'package:flutter/painting.dart';
 /// Internal: `CompappTheme` turns it into a `ColorScheme`. Widgets read these
 /// colours through `Theme.of(context).colorScheme`.
 ///
-/// [dark] is the Glasshouse night set: clay is night-raise, ink is on-night,
-/// ink-muted is on-night-muted and iris is iris-bright. The other night values
-/// are provisional until the night review (Compapp-design#79). Air, the
+/// [dark] is the final Glasshouse night set: clay is night-raise, ink is
+/// on-night, ink-muted is on-night-muted and iris is iris-bright. Air, the
 /// ground, has no `ColorScheme` slot: it is `AppColors.air`.
 class AppPalette {
   const new({

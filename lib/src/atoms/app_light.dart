@@ -1,6 +1,6 @@
 import 'package:compapp_design/src/foundation/light_decoration.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The outline of an [AppLight].
 enum AppLightShape {
@@ -41,6 +41,7 @@ class AppLight extends StatelessWidget {
     return DecoratedBox(
       decoration: LightDecoration.of(
         color,
+        brightness: Theme.of(context).brightness,
         borderRadius: switch (shape) {
           AppLightShape.orb => null,
           AppLightShape.tile => BorderRadius.circular(AppRadius.tile),

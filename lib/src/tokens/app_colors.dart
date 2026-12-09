@@ -2,9 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Colour tokens without a Material `ColorScheme` slot.
 ///
-/// Read it with `context.appColors`. The night values in [dark] that the
-/// Glasshouse sheet does not list are provisional until the night review
-/// (Compapp-design#79).
+/// Read it with `context.appColors`. [dark] is the final night set: every text
+/// pair on it reaches 4.5:1, held by `glasshouse_contrast_test.dart`.
 class AppColors extends ThemeExtension<AppColors> {
   const new({
     required this.air,

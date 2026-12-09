@@ -14,7 +14,8 @@ import 'package:material_ui/material_ui.dart';
 /// `material.glass-blur` and saturated by `material.glass-saturation`, a tint
 /// of `AppColors.glass` (white at 52%, 10% at night), the inner highlights of
 /// [AppShadows.glassInset], the bright edge of [AppShadows.glassBorder] and,
-/// outside the shape only, the shadow of [AppShadows.glass].
+/// outside the shape only, the shadow of [AppShadows.glass]; each has its
+/// night set, chosen by the brightness of the theme.
 ///
 /// It is the only widget that builds a `BackdropFilter`. Under an
 /// `AppGlassGroup` it shares the backdrop of the group and counts towards its
@@ -128,8 +129,12 @@ class _GlassSurfaceState extends State<GlassSurface> {
 
     // The shadow lies outside the shape, so painting it on top changes no
     // pixel of the glass and keeps it out of the backdrop the glass blurs.
+    final brightness = Theme.of(context).brightness;
     return CustomPaint(
-      foregroundPainter: _GlassShadowPainter(borderRadius),
+      foregroundPainter: _GlassShadowPainter(
+        borderRadius: borderRadius,
+        shadows: AppShadows.glassFor(brightness),
+      ),
       child: ClipRRect(
         borderRadius: borderRadius,
         child: BackdropFilter.grouped(
@@ -138,6 +143,8 @@ class _GlassSurfaceState extends State<GlassSurface> {
             painter: _GlassFillPainter(
               borderRadius: borderRadius,
               tint: context.appColors.glass,
+              highlights: AppShadows.glassInsetFor(brightness),
+              edge: AppShadows.glassBorderFor(brightness),
             ),
             child: content,
           ),
@@ -150,15 +157,16 @@ class _GlassSurfaceState extends State<GlassSurface> {
 /// The shadow of Glass, painted outside the shape only, as a CSS
 /// `box-shadow` is: under the translucent tint it would darken the glass.
 class _GlassShadowPainter extends CustomPainter {
-  const new(this.borderRadius);
+  const new({required this.borderRadius, required this.shadows});
 
   final BorderRadius borderRadius;
+  final List<BoxShadow> shadows;
 
   @override
   void paint(Canvas canvas, Size size) {
     final shape = borderRadius.toRRect(Offset.zero & size);
     var reach = 0.0;
-    for (final shadow in AppShadows.glass) {
+    for (final shadow in shadows) {
       reach = math.max(
         reach,
         shadow.offset.distance + shadow.spreadRadius + shadow.blurRadius * 2,
@@ -172,7 +180,7 @@ class _GlassShadowPainter extends CustomPainter {
           ..addRect(shape.outerRect.inflate(reach))
           ..addRRect(shape),
       );
-    for (final shadow in AppShadows.glass) {
+    for (final shadow in shadows) {
       canvas.drawRRect(
         shape.shift(shadow.offset).inflate(shadow.spreadRadius),
         shadow.toPaint(),
@@ -183,28 +191,35 @@ class _GlassShadowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GlassShadowPainter oldDelegate) =>
-      borderRadius != oldDelegate.borderRadius;
+      borderRadius != oldDelegate.borderRadius ||
+      shadows != oldDelegate.shadows;
 }
 
 /// The tint of Glass, then its inner highlights inside the edge, then the
 /// edge.
 class _GlassFillPainter extends CustomPainter {
-  const new({required this.borderRadius, required this.tint});
+  const new({
+    required this.borderRadius,
+    required this.tint,
+    required this.highlights,
+    required this.edge,
+  });
 
   final BorderRadius borderRadius;
   final Color tint;
+  final List<BoxShadow> highlights;
+  final BorderSide edge;
 
   @override
   void paint(Canvas canvas, Size size) {
     final shape = borderRadius.toRRect(Offset.zero & size);
     canvas.drawRRect(shape, Paint()..color = tint);
 
-    const edge = AppShadows.glassBorder;
     final inside = shape.deflate(edge.width);
     canvas
       ..save()
       ..clipRRect(inside);
-    for (final highlight in AppShadows.glassInset) {
+    for (final highlight in highlights) {
       // An inset shadow lights the band of the shape that its copy, moved by
       // the offset, leaves uncovered.
       canvas.drawPath(
@@ -222,5 +237,8 @@ class _GlassFillPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GlassFillPainter oldDelegate) =>
-      borderRadius != oldDelegate.borderRadius || tint != oldDelegate.tint;
+      borderRadius != oldDelegate.borderRadius ||
+      tint != oldDelegate.tint ||
+      highlights != oldDelegate.highlights ||
+      edge != oldDelegate.edge;
 }
