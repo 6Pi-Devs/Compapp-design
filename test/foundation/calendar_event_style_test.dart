@@ -3,6 +3,8 @@ import 'package:compapp_design/src/foundation/calendar_event_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/contrast.dart';
+
 void main() {
   for (final (name, theme) in [
     ('light', CompappTheme.light),
@@ -41,6 +43,20 @@ void main() {
             if (styles[kind]!.border) kind,
         ],
         [CalendarEventKind.absence],
+      );
+    });
+
+    test('the absence border reaches 3:1 against its fill and the ground '
+        '($name)', () {
+      final scheme = theme.colorScheme;
+      expectContrast(
+        {
+          'border on fill': (scheme.outline, scheme.surfaceContainerHigh),
+          'border on page': (scheme.outline, scheme.surface),
+          'border on card': (scheme.outline, scheme.surfaceContainerLowest),
+        },
+        minimum: 3,
+        reason: name,
       );
     });
   }

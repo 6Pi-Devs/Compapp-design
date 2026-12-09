@@ -55,9 +55,7 @@ class _Entry extends StatelessWidget {
             decoration: BoxDecoration(
               color: style.fill,
               borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: style.border
-                  ? Border.all(color: scheme.outlineVariant)
-                  : null,
+              border: style.border ? Border.all(color: scheme.outline) : null,
             ),
             child: AppIcon(
               style.icon,

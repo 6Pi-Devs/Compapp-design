@@ -74,8 +74,10 @@ void main() {
         final decoration = box.decoration! as BoxDecoration;
         expect(decoration.color, fills[entry.kind], reason: entry.kind.name);
         expect(
-          decoration.border != null,
-          entry.kind == CalendarEventKind.absence,
+          decoration.border,
+          entry.kind == CalendarEventKind.absence
+              ? Border.all(color: theme.colorScheme.outline)
+              : null,
           reason: entry.kind.name,
         );
       }
