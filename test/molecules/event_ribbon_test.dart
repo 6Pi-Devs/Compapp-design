@@ -195,7 +195,7 @@ void main() {
             top,
             isSameColorAs(
               kind == CalendarEventKind.absence
-                  ? scheme.outlineVariant
+                  ? scheme.outline
                   : _fillOf(theme, kind),
             ),
             reason: kind.name,
@@ -721,7 +721,7 @@ void main() {
           expect(
             decoration.border,
             kind == CalendarEventKind.absence
-                ? Border.all(color: theme.colorScheme.outlineVariant)
+                ? Border.all(color: theme.colorScheme.outline)
                 : null,
             reason: 'only the sunken absence has a hairline',
           );
