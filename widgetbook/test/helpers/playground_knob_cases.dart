@@ -1880,31 +1880,41 @@ final playgroundKnobCases = <String, List<KnobCase>>{
     ),
   ],
   'AppHomeShell': [
+    KnobCase('header', 'tab', (t) {
+      final header = _widget<AppHomeShell>(t).header;
+      expect(header.variant, AppTopBarVariant.tab);
+      expect(header.namesRoute, isTrue);
+    }),
     KnobCase(
       'title',
       'Zed',
-      (t) => expect(_widget<AppHomeShell>(t).title, 'Zed'),
+      (t) => expect(_widget<AppHomeShell>(t).header.title, 'Zed'),
     ),
     KnobCase(
       'subtitle',
       'Zed',
-      (t) => expect(_widget<AppHomeShell>(t).subtitle, 'Zed'),
+      (t) => expect(_widget<AppHomeShell>(t).header.subtitle, 'Zed'),
     ),
     KnobCase(
       'unreadCount',
       '7',
-      (t) => expect(_widget<AppHomeShell>(t).unreadCount, 7),
+      (t) => expect(_widget<AppHomeShell>(t).header.unreadCount, 7),
     ),
     KnobCase(
       'activityLabel',
       'Zed',
-      (t) => expect(_widget<AppHomeShell>(t).activityLabel, 'Zed'),
+      (t) => expect(_widget<AppHomeShell>(t).header.activityLabel, 'Zed'),
     ),
     KnobCase(
       'accountLabel',
       'Zed',
-      (t) => expect(_widget<AppHomeShell>(t).accountLabel, 'Zed'),
+      (t) => expect(_widget<AppHomeShell>(t).header.accountLabel, 'Zed'),
     ),
+    KnobCase('actions', '1', (t) {
+      final header = _widget<AppHomeShell>(t).header;
+      expect(header.variant, AppTopBarVariant.tab);
+      expect(header.actions, hasLength(1));
+    }, also: {'header': 'tab'}),
     KnobCase(
       'navigationLabel',
       'Zed',

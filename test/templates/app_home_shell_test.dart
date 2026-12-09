@@ -13,6 +13,7 @@ import '../helpers/host.dart' show semanticsNodes;
 import '../helpers/painted_color.dart';
 
 const _title = 'Calle Luna 12';
+const _tabTitle = 'Shared things';
 const _spanishTitle = 'Casa compartida de la calle Luna número doce';
 
 final Finder _heading = find.byKey(const Key('topBar.title'));
@@ -101,8 +102,66 @@ TextEditingController _controller(WidgetTester tester) {
   return controller;
 }
 
+AppTopBar _homeBar({
+  String title = _title,
+  String? subtitle,
+  int unreadCount = 0,
+  VoidCallback? onActivity,
+  VoidCallback? onAccount,
+  String activityLabel = 'Activity',
+  String accountLabel = 'Your account',
+  bool namesRoute = true,
+}) => AppTopBar.home(
+  title: title,
+  subtitle: subtitle,
+  activityLabel: activityLabel,
+  unreadCount: unreadCount,
+  onActivity: onActivity ?? () {},
+  me: _me,
+  accountLabel: accountLabel,
+  onAccount: onAccount ?? () {},
+  namesRoute: namesRoute,
+);
+
+AppTopBar _tabBar({
+  String title = _tabTitle,
+  String? subtitle = 'Four of them are running',
+  List<TopBarAction>? actions,
+  bool namesRoute = true,
+}) => AppTopBar.tab(
+  title: title,
+  subtitle: subtitle,
+  actions:
+      actions ??
+      [
+        TopBarAction(
+          id: 'history',
+          icon: AppIcons.history,
+          semanticLabel: 'History',
+          onPressed: () {},
+        ),
+        TopBarAction(
+          id: 'archive',
+          icon: AppIcons.archive,
+          semanticLabel: 'Archive',
+          onPressed: () {},
+        ),
+        TopBarAction(
+          id: 'add',
+          icon: AppIcons.add,
+          semanticLabel: 'Add',
+          onPressed: () {},
+          primary: true,
+        ),
+      ],
+  namesRoute: namesRoute,
+);
+
+/// The shell with [header], or else the home bar built from the other
+/// arguments.
 AppHomeShell _shell(
   WidgetTester tester, {
+  AppTopBar? header,
   Widget? body,
   String title = _title,
   String? subtitle,
@@ -116,14 +175,17 @@ AppHomeShell _shell(
   String accountLabel = 'Your account',
   String navigationLabel = 'Main',
 }) => AppHomeShell(
-  title: title,
-  subtitle: subtitle,
-  activityLabel: activityLabel,
-  unreadCount: unreadCount,
-  onActivity: onActivity ?? () {},
-  me: _me,
-  accountLabel: accountLabel,
-  onAccount: onAccount ?? () {},
+  header:
+      header ??
+      _homeBar(
+        title: title,
+        subtitle: subtitle,
+        unreadCount: unreadCount,
+        onActivity: onActivity,
+        onAccount: onAccount,
+        activityLabel: activityLabel,
+        accountLabel: accountLabel,
+      ),
   destinations: destinations ?? _destinations(),
   selectedIndex: selectedIndex,
   onTabSelected: onTabSelected ?? (_) {},
@@ -191,6 +253,9 @@ String _focused() {
       found = 'bell';
     } else if (key == const Key('topBar.account')) {
       found = 'account';
+    } else if (key is ValueKey<String> &&
+        key.value.startsWith('topBar.action.')) {
+      found = 'action ${key.value.substring('topBar.action.'.length)}';
     } else if (key is ValueKey<String> &&
         (key.value.startsWith('nav.') || key.value.startsWith('test.field.'))) {
       found = key.value.startsWith('nav.')
@@ -395,7 +460,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('rejects empty words, a bad index and too many tabs', (
+    testWidgets('rejects an empty landmark, a bad index and too many tabs', (
       tester,
     ) async {
       Future<void> expectAssertion(AppHomeShell Function() build) async {
@@ -403,13 +468,9 @@ void main() {
         expect(tester.takeException(), isAssertionError);
       }
 
-      await expectAssertion(() => _shell(tester, title: ''));
-      await expectAssertion(() => _shell(tester, activityLabel: ''));
-      await expectAssertion(() => _shell(tester, accountLabel: ''));
       await expectAssertion(() => _shell(tester, navigationLabel: ''));
       await expectAssertion(() => _shell(tester, selectedIndex: 4));
       await expectAssertion(() => _shell(tester, selectedIndex: -1));
-      await expectAssertion(() => _shell(tester, unreadCount: -1));
       await expectAssertion(() => _shell(tester, destinations: const []));
       await expectAssertion(
         () => _shell(
@@ -425,6 +486,43 @@ void main() {
         ),
       );
     });
+
+    testWidgets('rejects a pushed header: a tab has no back button', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        Builder(
+          builder: (_) => _shell(
+            tester,
+            header: AppTopBar.pushed(
+              title: _title,
+              backLabel: 'Back',
+              onBack: () {},
+              namesRoute: true,
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isAssertionError);
+    });
+
+    for (final (name, header) in [
+      ('home', _homeBar(namesRoute: false)),
+      ('tab', _tabBar(namesRoute: false)),
+    ]) {
+      testWidgets('rejects a $name header that does not name the route', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          Builder(builder: (_) => _shell(tester, header: header)),
+        );
+
+        expect(tester.takeException(), isAssertionError);
+      });
+    }
 
     testWidgets('paints Air once, behind a transparent Scaffold', (
       tester,
@@ -1985,6 +2083,334 @@ void main() {
         Tristate.isTrue,
       );
       handle.dispose();
+    });
+  });
+
+  group('with a tab header', () {
+    final bar = find.byType(AppTopBar);
+    final tabTitle = find.text(_tabTitle);
+
+    testWidgets('stacks the tab bar, the body and the nav bar, with no home '
+        'bar', (tester) async {
+      await _pump(tester, _shell(tester, header: _tabBar()));
+
+      expect(tabTitle, findsOneWidget);
+      expect(find.text('Four of them are running'), findsOneWidget);
+      for (final id in ['history', 'archive', 'add']) {
+        expect(find.byKey(Key('topBar.action.$id')), findsOneWidget);
+      }
+      expect(_bell, findsNothing);
+      expect(_account, findsNothing);
+      expect(tester.getRect(bar).bottom, tester.getRect(_body).top);
+      expect(tester.getRect(_body).bottom, 640);
+      expect(tester.getRect(_navLandmark).bottom, 640);
+    });
+
+    testWidgets('the actions call the app', (tester) async {
+      final calls = <String>[];
+      await _pump(
+        tester,
+        _shell(
+          tester,
+          header: _tabBar(
+            actions: [
+              for (final id in ['history', 'archive', 'add'])
+                TopBarAction(
+                  id: id,
+                  icon: AppIcons.add,
+                  semanticLabel: id,
+                  onPressed: () => calls.add(id),
+                ),
+            ],
+          ),
+        ),
+      );
+
+      for (final id in ['history', 'archive', 'add']) {
+        await tester.tap(find.byKey(Key('topBar.action.$id')));
+      }
+
+      expect(calls, ['history', 'archive', 'add']);
+    });
+
+    testWidgets('the bar gives way exactly when it takes more than half of '
+        'the room above the keyboard', (tester) async {
+      const screen = Size(320, 900);
+      await _pump(
+        tester,
+        _shell(tester, header: _tabBar()),
+        size: screen,
+        textScale: 1.5,
+        statusBar: 24,
+      );
+      final height = tester.getSize(bar).height;
+
+      Future<bool> barShown(double room) async {
+        await _pump(
+          tester,
+          _shell(tester, header: _tabBar()),
+          size: screen,
+          textScale: 1.5,
+          keyboard: screen.height - room,
+          statusBar: 24,
+        );
+        return tabTitle.hitTestable().evaluate().isNotEmpty;
+      }
+
+      expect(await barShown(height * 2 + 2), isTrue, reason: 'just under half');
+      expect(await barShown(height * 2 - 2), isFalse, reason: 'just over half');
+    });
+
+    testWidgets('a bar that is out of the layout takes no tap and the body '
+        'takes the room', (tester) async {
+      var added = 0;
+      final header = _tabBar(
+        actions: [
+          TopBarAction(
+            id: 'add',
+            icon: AppIcons.add,
+            semanticLabel: 'Add',
+            onPressed: () => added++,
+          ),
+        ],
+      );
+      Future<void> pump(double keyboard) => _pump(
+        tester,
+        _shell(tester, header: header, body: _bodyOf(tester, fields: 3)),
+        size: const Size(320, 568),
+        textScale: 2,
+        keyboard: keyboard,
+        statusBar: 24,
+      );
+
+      await pump(270);
+      final center = tester.getCenter(
+        find.byKey(const Key('topBar.action.add')),
+      );
+      await tester.tapAt(center);
+      await tester.pump();
+
+      expect(added, 0);
+      expect(tabTitle.hitTestable(), findsNothing);
+      expect(tester.getRect(_body).top, 0);
+
+      await pump(0);
+      await tester.tap(find.byKey(const Key('topBar.action.add')));
+
+      expect(added, 1, reason: 'with the room back the action works');
+    });
+
+    testWidgets('Tab goes through the actions, the body, then the nav bar', (
+      tester,
+    ) async {
+      _keyboardMode();
+      await _pump(
+        tester,
+        _shell(tester, header: _tabBar(), body: _bodyOf(tester, fields: 2)),
+      );
+
+      expect(await _tabThrough(tester, 10), [
+        'action history',
+        'action archive',
+        'action add',
+        'field 0',
+        'field 1',
+        'nav.home',
+        'nav.things',
+        'nav.tasks',
+        'nav.calendar',
+        'action history',
+      ]);
+    });
+
+    testWidgets('focus in the bar moves to the body when the bar gives way', (
+      tester,
+    ) async {
+      _keyboardMode();
+      Future<void> pump(double keyboard) => _pump(
+        tester,
+        _shell(tester, header: _tabBar(), body: _bodyOf(tester, fields: 2)),
+        size: const Size(320, 568),
+        textScale: 2,
+        keyboard: keyboard,
+        statusBar: 24,
+      );
+      await pump(0);
+      await _tab(tester);
+      expect(_focused(), 'action history');
+
+      await pump(270);
+      await tester.pumpAndSettle();
+
+      expect(_focused(), 'field 0');
+    });
+
+    testWidgets('names the route once, by the title of the tab, and renames '
+        'it on a tab change', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CompappTheme.light,
+          home: _Tabs(
+            builder: (selected, select) => _shell(
+              tester,
+              selectedIndex: selected,
+              onTabSelected: select,
+              header: _tabBar(
+                title: selected == 0 ? _tabTitle : 'Tasks of the home',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      List<String> namers() {
+        final routes = <SemanticsNode>[];
+        for (
+          SemanticsNode? node = tester.getSemantics(_heading);
+          node != null;
+          node = node.parent
+        ) {
+          if (node.getSemanticsData().flagsCollection.scopesRoute) {
+            routes.add(node);
+          }
+        }
+        final found = <String>[];
+        void visit(SemanticsNode node) {
+          final data = node.getSemanticsData();
+          if (data.flagsCollection.namesRoute) found.add(data.label);
+          node.visitChildren((child) {
+            visit(child);
+            return true;
+          });
+        }
+
+        expect(routes, hasLength(1));
+        visit(routes.single);
+        return found;
+      }
+
+      expect(namers(), [_tabTitle]);
+
+      await tester.tap(_nav('tasks'));
+      await tester.pumpAndSettle();
+
+      expect(namers(), ['Tasks of the home']);
+      handle.dispose();
+    });
+
+    testWidgets('a heading, the actions, the body and a navigation landmark, '
+        'in that order', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        _shell(
+          tester,
+          header: _tabBar(),
+          body: const Text('Body text', key: Key('test.body')),
+        ),
+      );
+
+      final labels = [
+        for (final node in semanticsNodes(tester))
+          if (node.label.isNotEmpty) node.label,
+      ];
+      const ours = {
+        _tabTitle,
+        'History',
+        'Archive',
+        'Add',
+        'Body text',
+        'Main',
+        'Home',
+        'Tasks',
+      };
+      final seen = labels.where(ours.contains).toList();
+      expect(
+        seen.take(4),
+        unorderedEquals([_tabTitle, 'History', 'Archive', 'Add']),
+      );
+      expect(seen.skip(4).take(2), ['Body text', 'Main']);
+      expect(
+        tester
+            .getSemantics(_heading)
+            .getSemanticsData()
+            .flagsCollection
+            .isHeader,
+        isTrue,
+      );
+      handle.dispose();
+    });
+
+    for (final keyboard in [0.0, 270.0]) {
+      testWidgets('a SnackBar sits above the nav bar and the keyboard, '
+          'keyboard $keyboard', (tester) async {
+        await _pump(
+          tester,
+          _shell(
+            tester,
+            header: _tabBar(),
+            body: Builder(
+              builder: (context) => TextButton(
+                key: const Key('test.body'),
+                onPressed: () =>
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(const SnackBar(content: Text('Saved'))),
+                child: const Text('Show'),
+              ),
+            ),
+          ),
+          keyboard: keyboard,
+          homeIndicator: 34,
+        );
+        await tester.tap(_body);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        final snack = tester.getRect(find.byType(SnackBar));
+        final limit = keyboard > 0
+            ? 640 - keyboard
+            : tester.getRect(_navLandmark).top;
+        expect(snack.bottom, lessThanOrEqualTo(limit));
+        expect(snack.bottom, greaterThan(limit - 24), reason: 'right above it');
+      });
+    }
+
+    testWidgets('the tab change fades the body in under a tab header', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CompappTheme.light,
+          home: _Tabs(
+            builder: (selected, select) => _shell(
+              tester,
+              selectedIndex: selected,
+              onTabSelected: select,
+              header: _tabBar(),
+              body: const _Probe(name: 'tab'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(_nav('tasks'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final fade = tester.widget<FadeTransition>(
+        find
+            .descendant(
+              of: find.byType(AppHomeShell),
+              matching: find.byType(FadeTransition),
+            )
+            .first,
+      );
+      expect(fade.opacity.value, inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(fade.opacity.value, 1);
     });
   });
 
