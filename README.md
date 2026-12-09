@@ -42,7 +42,7 @@ Read colors from `Theme.of(context).colorScheme`, or `context.appColors` for the
 
 ## Develop
 
-Requires Flutter 3.47.8 (see `pubspec.yaml`).
+Requires Flutter 3.50.2 (see `pubspec.yaml`).
 
 | Task | Command |
 |------|---------|

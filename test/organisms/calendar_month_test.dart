@@ -699,10 +699,11 @@ void main() {
   });
 
   group('large text and narrow columns', () {
+    setUpAll(loadBundledFonts);
+
     for (final scale in [1.0, 2.0]) {
       _widgets('fits 320 wide at text scale $scale with every ribbon, '
           'without overflow', (tester) async {
-        await loadBundledFonts();
         await tester.pumpWidget(
           host(
             _month(
