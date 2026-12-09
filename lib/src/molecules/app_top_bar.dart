@@ -363,7 +363,7 @@ class AppTopBar extends StatelessWidget {
           onPressed: onCaption,
           style: ButtonStyle(
             minimumSize: const WidgetStatePropertyAll(
-              Size.square(AppSizes.floatButton),
+              Size.square(AppSizes.minTarget),
             ),
             padding: const WidgetStatePropertyAll(EdgeInsets.zero),
             alignment: AlignmentDirectional.centerStart,
@@ -381,7 +381,7 @@ class AppTopBar extends StatelessWidget {
                 child: Builder(
                   builder: (context) => AppIcon(
                     AppIcons.forward,
-                    size: AppSpacing.md,
+                    size: AppSizes.glyphMd,
                     color: DefaultTextStyle.of(context).style.color,
                   ),
                 ),

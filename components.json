@@ -1001,6 +1001,8 @@
       "stories": [
         "Molecules/AppTopBar/home-default",
         "Molecules/AppTopBar/home-long-text",
+        "Molecules/AppTopBar/home-caption-button",
+        "Molecules/AppTopBar/home-caption-disabled",
         "Molecules/AppTopBar/pushed-default",
         "Molecules/AppTopBar/pushed-long-text",
         "Molecules/AppTopBar/tab-default",
