@@ -1,9 +1,8 @@
 import 'package:alchemist/alchemist.dart';
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design_widgetbook/src/support/accessibility_settings_addon.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// Width goldens give a use case, a narrow phone like the app's smallest
@@ -19,16 +18,28 @@ final themeVariants = <ThemeVariant>[
   (name: 'dark', data: CompappTheme.dark),
 ];
 
-/// A use case on the page of [theme], as the Widgetbook Material theme addon
-/// shows it.
+/// A use case on the page of [theme], as the Widgetbook theme addon shows it.
+///
+/// Alchemist's own host provides the bundled Flutter `Material` and
+/// `MaterialLocalizations`, which the `material_ui` widgets do not see, so this
+/// one provides theirs.
 Widget themedUseCase(WidgetbookUseCase useCase, ThemeData theme) {
-  return Theme(
-    data: theme,
-    child: ColoredBox(
-      color: theme.scaffoldBackgroundColor,
-      child: DefaultTextStyle(
-        style: theme.textTheme.bodyMedium!,
-        child: Builder(builder: useCase.build),
+  return Builder(
+    builder: (context) => Localizations.override(
+      context: context,
+      delegates: GlobalMaterialLocalizations.delegates,
+      child: Theme(
+        data: theme,
+        child: Material(
+          type: MaterialType.transparency,
+          child: ColoredBox(
+            color: theme.scaffoldBackgroundColor,
+            child: DefaultTextStyle(
+              style: theme.textTheme.bodyMedium!,
+              child: Builder(builder: useCase.build),
+            ),
+          ),
+        ),
       ),
     ),
   );

@@ -1,7 +1,7 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reads the decoration in a themed context under [highContrast].
 Future<BoxDecoration> _decoration(

@@ -10,7 +10,7 @@ import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A recurring task on one line: its tile, its title, a [subtitle] (who did
 /// it last and when, "Carlos · 3 days ago") and a round button to log it

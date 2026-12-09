@@ -117,7 +117,7 @@ fonts/                      bundled Unbounded and Figtree (variable fonts), with
 
 | Level | May import | Must not import |
 |-------|------------|-----------------|
-| `tokens` | Flutter `painting` and `material` types | everything else in `src/` |
+| `tokens` | Flutter `painting` types and the `material_ui` types (`ThemeData`, `ColorScheme`) | everything else in `src/` |
 | `models` | Dart SDK, Flutter `painting` and `foundation` types (`@immutable`), other `models` | `tokens` and everything above |
 | `theme` | `tokens` | atoms and above |
 | `foundation` | `tokens`, `models`, other `foundation` files | atoms and above, `theme`, `accessibility` |
@@ -126,11 +126,13 @@ fonts/                      bundled Unbounded and Figtree (variable fonts), with
 | `molecules` | `tokens`, `models`, `foundation`, `atoms` | other molecules, organisms and above |
 | `organisms` | `tokens`, `models`, `foundation`, `atoms`, `molecules` | other organisms, templates |
 | `templates` | `tokens`, `models`, `foundation`, `atoms`, `molecules`, `organisms` | other templates, app or feature code |
-| all levels | Flutter, Dart SDK, `path_parsing`, `package:compapp_design/...` | `flutter_bloc`, `get_it`, `dio`, `go_router`, l10n delegates, anything from Compapp-app |
+| all levels | Flutter, `material_ui`, Dart SDK, `path_parsing`, `package:compapp_design/...` | `flutter_bloc`, `get_it`, `dio`, `go_router`, l10n delegates, anything from Compapp-app |
 
 `BuildContext` is read only for `Theme`, `IconTheme`, `MediaQuery` and `Directionality`. View models (`MemberView`, `RoomView`) and shared enums (`AppIcons`) live in `lib/src/models/`: plain immutable data owned by this package, importable from every level, exempt from the manifest. The app maps its business objects to them. Nothing in `models` imports upward.
 
 One exception: the static `AppConfirmDialog.show` reads the `Navigator` and `MaterialLocalizations` of its context, because `showDialog` needs both to push the route and pop the answer. It is the only way to hand the app a `Future<bool>` without a router dependency. The widget itself stays pure presentation. A new exception needs the same written reason here.
+
+Material comes from the standalone `material_ui` package (`package:material_ui/material_ui.dart`), never from `package:flutter/material.dart`, and Cupertino from `cupertino_ui` when a Cupertino widget is needed: the bundled and the standalone libraries define different types with the same names, and `CompappTheme` is a `material_ui` `ThemeData`. This holds for `lib/`, `test/`, `tool/` and `widgetbook/`, and `test/standalone_ui_imports_test.dart` fails on the bundled imports. Widgetbook's own Material app builder and theme addon use the bundled types, so the catalog uses the generic `Widgetbook` with its own `appBuilder` and `ThemeAddon<ThemeData>` (see `widgetbook/lib/src/catalog_app.dart`). The app that consumes this package imports `material_ui` too.
 
 Imports under `lib/` are `package:compapp_design/...`. Tests may import `test/helpers/` and `tool/` with a relative path (`tool/` sits outside `lib/`, so it has no package URI).
 

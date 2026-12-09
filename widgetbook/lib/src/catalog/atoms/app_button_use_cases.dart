@@ -4,7 +4,7 @@ import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// The variants of the manifest: a button variant and its size, null for a

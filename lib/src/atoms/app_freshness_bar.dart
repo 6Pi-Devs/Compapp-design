@@ -2,7 +2,7 @@ import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_progress.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// How long ago a task was last done, in four steps. Each step fills more or
 /// less of the bar, so the age never relies on color alone.

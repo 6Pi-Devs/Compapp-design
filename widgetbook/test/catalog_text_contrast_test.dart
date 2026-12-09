@@ -1,9 +1,8 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design_widgetbook/src/catalog/catalog.dart';
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 import 'helpers/rendered_text_contrast.dart';

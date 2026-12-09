@@ -2,9 +2,9 @@ import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/empty_illustration.dart';
 import 'package:compapp_design/src/foundation/empty_illustration_painter.dart';
 import 'package:compapp_design/src/foundation/glass_surface.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/bar_host.dart';
 import '../helpers/bundled_fonts.dart';

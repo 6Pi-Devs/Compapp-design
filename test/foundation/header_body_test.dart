@@ -1,6 +1,6 @@
 import 'package:compapp_design/src/foundation/header_body.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _headerKey = Key('header');
 const _bodyKey = Key('body');

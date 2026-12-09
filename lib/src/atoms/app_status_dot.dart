@@ -1,6 +1,6 @@
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// What a dot reports. [away] is drawn as a hollow ring and the others are
 /// filled, but home, busy and unread differ only by color and size.

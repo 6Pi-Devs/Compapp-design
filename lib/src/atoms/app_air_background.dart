@@ -1,6 +1,6 @@
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Air, the ground of every screen: the air colour (`AppColors.air`)
 /// with four soft pools of light, peach top left, lilac right, sky lower left

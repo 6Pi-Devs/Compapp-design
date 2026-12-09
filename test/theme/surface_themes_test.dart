@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:compapp_design/compapp_design.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Set<WidgetState> _selected = {WidgetState.selected};
 const Set<WidgetState> _disabled = {WidgetState.disabled};

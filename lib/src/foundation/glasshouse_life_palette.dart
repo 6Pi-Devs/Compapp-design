@@ -3,7 +3,7 @@ import 'package:compapp_design/src/tokens/app_colors.dart';
 import 'package:compapp_design/src/tokens/app_decor.dart';
 import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The colours of the animated layer of the Glasshouse, from the theme.
 ///

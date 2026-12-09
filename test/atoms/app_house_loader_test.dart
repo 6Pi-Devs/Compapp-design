@@ -1,8 +1,8 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/house_outline_painter.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _label = 'Loading your home…';
 

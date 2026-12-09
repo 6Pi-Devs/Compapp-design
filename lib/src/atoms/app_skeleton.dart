@@ -6,7 +6,7 @@ import 'package:compapp_design/src/tokens/app_decor.dart';
 import 'package:compapp_design/src/tokens/app_motion.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The corner radius of a skeleton block, one per container step of the
 /// radius tokens, so a skeleton matches the shape it stands in for.

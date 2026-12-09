@@ -3,7 +3,7 @@ import 'package:compapp_design/src/tokens/app_opacity.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Component themes of the Material surfaces the app shows without a
 /// design-system wrapper: bars, dialogs, sheets, snackbars, cards, menus and

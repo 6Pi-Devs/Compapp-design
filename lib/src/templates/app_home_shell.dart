@@ -8,9 +8,9 @@ import 'package:compapp_design/src/models/nav_destination_view.dart';
 import 'package:compapp_design/src/molecules/app_nav_bar.dart';
 import 'package:compapp_design/src/molecules/app_top_bar.dart';
 import 'package:compapp_design/src/tokens/app_motion.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The skeleton of the main screens of a home: the home [AppTopBar] on top, the
 /// body of the selected tab and the [AppNavBar] at the bottom.

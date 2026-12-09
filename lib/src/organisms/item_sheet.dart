@@ -11,8 +11,8 @@ import 'package:compapp_design/src/molecules/sheet_header.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The bottom sheet of a shared item (the washer, the oven): a question about
 /// it, the person using it, a line of explanation and the button that

@@ -1,5 +1,5 @@
 import 'package:compapp_design/compapp_design.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The four lights of the Air mesh side by side, in the colours of the
 /// current theme, behind [child], which spans them with [padding] around

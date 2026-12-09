@@ -4,10 +4,10 @@ import 'dart:ui' show Tristate;
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:flutter/gestures.dart' show kPressTimeout;
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/bar_host.dart';
 import '../helpers/bundled_fonts.dart';

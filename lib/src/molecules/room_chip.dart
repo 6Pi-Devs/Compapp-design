@@ -11,7 +11,7 @@ import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A room as a chip: a pill with its [icon], its name and who is in it, the
 /// [occupant]'s orb, or the [freeLabel] ("free") beside a mint dot when nobody
