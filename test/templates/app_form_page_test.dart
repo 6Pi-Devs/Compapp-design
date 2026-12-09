@@ -13,6 +13,8 @@ const _spanishTitle = 'Ajustes de la casa compartida, con sus habitaciones';
 final Finder _back = find.byKey(const Key('topBar.back'));
 final Finder _submit = find.byKey(const Key('formPage.submit'));
 final Finder _fields = find.byKey(const Key('formPage.fields'));
+final Finder _card = find.byKey(const Key('formPage.card'));
+final Finder _secondary = find.byKey(const Key('formPage.secondary'));
 final Finder _heading = find.byKey(const Key('topBar.title'));
 final Finder _button = find.descendant(
   of: _submit,
@@ -45,22 +47,43 @@ AppFormPage _page({
   required List<Widget> fields,
   String title = _title,
   String backLabel = 'Back',
+  bool hasBack = true,
   VoidCallback? onBack,
   String submitLabel = 'Save',
   VoidCallback? onSubmit,
+  AppFormSubmitVariant submitVariant = AppFormSubmitVariant.primary,
+  List<FormSecondaryAction> secondaryActions = const [],
   bool submitting = false,
   String? submittingLabel,
   bool disabled = false,
+  bool paintsGround = true,
 }) => AppFormPage(
   title: title,
-  backLabel: backLabel,
-  onBack: onBack ?? () {},
+  backLabel: hasBack ? backLabel : null,
+  onBack: hasBack ? onBack ?? () {} : null,
   fields: fields,
+  secondaryActions: secondaryActions,
   submitLabel: submitLabel,
+  submitVariant: submitVariant,
   onSubmit: disabled ? null : onSubmit ?? () {},
   submitting: submitting,
   submittingLabel: submittingLabel,
+  paintsGround: paintsGround,
 );
+
+FormSecondaryAction _action(
+  String id, {
+  VoidCallback? onPressed,
+  bool disabled = false,
+  String? semanticLabel,
+}) => FormSecondaryAction(
+  id: id,
+  label: 'Action $id',
+  onPressed: disabled ? null : onPressed ?? () {},
+  semanticLabel: semanticLabel,
+);
+
+Finder _secondaryAction(String id) => find.byKey(Key('formPage.secondary.$id'));
 
 /// Shows [page] as the home of an app on a screen of [size], with the keyboard
 /// and the home indicator the way a phone reports them: while the keyboard is
@@ -120,6 +143,12 @@ String _focused() {
       found = 'back';
     } else if (widget.key == const Key('formPage.submit')) {
       found = 'submit';
+    } else if (widget is AppButton &&
+        (widget.key as ValueKey<String>?)?.value.startsWith(
+              'formPage.secondary.',
+            ) ==
+            true) {
+      found = widget.label;
     }
     return found == null;
   });
@@ -526,53 +555,57 @@ void main() {
   });
 
   group('as a route', () {
-    testWidgets('names the route once, by the title, and scopes it once', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: CompappTheme.light,
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                key: const Key('open'),
-                onPressed: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(
-                    builder: (_) => _page(fields: _textFields(tester, 2)),
+    for (final hasBack in [true, false]) {
+      testWidgets('names the route once, by the title, and scopes it once '
+          '${hasBack ? 'with' : 'without'} a back button', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: CompappTheme.light,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  key: const Key('open'),
+                  onPressed: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _page(
+                        fields: _textFields(tester, 2),
+                        hasBack: hasBack,
+                      ),
+                    ),
                   ),
+                  child: const Text('Open'),
                 ),
-                child: const Text('Open'),
               ),
             ),
           ),
-        ),
-      );
-      await tester.tap(find.byKey(const Key('open')));
-      await tester.pumpAndSettle();
+        );
+        await tester.tap(find.byKey(const Key('open')));
+        await tester.pumpAndSettle();
 
-      final title = tester.getSemantics(_heading);
-      final routes = <SemanticsNode>[];
-      for (SemanticsNode? node = title; node != null; node = node.parent) {
-        if (node.getSemanticsData().flagsCollection.scopesRoute) {
-          routes.add(node);
+        final title = tester.getSemantics(_heading);
+        final routes = <SemanticsNode>[];
+        for (SemanticsNode? node = title; node != null; node = node.parent) {
+          if (node.getSemanticsData().flagsCollection.scopesRoute) {
+            routes.add(node);
+          }
         }
-      }
-      expect(routes, hasLength(1));
-      final namers = <String>[];
-      void visit(SemanticsNode node) {
-        final data = node.getSemanticsData();
-        if (data.flagsCollection.namesRoute) namers.add(data.label);
-        node.visitChildren((child) {
-          visit(child);
-          return true;
-        });
-      }
+        expect(routes, hasLength(1));
+        final namers = <String>[];
+        void visit(SemanticsNode node) {
+          final data = node.getSemanticsData();
+          if (data.flagsCollection.namesRoute) namers.add(data.label);
+          node.visitChildren((child) {
+            visit(child);
+            return true;
+          });
+        }
 
-      visit(routes.single);
-      expect(namers, [_title]);
-      handle.dispose();
-    });
+        visit(routes.single);
+        expect(namers, [_title]);
+        handle.dispose();
+      });
+    }
   });
 
   group('focus order stays out of the fields', () {
@@ -803,6 +836,432 @@ void main() {
         isTrue,
       );
       handle.dispose();
+    });
+  });
+
+  group('without a back button', () {
+    testWidgets('rejects a back button with only half of its data', (
+      tester,
+    ) async {
+      expect(
+        () => AppFormPage(
+          title: _title,
+          onBack: () {},
+          fields: const [SizedBox()],
+          submitLabel: 'Save',
+          onSubmit: null,
+        ),
+        throwsAssertionError,
+      );
+      expect(
+        () => AppFormPage(
+          title: _title,
+          backLabel: 'Back',
+          fields: const [SizedBox()],
+          submitLabel: 'Save',
+          onSubmit: null,
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets('draws no back button and keeps no room for one', (
+      tester,
+    ) async {
+      await _pump(tester, _page(fields: _textFields(tester, 1)));
+      final withBack = tester.getTopLeft(_heading).dx;
+
+      await _pump(
+        tester,
+        _page(fields: _textFields(tester, 1), hasBack: false),
+      );
+
+      expect(_back, findsNothing);
+      expect(find.byType(AppTopBar), findsOneWidget);
+      expect(
+        tester.getTopLeft(_heading).dx,
+        AppSpacing.md,
+        reason: 'the title starts at the side padding of the page',
+      );
+      expect(tester.getTopLeft(_heading).dx, lessThan(withBack));
+    });
+
+    testWidgets('Tab starts at the first field and ends at the button', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _page(fields: _textFields(tester, 3), hasBack: false),
+      );
+
+      final order = <String>[];
+      for (var i = 0; i < 4; i++) {
+        await _tab(tester);
+        order.add(_focused());
+      }
+
+      expect(order, ['Field 0', 'Field 1', 'Field 2', 'submit']);
+    });
+
+    testWidgets('a button that becomes disabled hands focus to the first '
+        'field only to a keyboard user, and to nothing otherwise', (
+      tester,
+    ) async {
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      final fields = _textFields(tester, 2);
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      await _pump(tester, _page(fields: fields, hasBack: false));
+      for (var i = 0; i < 3; i++) {
+        await _tab(tester);
+      }
+      expect(_focused(), 'submit');
+
+      await _pump(
+        tester,
+        _page(fields: fields, hasBack: false, disabled: true),
+      );
+
+      expect(_focused(), 'Field 0');
+
+      await _pump(tester, _page(fields: fields, hasBack: false));
+      for (var i = 0; i < 2; i++) {
+        await _tab(tester);
+      }
+      expect(_focused(), 'submit');
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTouch;
+
+      await _pump(
+        tester,
+        _page(fields: fields, hasBack: false, disabled: true),
+      );
+
+      expect(_focused(), anyOf('none', 'other'));
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+  });
+
+  group('secondary actions', () {
+    testWidgets('reject an empty label', (tester) async {
+      expect(
+        () => FormSecondaryAction(id: 'a', label: '', onPressed: () {}),
+        throwsAssertionError,
+      );
+      expect(
+        () => FormSecondaryAction(
+          id: 'a',
+          label: 'A',
+          onPressed: () {},
+          semanticLabel: '',
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets('draw nothing when there are none', (tester) async {
+      await _pump(tester, _page(fields: _textFields(tester, 1)));
+
+      expect(_secondary, findsNothing);
+    });
+
+    testWidgets('sit under the card, in the order given, outside the fields', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 1),
+          secondaryActions: [_action('forgot'), _action('again')],
+        ),
+        size: const Size(360, 640),
+      );
+
+      final forgot = _secondaryAction('forgot');
+      final again = _secondaryAction('again');
+      expect(
+        tester.getTopLeft(forgot).dy - tester.getRect(_card).bottom,
+        AppSpacing.md,
+        reason: 'one step under the card',
+      );
+      expect(
+        tester.getTopLeft(again).dy,
+        greaterThanOrEqualTo(tester.getRect(forgot).bottom),
+      );
+      expect(tester.getSize(forgot).width, 360 - 2 * AppSpacing.md);
+      expect(
+        tester.getSize(forgot).height,
+        greaterThanOrEqualTo(AppSizes.minTarget),
+      );
+      expect(find.descendant(of: _fields, matching: forgot), findsNothing);
+      expect(find.descendant(of: _card, matching: forgot), findsNothing);
+      expect(
+        tester.getRect(_submit).top,
+        greaterThan(tester.getRect(again).bottom),
+        reason: 'above the pinned button',
+      );
+      expect(tester.widget<AppButton>(forgot).variant, AppButtonVariant.ghost);
+      expect(find.text('Action forgot'), findsOneWidget);
+    });
+
+    testWidgets('scroll with the form instead of staying pinned', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 10),
+          secondaryActions: [_action('forgot')],
+        ),
+        textScale: 2,
+      );
+      final action = _secondaryAction('forgot');
+      expect(tester.getRect(action).top, greaterThan(568));
+      expect(
+        find.descendant(
+          of: find.byType(SingleChildScrollView),
+          matching: action,
+        ),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(action);
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(action).bottom, lessThanOrEqualTo(568));
+      expect(
+        tester.getRect(action).bottom,
+        lessThanOrEqualTo(tester.getRect(_submit).top),
+        reason: 'scrolled into the room above the pinned button',
+      );
+    });
+
+    testWidgets('call the app, and a null onPressed disables one', (
+      tester,
+    ) async {
+      var forgot = 0;
+      var again = 0;
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 1),
+          secondaryActions: [
+            _action('forgot', onPressed: () => forgot++),
+            _action('again', onPressed: () => again++, disabled: true),
+          ],
+        ),
+      );
+
+      await tester.tap(_secondaryAction('forgot'));
+      await tester.tap(_secondaryAction('again'));
+
+      expect((forgot, again), (1, 0));
+      expect(
+        tester.widget<AppButton>(_secondaryAction('again')).onPressed,
+        isNull,
+      );
+    });
+
+    testWidgets('are read after the fields and named by their label or their '
+        'spoken label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 2),
+          secondaryActions: [
+            _action('forgot'),
+            _action('again', semanticLabel: 'Send the code again'),
+          ],
+        ),
+      );
+
+      Finder button(String id) => find.descendant(
+        of: _secondaryAction(id),
+        matching: find.byType(TextButton),
+      );
+      expect(tester.getSemantics(button('forgot')).label, 'Action forgot');
+      expect(tester.getSemantics(button('again')).label, 'Send the code again');
+      final form = tester.getSemantics(_fields);
+      final inForm = <String>[];
+      void collect(SemanticsNode node) {
+        if (node.label.isNotEmpty) inForm.add(node.label);
+        node.visitChildren((child) {
+          collect(child);
+          return true;
+        });
+      }
+
+      collect(form);
+      expect(inForm, ['Field 0', 'Field 1'], reason: 'not in the form group');
+      handle.dispose();
+    });
+
+    testWidgets('are in the focus order after the fields and before the '
+        'button, also when scrolled out of sight', (tester) async {
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 10),
+          secondaryActions: [
+            _action('forgot'),
+            _action('skipped', disabled: true),
+            _action('again'),
+          ],
+        ),
+        textScale: 2,
+      );
+
+      final order = <String>[];
+      for (var i = 0; i < 14; i++) {
+        await _tab(tester);
+        order.add(_focused());
+      }
+
+      expect(order, [
+        'back',
+        for (var i = 0; i < 10; i++) 'Field $i',
+        'Action forgot',
+        'Action again',
+        'submit',
+      ]);
+
+      await _tab(tester, shift: true);
+      expect(_focused(), 'Action again');
+    });
+
+    testWidgets('keep the order when the page has no back button', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 2),
+          hasBack: false,
+          secondaryActions: [_action('forgot')],
+        ),
+      );
+
+      final order = <String>[];
+      for (var i = 0; i < 4; i++) {
+        await _tab(tester);
+        order.add(_focused());
+      }
+
+      expect(order, ['Field 0', 'Field 1', 'Action forgot', 'submit']);
+    });
+
+    testWidgets('are not moved by an order a field sets inside the page', (
+      tester,
+    ) async {
+      final fields = _textFields(tester, 2);
+      await _pump(
+        tester,
+        _page(
+          fields: [
+            FocusTraversalOrder(
+              order: const NumericFocusOrder(9),
+              child: fields[0],
+            ),
+            fields[1],
+          ],
+          secondaryActions: [_action('forgot')],
+        ),
+      );
+
+      final order = <String>[];
+      for (var i = 0; i < 5; i++) {
+        await _tab(tester);
+        order.add(_focused());
+      }
+
+      expect(order, ['back', 'Field 0', 'Field 1', 'Action forgot', 'submit']);
+    });
+  });
+
+  group('submit variant', () {
+    testWidgets('defaults to primary and draws danger on request', (
+      tester,
+    ) async {
+      await _pump(tester, _page(fields: _textFields(tester, 1)));
+      expect(
+        tester.widget<AppButton>(_submit).variant,
+        AppButtonVariant.primary,
+      );
+
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 1),
+          submitVariant: AppFormSubmitVariant.danger,
+        ),
+      );
+
+      expect(
+        tester.widget<AppButton>(_submit).variant,
+        AppButtonVariant.danger,
+      );
+    });
+
+    testWidgets('danger still waits while submitting and is disabled when '
+        'onSubmit is null', (tester) async {
+      var submitted = 0;
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 1),
+          submitVariant: AppFormSubmitVariant.danger,
+          submitting: true,
+          onSubmit: () => submitted++,
+        ),
+        settle: false,
+      );
+      await tester.tap(_submit, warnIfMissed: false);
+      expect(tester.widget<AppButton>(_submit).loading, isTrue);
+      expect(submitted, 0);
+
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 1),
+          submitVariant: AppFormSubmitVariant.danger,
+          disabled: true,
+        ),
+      );
+
+      expect(tester.widget<AppButton>(_submit).onPressed, isNull);
+    });
+  });
+
+  group('the ground', () {
+    testWidgets('paintsGround false leaves the Air to the host', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _page(fields: _textFields(tester, 1), paintsGround: false),
+      );
+
+      expect(find.byType(AppAirBackground), findsNothing);
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+        Colors.transparent,
+      );
+      expect(_submit, findsOneWidget);
+    });
+
+    testWidgets('a host that paints Air has exactly one', (tester) async {
+      await _pump(
+        tester,
+        AppAirBackground(
+          child: _page(fields: _textFields(tester, 1), paintsGround: false),
+        ),
+      );
+
+      expect(find.byType(AppAirBackground), findsOneWidget);
     });
   });
 

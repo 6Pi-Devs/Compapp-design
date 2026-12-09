@@ -297,6 +297,9 @@ void main() {
       ('AppFormPage', {'fields': '0'}),
       ('AppFormPage', {'fields': '0', 'nameError': 'Zed'}),
       ('AppFormPage', {'fields': '1', 'nameError': ''}),
+      ('AppFormPage', {'secondaryActions': '99'}),
+      ('AppFormPage', {'secondaryActions': '-3'}),
+      ('AppFormPage', {'hasBack': 'false', 'backLabel': ''}),
       (
         'AppHomeShell',
         {
