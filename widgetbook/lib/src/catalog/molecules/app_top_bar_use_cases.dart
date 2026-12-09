@@ -24,6 +24,14 @@ WidgetbookComponent buildAppTopBar() {
             name: '${variant.name}-$state',
             builder: (context) => _onAir(_bar(context, variant, long: long)),
           ),
+      for (final (state, enabled) in const [
+        ('caption-button', true),
+        ('caption-disabled', false),
+      ])
+        WidgetbookUseCase(
+          name: 'home-$state',
+          builder: (context) => _onAir(_captionBar(context, enabled: enabled)),
+        ),
     ],
   );
 }
@@ -75,6 +83,28 @@ MemberView _member(
     es: 'Ana, tú, en casa',
   ),
   isYou: true,
+);
+
+/// The home bar whose caption, the home's name, opens the home's options;
+/// disabled while the home is being left.
+Widget _captionBar(
+  BuildContext context, {
+  required bool enabled,
+}) => AppTopBar.home(
+  caption: context.sample(en: 'Calle Luna 12', es: 'Calle Luna 12'),
+  captionLabel: context.sample(en: 'Home options', es: 'Opciones del hogar'),
+  onCaption: enabled ? _noop : null,
+  title: context.sample(en: 'Evening, Ana', es: 'Buenas noches, Ana'),
+  subtitle: context.sample(en: '2 home · 1 away', es: '2 en casa · 1 fuera'),
+  activityLabel: context.sample(
+    en: 'Activity, 3 unread',
+    es: 'Actividad, 3 sin leer',
+  ),
+  unreadCount: 3,
+  onActivity: _noop,
+  me: _member(context, initials: 'A', joinOrder: 0),
+  accountLabel: context.sample(en: 'Your account', es: 'Tu cuenta'),
+  onAccount: _noop,
 );
 
 Widget _bar(
@@ -171,6 +201,23 @@ WidgetbookUseCase _playground() {
         'Calle Luna 12',
         description: 'Home form. Empty leaves the line out',
       );
+      final captionHint = context.textKnobOrNull(
+        'captionLabel',
+        null,
+        description:
+            'Home form. The hint of the caption button; null or '
+            'empty keeps the caption plain text',
+      );
+      final captionLabel = captionHint == null || captionHint.isEmpty
+          ? null
+          : captionHint;
+      final captionEnabled = context.knobs.boolean(
+        label: 'captionEnabled',
+        description:
+            'Home form, with a captionLabel. Off means a null '
+            'onCaption',
+        initialValue: true,
+      );
       final actionCount = context.knobs.int
           .slider(
             label: 'actions',
@@ -254,6 +301,8 @@ WidgetbookUseCase _playground() {
       return _onAir(switch (form) {
         AppTopBarVariant.home => AppTopBar.home(
           caption: caption,
+          captionLabel: captionLabel,
+          onCaption: captionLabel != null && captionEnabled ? _noop : null,
           title: title,
           subtitle: subtitle,
           activityLabel: activityLabel,

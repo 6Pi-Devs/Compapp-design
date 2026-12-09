@@ -1222,4 +1222,144 @@ void main() {
       handle.dispose();
     });
   });
+
+  group('caption button', () {
+    AppTopBar captioned({
+      String caption = 'Casa',
+      String? captionLabel = 'Home options',
+      VoidCallback? onCaption = _noop,
+    }) => AppTopBar.home(
+      caption: caption,
+      captionLabel: captionLabel,
+      onCaption: onCaption,
+      title: 'Evening, Ana',
+      activityLabel: 'Activity, 3 unread',
+      unreadCount: 3,
+      onActivity: _noop,
+      me: _me,
+      accountLabel: 'Your account',
+      onAccount: _noop,
+    );
+
+    testWidgets('a caption without a label stays plain text', (tester) async {
+      await tester.pumpWidget(
+        barHost(captioned(captionLabel: null, onCaption: null)),
+      );
+
+      expect(find.text('Casa'), findsOneWidget);
+      expect(
+        find.ancestor(of: find.text('Casa'), matching: find.byType(TextButton)),
+        findsNothing,
+      );
+    });
+
+    testWidgets('the caption button calls back on a tap', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(barHost(captioned(onCaption: () => taps++)));
+
+      await tester.tap(_key('caption'));
+
+      expect(taps, 1);
+      expect(find.byType(AppIcon), findsWidgets);
+    });
+
+    testWidgets('a null onCaption shows it disabled and ignores taps', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(barHost(captioned(onCaption: null)));
+
+      await tester.tap(_key('caption'), warnIfMissed: false);
+
+      expect(
+        _node(tester, 'caption'),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('is one button read as the caption with its hint, first', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(barHost(Card(child: captioned())));
+
+      final node = _node(tester, 'caption');
+      final data = node.getSemanticsData();
+      expect(data.label, 'Casa');
+      expect(data.hint, 'Home options');
+      expect(
+        node,
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+
+      final group = tester.getSemantics(_key('title')).parent!;
+      final order = [
+        for (final child in group.debugListChildrenInOrder(
+          DebugSemanticsDumpOrder.traversalOrder,
+        ))
+          child.getSemanticsData().label,
+      ];
+      expect(order.first, 'Casa');
+      expect(order[1], 'Evening, Ana');
+      handle.dispose();
+    });
+
+    testWidgets('has a 48 hit area', (tester) async {
+      await tester.pumpWidget(barHost(captioned()));
+
+      expect(
+        tester.getSize(_key('caption')).height,
+        greaterThanOrEqualTo(AppSizes.floatButton),
+      );
+    });
+
+    testWidgets('wraps at 2.0x and puts the chevron after the name in both '
+        'directions', (tester) async {
+      const long = 'The shared flat on Doctor Fleming street, number twelve';
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          barHost(captioned(caption: long), textScale: 2, direction: direction),
+        );
+
+        expect(tester.takeException(), isNull, reason: '$direction');
+        final bar = tester.getRect(find.byType(AppTopBar));
+        final text = tester.getRect(find.text(long));
+        expect(bar.contains(text.topLeft), isTrue, reason: '$direction');
+        expect(bar.contains(text.bottomRight), isTrue, reason: '$direction');
+        expect(
+          tester
+              .renderObject<RenderParagraph>(find.text(long))
+              .didExceedMaxLines,
+          isFalse,
+        );
+        final chevron = tester.getCenter(
+          find.descendant(of: _key('caption'), matching: find.byType(AppIcon)),
+        );
+        expect(
+          direction == TextDirection.ltr
+              ? chevron.dx > text.right - 1
+              : chevron.dx < text.left + 1,
+          isTrue,
+          reason: '$direction',
+        );
+      }
+    });
+
+    testWidgets('rejects a callback without a label, or an empty label', (
+      tester,
+    ) async {
+      expect(() => captioned(captionLabel: null), throwsAssertionError);
+      expect(() => captioned(captionLabel: ''), throwsAssertionError);
+    });
+  });
 }
