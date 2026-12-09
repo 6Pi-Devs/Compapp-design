@@ -973,7 +973,7 @@
       "props": [
         { "name": "title", "type": "String", "required": true, "default": "font.title on the home bar (the greeting), font.display on the tab and pushed bars" },
         { "name": "caption", "type": "String?", "required": false, "default": "home only; the line over the title (the home's name), font.caption 600 in the muted ink; null or empty leaves it out" },
-        { "name": "captionLabel", "type": "String?", "required": false, "default": "home only; with it the caption is a text button with a forward chevron, 48 tall, read as the caption with this hint of what it does (\"Home options\"); null leaves the caption plain text; never empty" },
+        { "name": "captionLabel", "type": "String?", "required": false, "default": "home only; with it the caption is a text button with a forward chevron, 48 tall, read as the caption with this hint of what it does (\"Home options\"); the button is ink, and the muted ink while disabled; null leaves the caption plain text; never empty" },
         { "name": "onCaption", "type": "VoidCallback?", "required": false, "default": "home only; called when the caption button is tapped; null with a captionLabel shows the button disabled; needs a captionLabel" },
         { "name": "subtitle", "type": "String?", "required": false, "default": "home and tab; the line under the title (font.caption on home, font.body on tab); null or empty leaves it out" },
         { "name": "actions", "type": "List<TopBarAction>", "required": false, "default": "tab only; at most three round buttons of 48 (id, icon, semanticLabel, onPressed, primary): Glass, or iris when primary; empty by default" },

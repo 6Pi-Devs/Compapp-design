@@ -349,9 +349,11 @@ class AppTopBar extends StatelessWidget {
   }
 
   Widget _captionButton(ColorScheme scheme, String caption, String hint) {
+    // As the glass button: ink while it can be tapped, the muted ink of a
+    // plain caption while disabled, which still reads at 4.5:1.
     Color ink(Set<WidgetState> states) => states.contains(WidgetState.disabled)
-        ? scheme.onSurface.withValues(alpha: 0.38)
-        : scheme.onSurfaceVariant;
+        ? scheme.onSurfaceVariant
+        : scheme.onSurface;
     return MergeSemantics(
       child: Semantics(
         sortKey: const OrdinalSortKey(-1),
