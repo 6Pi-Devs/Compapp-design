@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 /// Clay, the opaque material of anything people read or scan in a list:
 /// clay (`colorScheme.surfaceContainerLowest`, night-raise at night) with a
 /// hairline of line (`outlineVariant`) and the soft violet shadow of
-/// [AppShadows.clay].
+/// [AppShadows.clay] (night black at night, [AppShadows.clayNight]).
 ///
 /// Sunken Clay is a well inside it: clay-sunken
 /// (`colorScheme.surfaceContainerHigh`), with no hairline and no shadow.
@@ -31,7 +31,9 @@ abstract final class ClayDecoration {
       borderRadius: borderRadius,
       // Border.all draws the hairline: its default width is AppSizes.hairline.
       border: edge == null ? null : Border.all(color: edge),
-      boxShadow: sunken ? null : AppShadows.clay,
+      boxShadow: sunken
+          ? null
+          : AppShadows.clayFor(Theme.of(context).brightness),
     );
   }
 }

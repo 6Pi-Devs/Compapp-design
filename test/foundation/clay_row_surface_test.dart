@@ -31,7 +31,7 @@ void main() {
 
       expect(decoration.color, scheme.surfaceContainerLowest);
       expect(decoration.border, Border.all(color: scheme.outlineVariant));
-      expect(decoration.boxShadow, AppShadows.clay);
+      expect(decoration.boxShadow, AppShadows.clayFor(theme.brightness));
       expect(
         decoration.borderRadius,
         const BorderRadius.all(Radius.circular(AppRadius.row)),

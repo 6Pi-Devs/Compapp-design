@@ -7,7 +7,7 @@ import 'package:flutter/painting.dart';
 /// and a glow of that colour ([AppShadows.light]).
 ///
 /// A circle (a member orb) when `borderRadius` is null, else a rounded box
-/// (the iris tile). The same in both themes until the night review (#79).
+/// (the iris tile). The same in both themes: the lights stay bright at night.
 /// There is no blur and no filter: its cost is two shadows and a gradient.
 abstract final class LightDecoration {
   static BoxDecoration of(Color color, {BorderRadiusGeometry? borderRadius}) {

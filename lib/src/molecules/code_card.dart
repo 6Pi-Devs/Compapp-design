@@ -167,6 +167,8 @@ class _CodeCardState extends State<CodeCard> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final colors = context.appColors;
+    final brightness = Theme.of(context).brightness;
+    final edge = AppShadows.glassBorderFor(brightness);
     final ink = scheme.onSurface;
     final hint = widget.hint;
     final regenerateLabel = widget.regenerateLabel;
@@ -222,9 +224,11 @@ class _CodeCardState extends State<CodeCard> with TickerProviderStateMixin {
           DecoratedBox(
             decoration: ShapeDecoration(
               color: colors.foilPlate,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(AppRadius.row)),
-                side: AppShadows.glassBorder,
+              shape: RoundedRectangleBorder(
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(AppRadius.row),
+                ),
+                side: edge,
               ),
             ),
             child: Padding(
@@ -289,9 +293,9 @@ class _CodeCardState extends State<CodeCard> with TickerProviderStateMixin {
     return RepaintBoundary(
       key: const Key('account.code'),
       child: DecoratedBox(
-        decoration: const ShapeDecoration(
-          shape: RoundedRectangleBorder(borderRadius: _radius),
-          shadows: AppShadows.glass,
+        decoration: ShapeDecoration(
+          shape: const RoundedRectangleBorder(borderRadius: _radius),
+          shadows: AppShadows.glassFor(brightness),
         ),
         child: CustomPaint(
           painter: _FoilPainter(
@@ -307,11 +311,8 @@ class _CodeCardState extends State<CodeCard> with TickerProviderStateMixin {
           ),
           child: DecoratedBox(
             position: DecorationPosition.foreground,
-            decoration: const ShapeDecoration(
-              shape: RoundedRectangleBorder(
-                borderRadius: _radius,
-                side: AppShadows.glassBorder,
-              ),
+            decoration: ShapeDecoration(
+              shape: RoundedRectangleBorder(borderRadius: _radius, side: edge),
             ),
             child: RepaintBoundary(
               child: Padding(

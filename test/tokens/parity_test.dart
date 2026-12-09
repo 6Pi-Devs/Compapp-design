@@ -33,6 +33,8 @@ void main() {
       child(node, name)[r'$extensions'] as Json;
   Json? extensionsOfOrNull(Json node, String name) =>
       child(node, name)[r'$extensions'] as Json?;
+  bool hasNight(Json node, String name) =>
+      (extensionsOfOrNull(node, name)?['mode'] as Json?)?['dark'] != null;
   Set<String> names(Json node) =>
       node.keys.where((key) => !key.startsWith(r'$')).toSet();
 
@@ -169,25 +171,35 @@ void main() {
 
     /// The layers of a shadow token, a single shadow read as a list of one,
     /// each with its opacity and colour token from `$extensions`.
-    List<(Json, num, Object?)> layersOf(String name) {
+    ///
+    /// With [night] the colour and opacity of each layer are the ones of
+    /// `$extensions.mode.dark`, and the colour token is none.
+    List<(Json, num, Object?)> layersOf(String name, {bool night = false}) {
       final value = valueOf(elevation, name);
       final extensions = extensionsOf(elevation, name);
-      if (value is! List) {
+      final layers = value is List ? value.cast<Json>() : [value! as Json];
+      final opacities = value is List
+          ? extensions['opacity']! as List
+          : [extensions['opacity']];
+      final tokens = value is List
+          ? extensions['colorToken']! as List
+          : [extensions['colorToken']];
+      expect(opacities, hasLength(layers.length), reason: name);
+      expect(tokens, hasLength(layers.length), reason: name);
+      if (!night) {
         return [
-          (
-            value! as Json,
-            extensions['opacity']! as num,
-            extensions['colorToken'],
-          ),
+          for (final (i, layer) in layers.indexed)
+            (layer, opacities[i] as num, tokens[i]),
         ];
       }
-      final opacities = extensions['opacity']! as List;
-      final tokens = extensions['colorToken']! as List;
-      expect(opacities, hasLength(value.length), reason: name);
-      expect(tokens, hasLength(value.length), reason: name);
+      final dark = (extensions['mode']! as Json)['dark']! as Json;
+      final colors = dark['color']! as List;
+      final nightOpacities = dark['opacity']! as List;
+      expect(colors, hasLength(layers.length), reason: '$name night');
+      expect(nightOpacities, hasLength(layers.length), reason: '$name night');
       return [
-        for (final (i, layer) in value.indexed)
-          (layer as Json, opacities[i] as num, tokens[i]),
+        for (final (i, layer) in layers.indexed)
+          ({...layer, 'color': colors[i]}, nightOpacities[i] as num, null),
       ];
     }
 
@@ -242,40 +254,74 @@ void main() {
       expect(side.color.a, closeTo(opacity, 1 / 255));
     });
 
-    test('shadows with a fixed colour match AppShadows', () {
-      final json = <String, List<(Json, num, Object?)>>{};
-      for (final name in names(
-        elevation,
-      ).difference({'flat', 'glass-border', 'light', 'light-fill'})) {
-        final layers = layersOf(name);
-        json[name] = [
-          for (final layer in layers)
-            if (layer.$1['inset'] != true) layer,
-        ];
-        final inset = [
-          for (final layer in layers)
-            if (layer.$1['inset'] == true) layer,
-        ];
-        if (inset.isNotEmpty) json['$name.inset'] = inset;
-      }
+    test('glass-border at night matches AppShadows.glassBorderNight', () {
+      final night =
+          (extensionsOf(elevation, 'glass-border')['mode']! as Json)['dark']!
+              as Json;
+      const side = AppShadows.glassBorderNight;
 
-      expect(AppShadows.values.keys.toSet(), json.keys.toSet());
-      for (final MapEntry(:key, value: layers) in json.entries) {
-        final shadows = AppShadows.values[key]!;
-        expect(shadows, hasLength(layers.length), reason: key);
-        for (final (i, (layer, opacity, token)) in layers.indexed) {
-          expectLayer(shadows[i], layer, opacity, '$key[$i]');
-          if (token != null) {
-            expect(
-              layer['color'],
-              valueOf(colors, (token as String).substring('color.'.length)),
-              reason: '$key[$i] colour token',
-            );
-          }
-        }
-      }
+      expect(side.width, AppShadows.glassBorder.width);
+      expect(side.color.withValues(alpha: 1), _hex(night['color']! as String));
+      expect(side.color.a, closeTo(night['opacity']! as num, 1 / 255));
+      expect(AppShadows.glassBorderFor(Brightness.dark), side);
+      expect(
+        AppShadows.glassBorderFor(Brightness.light),
+        AppShadows.glassBorder,
+      );
     });
 
+    for (final night in [false, true]) {
+      final shadowsOf = night ? AppShadows.nightValues : AppShadows.values;
+
+      test('shadows with a fixed colour match AppShadows, night: $night', () {
+        final json = <String, List<(Json, num, Object?)>>{};
+        for (final name in names(
+          elevation,
+        ).difference({'flat', 'glass-border', 'light', 'light-fill'})) {
+          if (night && !hasNight(elevation, name)) continue;
+          final layers = layersOf(name, night: night);
+          json[name] = [
+            for (final layer in layers)
+              if (layer.$1['inset'] != true) layer,
+          ];
+          final inset = [
+            for (final layer in layers)
+              if (layer.$1['inset'] == true) layer,
+          ];
+          if (inset.isNotEmpty) json['$name.inset'] = inset;
+        }
+
+        expect(shadowsOf.keys.toSet(), json.keys.toSet());
+        for (final MapEntry(:key, value: layers) in json.entries) {
+          final shadows = shadowsOf[key]!;
+          expect(shadows, hasLength(layers.length), reason: key);
+          for (final (i, (layer, opacity, token)) in layers.indexed) {
+            expectLayer(shadows[i], layer, opacity, '$key[$i]');
+            if (token != null) {
+              expect(
+                layer['color'],
+                valueOf(colors, (token as String).substring('color.'.length)),
+                reason: '$key[$i] colour token',
+              );
+            }
+          }
+        }
+      });
+    }
+
+    test('the night set is chosen by brightness', () {
+      expect(AppShadows.sheetFor(Brightness.dark), AppShadows.sheetNight);
+      expect(AppShadows.clayFor(Brightness.dark), AppShadows.clayNight);
+      expect(AppShadows.glassFor(Brightness.dark), AppShadows.glassNight);
+      expect(
+        AppShadows.glassInsetFor(Brightness.dark),
+        AppShadows.glassInsetNight,
+      );
+      expect(AppShadows.sheetFor(Brightness.light), AppShadows.sheet);
+      expect(AppShadows.clayFor(Brightness.light), AppShadows.clay);
+      expect(AppShadows.glassFor(Brightness.light), AppShadows.glass);
+      expect(AppShadows.glassInsetFor(Brightness.light), AppShadows.glassInset);
+    });
     test('light matches AppShadows.light for every member light', () {
       final layers = layersOf('light');
       final lights = section('light');

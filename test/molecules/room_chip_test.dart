@@ -110,7 +110,7 @@ void main() {
         await tester.pumpWidget(host(_chip(), theme: theme));
         final clay = _decoration(tester);
         expect(clay.color, scheme.surfaceContainerLowest);
-        expect(clay.boxShadow, AppShadows.clay);
+        expect(clay.boxShadow, AppShadows.clayFor(theme.brightness));
         expect(
           clay.borderRadius,
           const BorderRadius.all(Radius.circular(AppRadius.pill)),

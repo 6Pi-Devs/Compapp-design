@@ -50,7 +50,7 @@ void main() {
           color: scheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(AppRadius.row),
           border: Border.all(color: scheme.outlineVariant),
-          boxShadow: AppShadows.clay,
+          boxShadow: AppShadows.clayFor(theme.brightness),
         ),
       );
     });

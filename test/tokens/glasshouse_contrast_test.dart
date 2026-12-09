@@ -90,8 +90,19 @@ void main() {
         [p.iris, c.irisDeep],
       ),
       'on-night on the liquid tint of a light': (p.ink, _tints(p, c)),
+      'iris-deep on night glass (links)': (c.irisDeep, glass),
+      'iris-deep on iris-soft (night)': (c.irisDeep, [p.irisSoft]),
+      'iris-deep on clay-sunken (night)': (c.irisDeep, [p.claySunken]),
+      'ember-ink on night glass': (c.emberInk, glass),
       'ember-ink on ember-soft (night)': (c.emberInk, [c.emberSoft]),
+      'mint-ink on night glass': (c.mintInk, glass),
       'mint-ink on mint-soft (night)': (c.mintInk, [c.mintSoft]),
+      'danger on night glass': (p.danger, glass),
+      'danger on night-raise (clay)': (p.danger, [p.clay]),
+      'danger on clay-sunken (night)': (p.danger, [p.claySunken]),
+      'ink on mint (night)': (c.onLight, [c.mint]),
+      'ink on ember (night)': (c.onLight, [c.ember]),
+      'ink on member lights (night)': (c.onLight, c.lights),
       'on-night on the code card': (p.ink, _codeCard(p, c)),
       'on-night on the code plate': (p.ink, _codePlate(p, c)),
       'iris-deep on the code card (night regenerate)': (
@@ -113,6 +124,28 @@ void main() {
       expect(p.inkMuted, const Color(0xFFB8ACDC), reason: 'on-night-muted');
       expect(p.iris, const Color(0xFFA692FF), reason: 'iris-bright');
       expect(p.onIris, AppPalette.light.ink, reason: 'ink on iris-bright');
+    });
+
+    test('the reviewed night values are final', () {
+      expect(c.airPeach, const Color(0xFF3A1C2A));
+      expect(c.airLilac, const Color(0xFF2A1D5E));
+      expect(c.airSky, const Color(0xFF13284A));
+      expect(c.airButter, const Color(0xFF332810));
+      expect(p.claySunken, const Color(0xFF140C2C));
+      expect(p.line, const Color(0xFF3A2F66));
+      expect(c.irisDeep, const Color(0xFFC9BDFF));
+      expect(p.irisSoft, const Color(0xFF2E2170));
+      expect(c.onIrisMuted, const Color(0xFF2E1F70));
+      expect(c.emberInk, const Color(0xFFFFAB87));
+      expect(c.emberSoft, const Color(0xFF4A1E10));
+      expect(c.mintInk, const Color(0xFF7BE8C6));
+      expect(c.mintSoft, const Color(0xFF0E3B2F));
+      expect(c.foilSky, const Color(0xFF163552));
+      expect(c.foilButter, const Color(0xFF3B2F0C));
+      expect(c.foilPlate, const Color(0xB31A1236));
+      expect(c.foilSheen, const Color(0x1FFFFFFF));
+      expect(p.danger, const Color(0xFFFF8FAA));
+      expect(p.dangerSoft, const Color(0xFF4D1428));
     });
 
     test('glass is white at 10%', () {

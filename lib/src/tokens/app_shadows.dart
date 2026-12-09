@@ -1,19 +1,32 @@
 import 'dart:math' as math;
+import 'dart:ui' show Brightness;
 
 import 'package:flutter/painting.dart';
 
 /// Depth comes from coloured glow, not from a neutral drop shadow. Every list
-/// is ordered bottom to top, as `BoxDecoration` paints it. The shadows are the
-/// same in both themes until the night review (#79).
+/// is ordered bottom to top, as `BoxDecoration` paints it. Sheet, clay, glass
+/// and the glass edge have a night set (`*Night`, chosen by `*For`): white and
+/// violet ink would glare or vanish on the night ground. The glow of
+/// [navActive] and of [light] reads on both grounds and is the same.
 ///
 /// `BoxShadow` has no inset: the `*Inset` lists are the inner highlights a
 /// material paints inside its shape, one logical pixel each, offset towards
 /// the edge they light.
 abstract final class AppShadows {
-  /// `elevation.sheet`: ink at 18%, in both themes.
+  /// `elevation.sheet`: ink at 18%. At night [sheetNight].
   static const List<BoxShadow> sheet = [
     BoxShadow(
       color: Color.fromRGBO(27, 18, 53, 0.18),
+      offset: Offset(0, -8),
+      blurRadius: 32,
+    ),
+  ];
+
+  /// `elevation.sheet` at night: [nightShade] at 55%, so it darkens a ground
+  /// that ink would lighten.
+  static const List<BoxShadow> sheetNight = [
+    BoxShadow(
+      color: Color.fromRGBO(5, 3, 15, 0.55),
       offset: Offset(0, -8),
       blurRadius: 32,
     ),
@@ -28,10 +41,28 @@ abstract final class AppShadows {
     ),
   ];
 
+  /// `elevation.clay` at night: [nightShade] at 40%.
+  static const List<BoxShadow> clayNight = [
+    BoxShadow(
+      color: Color.fromRGBO(5, 3, 15, 0.40),
+      offset: Offset(0, 10),
+      blurRadius: 28,
+    ),
+  ];
+
   /// `elevation.glass`: the shadow of Glass, iris-deep at 16%.
   static const List<BoxShadow> glass = [
     BoxShadow(
       color: Color.fromRGBO(58, 29, 180, 0.16),
+      offset: Offset(0, 14),
+      blurRadius: 34,
+    ),
+  ];
+
+  /// `elevation.glass` at night: [nightShade] at 50%.
+  static const List<BoxShadow> glassNight = [
+    BoxShadow(
+      color: Color.fromRGBO(5, 3, 15, 0.50),
       offset: Offset(0, 14),
       blurRadius: 34,
     ),
@@ -44,10 +75,47 @@ abstract final class AppShadows {
     BoxShadow(color: Color.fromRGBO(27, 18, 53, 0.06), offset: Offset(0, -1)),
   ];
 
+  /// The inset layers of `elevation.glass` at night: a top highlight of white
+  /// at 14% and a bottom edge of [nightShade] at 35%.
+  static const List<BoxShadow> glassInsetNight = [
+    BoxShadow(color: Color.fromRGBO(255, 255, 255, 0.14), offset: Offset(0, 1)),
+    BoxShadow(color: Color.fromRGBO(5, 3, 15, 0.35), offset: Offset(0, -1)),
+  ];
+
   /// `elevation.glass-border`: the bright edge of Glass, white at 92%.
   static const BorderSide glassBorder = BorderSide(
     color: Color.fromRGBO(255, 255, 255, 0.92),
   );
+
+  /// `elevation.glass-border` at night: white at 22%, over a glass of white at
+  /// 10%.
+  static const BorderSide glassBorderNight = BorderSide(
+    color: Color.fromRGBO(255, 255, 255, 0.22),
+  );
+
+  /// The night black of the shadows that darken the night ground: a violet
+  /// black, darker than `AppColors.air` at night.
+  static const Color nightShade = Color(0xFF05030F);
+
+  /// [sheet] or [sheetNight] for [brightness].
+  static List<BoxShadow> sheetFor(Brightness brightness) =>
+      brightness == Brightness.dark ? sheetNight : sheet;
+
+  /// [clay] or [clayNight] for [brightness].
+  static List<BoxShadow> clayFor(Brightness brightness) =>
+      brightness == Brightness.dark ? clayNight : clay;
+
+  /// [glass] or [glassNight] for [brightness].
+  static List<BoxShadow> glassFor(Brightness brightness) =>
+      brightness == Brightness.dark ? glassNight : glass;
+
+  /// [glassInset] or [glassInsetNight] for [brightness].
+  static List<BoxShadow> glassInsetFor(Brightness brightness) =>
+      brightness == Brightness.dark ? glassInsetNight : glassInset;
+
+  /// [glassBorder] or [glassBorderNight] for [brightness].
+  static BorderSide glassBorderFor(Brightness brightness) =>
+      brightness == Brightness.dark ? glassBorderNight : glassBorder;
 
   /// `elevation.nav-active`: the glow of the active nav pill and of an iris
   /// action, iris at 45%.
@@ -119,5 +187,14 @@ abstract final class AppShadows {
     'glass.inset': glassInset,
     'nav-active': navActive,
     'nav-active.inset': navActiveInset,
+  };
+
+  /// The night set of the shadow tokens that have one, by the same names as
+  /// [values], checked by the parity test against `$extensions.mode.dark`.
+  static const Map<String, List<BoxShadow>> nightValues = {
+    'sheet': sheetNight,
+    'clay': clayNight,
+    'glass': glassNight,
+    'glass.inset': glassInsetNight,
   };
 }
