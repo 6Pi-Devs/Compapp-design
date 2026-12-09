@@ -137,8 +137,8 @@ enum AppIcons {
   /// A padlock with its shackle closed: the password row of the Account
   /// details group.
   lock(
-    'M8 10.5H16A2.5 2.5 0 0 1 18.5 13V18A2.5 2.5 0 0 1 16 20.5H8 '
-    'A2.5 2.5 0 0 1 5.5 18V13A2.5 2.5 0 0 1 8 10.5Z '
+    'M8 10.5H16A2.5 2.5 0 0 1 18.5 13V17.5A2.5 2.5 0 0 1 16 20H8 '
+    'A2.5 2.5 0 0 1 5.5 17.5V13A2.5 2.5 0 0 1 8 10.5Z '
     'M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5',
   ),
   signOut(
