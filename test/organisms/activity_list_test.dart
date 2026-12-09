@@ -2089,11 +2089,9 @@ void main() {
 
       expect(headingNode(tester).hasPrimaryFocus, isTrue);
       // One listener per press would leave one behind when the handoff ends
-      // (the end removes one): the focus manager has no other listener in this
-      // app, so none may be left, with the list still on the screen.
-      // The only way to ask the manager whether a listener is left.
-      // ignore: invalid_use_of_protected_member
-      expect(FocusManager.instance.hasListeners, isFalse);
+      // (the end removes one), so none may be left, with the list still on
+      // the screen.
+      expect(ActivityList.debugHandoffListeners, 0);
     });
 
     _widgets('the index callback of the sliver ignores keys that are not a '

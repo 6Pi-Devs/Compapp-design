@@ -164,7 +164,7 @@ Three system settings choose the accessibility fallback of a component: reduce m
 
 The app puts the public `AppAccessibilityScope` (`lib/src/accessibility/`) above its `MaterialApp`. Each value it passes wins; null follows the system:
 
-| Setting | Without a value from the app (Flutter 3.47.8) |
+| Setting | Without a value from the app (Flutter 3.50.2) |
 |---------|-----------------------------------------------|
 | Reduce motion | `MediaQuery.disableAnimations` (Android "Remove animations", which sets the transition animation scale to 0) or `AccessibilityFeatures.reduceMotion` (iOS Reduce Motion, which does not set `disableAnimations` and is not in `MediaQuery`; the scope listens to it, so a change applies without a restart) |
 | High contrast | `MediaQuery.highContrast` (iOS Increase Contrast; Android 14+ when the contrast setting is above standard) |

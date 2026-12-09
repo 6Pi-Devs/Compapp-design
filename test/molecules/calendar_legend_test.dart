@@ -112,23 +112,28 @@ void main() {
     handle.dispose();
   });
 
-  for (final scale in [1.0, 2.0]) {
-    testWidgets('wraps at 320 wide and text scale $scale without overflow', (
-      tester,
-    ) async {
-      await loadBundledFonts();
-      await tester.pumpWidget(
-        host(const CalendarLegend(entries: _entries), textScale: scale),
-      );
-      expect(tester.takeException(), isNull);
-      for (final entry in _entries) {
-        expect(
-          tester.getRect(_entry(entry.kind)).right,
-          lessThanOrEqualTo(tester.getRect(find.byType(CalendarLegend)).right),
+  group('narrow', () {
+    setUpAll(loadBundledFonts);
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('wraps at 320 wide and text scale $scale without overflow', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          host(const CalendarLegend(entries: _entries), textScale: scale),
         );
-      }
-    });
-  }
+        expect(tester.takeException(), isNull);
+        for (final entry in _entries) {
+          expect(
+            tester.getRect(_entry(entry.kind)).right,
+            lessThanOrEqualTo(
+              tester.getRect(find.byType(CalendarLegend)).right,
+            ),
+          );
+        }
+      });
+    }
+  });
 
   testWidgets('mirrors in right-to-left: the first entry starts at the right', (
     tester,
