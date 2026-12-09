@@ -22,8 +22,8 @@ abstract final class AppShadows {
     ),
   ];
 
-  /// `elevation.sheet` at night: [nightShade] at 55%, so it darkens a ground
-  /// that ink would lighten.
+  /// `elevation.sheet` at night: night-black violet (#05030F) at 55%, so it
+  /// darkens a ground that ink would lighten.
   static const List<BoxShadow> sheetNight = [
     BoxShadow(
       color: Color.fromRGBO(5, 3, 15, 0.55),
@@ -41,7 +41,7 @@ abstract final class AppShadows {
     ),
   ];
 
-  /// `elevation.clay` at night: [nightShade] at 40%.
+  /// `elevation.clay` at night: night-black violet (#05030F) at 40%.
   static const List<BoxShadow> clayNight = [
     BoxShadow(
       color: Color.fromRGBO(5, 3, 15, 0.40),
@@ -59,7 +59,7 @@ abstract final class AppShadows {
     ),
   ];
 
-  /// `elevation.glass` at night: [nightShade] at 50%.
+  /// `elevation.glass` at night: night-black violet (#05030F) at 50%.
   static const List<BoxShadow> glassNight = [
     BoxShadow(
       color: Color.fromRGBO(5, 3, 15, 0.50),
@@ -76,7 +76,7 @@ abstract final class AppShadows {
   ];
 
   /// The inset layers of `elevation.glass` at night: a top highlight of white
-  /// at 14% and a bottom edge of [nightShade] at 35%.
+  /// at 14% and a bottom edge of night-black violet (#05030F) at 35%.
   static const List<BoxShadow> glassInsetNight = [
     BoxShadow(color: Color.fromRGBO(255, 255, 255, 0.14), offset: Offset(0, 1)),
     BoxShadow(color: Color.fromRGBO(5, 3, 15, 0.35), offset: Offset(0, -1)),
@@ -92,10 +92,6 @@ abstract final class AppShadows {
   static const BorderSide glassBorderNight = BorderSide(
     color: Color.fromRGBO(255, 255, 255, 0.22),
   );
-
-  /// The night black of the shadows that darken the night ground: a violet
-  /// black, darker than `AppColors.air` at night.
-  static const Color nightShade = Color(0xFF05030F);
 
   /// [sheet] or [sheetNight] for [brightness].
   static List<BoxShadow> sheetFor(Brightness brightness) =>
