@@ -72,6 +72,12 @@ class ActivityList extends StatefulWidget {
     onMarkAllRead: onMarkAllRead,
   );
 
+  /// How many lists are listening to the focus manager for a focus handoff.
+  /// The framework adds focus manager listeners of its own, so a test cannot
+  /// tell a left-over handoff listener from `hasListeners`.
+  @visibleForTesting
+  static int debugHandoffListeners = 0;
+
   final ActivityListView view;
   final ValueChanged<String> onOpen;
   final VoidCallback onMarkAllRead;
@@ -308,6 +314,7 @@ mixin _FocusHandoff<T extends StatefulWidget> on State<T> {
     if (onAction && _isWithin(primary)) {
       if (_pressedAction == null) {
         FocusManager.instance.addListener(_focusChanged);
+        ActivityList.debugHandoffListeners++;
       }
       _pressedAction = primary;
     }
@@ -339,8 +346,10 @@ mixin _FocusHandoff<T extends StatefulWidget> on State<T> {
   }
 
   void _cancelHandoff() {
+    if (_pressedAction == null) return;
     _pressedAction = null;
     FocusManager.instance.removeListener(_focusChanged);
+    ActivityList.debugHandoffListeners--;
   }
 
   /// Whether [node] is inside this list.

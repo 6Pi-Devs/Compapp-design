@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// How a kind of calendar event is drawn: the `fill` of its shape, the `ink`
 /// of a text on it, the color of its `glyph`, the `icon` and whether the shape
-/// has a hairline `border` (`colorScheme.outlineVariant`).
+/// has a hairline `border` (`colorScheme.outline`, 3:1 against the sunken fill
+/// and the ground in both themes).
 typedef CalendarEventStyle = ({
   Color fill,
   Color ink,

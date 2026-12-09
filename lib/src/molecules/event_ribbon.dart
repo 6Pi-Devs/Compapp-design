@@ -124,7 +124,7 @@ class EventRibbon extends StatelessWidget {
                         color: fill,
                         shape: BoxShape.circle,
                         border: border
-                            ? Border.all(color: scheme.outlineVariant)
+                            ? Border.all(color: scheme.outline)
                             : null,
                       ),
                       child: Center(
@@ -191,7 +191,7 @@ class EventRibbon extends StatelessWidget {
           decoration: BoxDecoration(
             color: fill,
             borderRadius: radius,
-            border: border ? Border.all(color: scheme.outlineVariant) : null,
+            border: border ? Border.all(color: scheme.outline) : null,
           ),
           child: Padding(
             padding: EdgeInsets.symmetric(

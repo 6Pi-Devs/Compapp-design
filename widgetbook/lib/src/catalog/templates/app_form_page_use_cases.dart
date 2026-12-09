@@ -10,14 +10,24 @@ import 'package:widgetbook/widgetbook.dart';
 /// so a use case gives it a short phone screen, and the form scrolls.
 const _pageHeight = 560.0;
 
+/// The height of the page with quiet actions under the card, so the use case
+/// shows all of them above the pinned button instead of scrolled out of sight.
+const _tallPageHeight = 680.0;
+
 /// The most extra fields the playground offers after the two of the sample.
 const _maxFields = 8;
 
+/// How many quiet actions the sample has, the most the playground offers.
+const _maxSecondary = 3;
+
 /// One use case per state of the form that renames the home: filled in, with
-/// the name missing (the button waits until it is given) and while it is
-/// being saved. The page holds two real atoms as fields, and shows the
-/// business rules of the home: the admin renames it, and the time zone cannot
-/// be changed yet.
+/// the name missing (the button waits until it is given), while it is being
+/// saved, as the root of a flow with no back button, with quiet actions under
+/// the card, with a destructive submit, with an intro above the fields, with
+/// secondary-variant actions and as the code step of a flow ("Enter code"
+/// pinned, "Send again" secondary). The page holds two real atoms as
+/// fields, and shows the business rules of the home: the admin renames it, and
+/// the time zone cannot be changed yet.
 WidgetbookComponent buildAppFormPage() {
   return WidgetbookComponent(
     name: 'AppFormPage',
@@ -65,6 +75,86 @@ WidgetbookComponent buildAppFormPage() {
           ),
         ),
       ),
+      WidgetbookUseCase(
+        name: 'form-no-back',
+        builder: (context) => _pageFrame(
+          context,
+          _sample(
+            context,
+            name: 'Calle Luna 12',
+            onSubmit: _noop,
+            submitting: false,
+            hasBack: false,
+          ),
+        ),
+      ),
+      WidgetbookUseCase(
+        name: 'form-secondary',
+        builder: (context) => _pageFrame(
+          context,
+          _sample(
+            context,
+            name: 'Calle Luna 12',
+            onSubmit: _noop,
+            submitting: false,
+            secondaryCount: 2,
+          ),
+          height: _tallPageHeight,
+        ),
+      ),
+      WidgetbookUseCase(
+        name: 'form-danger',
+        builder: (context) => _pageFrame(
+          context,
+          _sample(
+            context,
+            name: 'Calle Luna 12',
+            onSubmit: _noop,
+            submitting: false,
+            submitLabel: context.sample(
+              en: 'Delete the home',
+              es: 'Eliminar la casa',
+            ),
+            submitVariant: AppFormSubmitVariant.danger,
+          ),
+        ),
+      ),
+      WidgetbookUseCase(
+        name: 'form-intro',
+        builder: (context) => _pageFrame(
+          context,
+          _sample(
+            context,
+            name: 'Calle Luna 12',
+            onSubmit: _noop,
+            submitting: false,
+            intro: _intro(context),
+          ),
+        ),
+      ),
+      WidgetbookUseCase(
+        name: 'form-secondary-variant',
+        builder: (context) => _pageFrame(
+          context,
+          _sample(
+            context,
+            name: 'Calle Luna 12',
+            onSubmit: _noop,
+            submitting: false,
+            secondaryCount: 2,
+            secondaryVariants: const [
+              FormSecondaryVariant.ghost,
+              FormSecondaryVariant.secondary,
+            ],
+          ),
+          height: _tallPageHeight,
+        ),
+      ),
+      WidgetbookUseCase(
+        name: 'form-code-state',
+        builder: (context) =>
+            _pageFrame(context, _codeSample(context), height: _tallPageHeight),
+      ),
     ],
   );
 }
@@ -73,11 +163,15 @@ void _noop() {}
 
 /// The page on a short phone screen, with a hairline so a golden shows where
 /// the page ends.
-Widget _pageFrame(BuildContext context, Widget page) {
+Widget _pageFrame(
+  BuildContext context,
+  Widget page, {
+  double height = _pageHeight,
+}) {
   return useCaseFrame(
     child: SizedBox(
       width: barStoryWidth,
-      height: _pageHeight,
+      height: height,
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border.all(
@@ -92,6 +186,11 @@ Widget _pageFrame(BuildContext context, Widget page) {
 
 String _title(BuildContext context) =>
     context.sample(en: 'Home settings', es: 'Ajustes de la casa');
+
+String _intro(BuildContext context) => context.sample(
+  en: 'Changes reach everyone in the home as soon as you save.',
+  es: 'Los cambios llegan a toda la casa en cuanto los guardes.',
+);
 
 String _backLabel(BuildContext context) =>
     context.sample(en: 'Back', es: 'Atrás');
@@ -130,12 +229,53 @@ Widget _zoneField(BuildContext context, TextEditingController controller) =>
       readOnly: true,
     );
 
+/// The first [count] quiet actions of the sample: the first two are what a
+/// person renaming the home may want, the third is the way out.
+List<FormSecondaryAction> _secondaryActions(
+  BuildContext context,
+  int count, {
+  List<FormSecondaryVariant> variants = const [],
+}) {
+  FormSecondaryVariant variantAt(int index) =>
+      index < variants.length ? variants[index] : FormSecondaryVariant.ghost;
+  final all = [
+    FormSecondaryAction(
+      id: 'undo',
+      variant: variantAt(0),
+      label: context.sample(en: 'Undo changes', es: 'Deshacer cambios'),
+      onPressed: _noop,
+    ),
+    FormSecondaryAction(
+      id: 'zone',
+      variant: variantAt(1),
+      label: context.sample(
+        en: 'Why is the time zone fixed?',
+        es: '¿Por qué la zona horaria es fija?',
+      ),
+      onPressed: _noop,
+    ),
+    FormSecondaryAction(
+      id: 'help',
+      variant: variantAt(2),
+      label: context.sample(en: 'Contact support', es: 'Contactar con soporte'),
+      onPressed: null,
+    ),
+  ];
+  return all.take(count).toList();
+}
+
 Widget _sample(
   BuildContext context, {
   required String name,
   required VoidCallback? onSubmit,
   required bool submitting,
   String? error,
+  String? submitLabel,
+  bool hasBack = true,
+  int secondaryCount = 0,
+  AppFormSubmitVariant submitVariant = AppFormSubmitVariant.primary,
+  String? intro,
+  List<FormSecondaryVariant> secondaryVariants = const [],
 }) {
   return TextControllerHost(
     text: name,
@@ -143,13 +283,20 @@ Widget _sample(
       text: 'Europe/Madrid',
       builder: (context, zoneController) => AppFormPage(
         title: _title(context),
-        backLabel: _backLabel(context),
-        onBack: _noop,
+        backLabel: hasBack ? _backLabel(context) : null,
+        onBack: hasBack ? _noop : null,
         fields: [
           _nameField(context, nameController, error: error),
           _zoneField(context, zoneController),
         ],
-        submitLabel: _submitLabel(context),
+        intro: intro,
+        secondaryActions: _secondaryActions(
+          context,
+          secondaryCount,
+          variants: secondaryVariants,
+        ),
+        submitLabel: submitLabel ?? _submitLabel(context),
+        submitVariant: submitVariant,
         onSubmit: onSubmit,
         submitting: submitting,
         submittingLabel: _savingLabel(context),
@@ -158,13 +305,51 @@ Widget _sample(
   );
 }
 
+/// The code step of a flow, the root of it: the person has asked for a code,
+/// so "Enter code" is the pinned submit and "Send again", the action the page
+/// had before, is a secondary one under the card.
+Widget _codeSample(BuildContext context) {
+  return TextControllerHost(
+    text: '',
+    builder: (context, controller) => AppFormPage(
+      title: context.sample(en: 'Confirm your email', es: 'Confirma tu correo'),
+      intro: context.sample(
+        en: 'We sent a six-digit code to ana@example.com.',
+        es: 'Enviamos un código de seis dígitos a ana@example.com.',
+      ),
+      fields: [
+        AppTextField(
+          key: const Key('sample.code'),
+          label: context.sample(en: 'Code', es: 'Código'),
+          controller: controller,
+          textInputAction: TextInputAction.done,
+        ),
+      ],
+      secondaryActions: [
+        FormSecondaryAction(
+          id: 'again',
+          label: context.sample(en: 'Send again', es: 'Enviar de nuevo'),
+          onPressed: _noop,
+          variant: FormSecondaryVariant.secondary,
+        ),
+      ],
+      submitLabel: context.sample(en: 'Enter code', es: 'Introducir código'),
+      onSubmit: _noop,
+    ),
+  );
+}
+
 /// Every prop of [AppFormPage] as a knob: the title and the back label, how
 /// many fields fill the slot (the name and the time zone of the sample, then
 /// up to eight more), the error under the name (empty draws none), the submit
-/// label, whether the button is enabled (null `onSubmit` otherwise), whether
-/// the form is submitting and what is spoken then. The callbacks are plumbing:
-/// the story owns them. A title or a label must not be empty, so an empty one
-/// falls back to the sample.
+/// label, whether the button is enabled (null `onSubmit` otherwise), its
+/// variant, whether the form is submitting and what is spoken then, whether
+/// there is a back button (off leaves `backLabel` and `onBack` null), how many
+/// quiet actions go under the card (the third is disabled) and how they look,
+/// the intro above the fields (empty draws none) and whether the page paints
+/// its own Air. The callbacks are plumbing: the story owns them. A
+/// title or a label must not be empty, so an empty one falls back to the
+/// sample.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
@@ -198,7 +383,42 @@ WidgetbookUseCase _playground() {
         null,
         description: 'The error under the name field. Empty or null draws none',
       );
+      final hasBack = context.knobs.boolean(
+        label: 'hasBack',
+        description: 'Off leaves the back button out, and backLabel is unused',
+        initialValue: true,
+      );
+      final secondaryCount = context.knobs.int
+          .slider(
+            label: 'secondaryActions',
+            description: 'How many quiet actions go under the card',
+            max: _maxSecondary,
+            divisions: _maxSecondary,
+          )
+          .clamp(0, _maxSecondary);
+      final secondaryVariant = context.enumKnob(
+        'secondaryVariant',
+        FormSecondaryVariant.values,
+        initial: FormSecondaryVariant.ghost,
+        description: 'How every quiet action under the card looks',
+      );
+      final intro = context.textKnobOrNull(
+        'intro',
+        null,
+        description: 'Text above the fields. Empty or null draws none',
+      );
       final submitLabel = text('submitLabel', _submitLabel(context));
+      final submitVariant = context.enumKnob(
+        'submitVariant',
+        AppFormSubmitVariant.values,
+        initial: AppFormSubmitVariant.primary,
+        description: 'Danger is for destructive flows only',
+      );
+      final paintsGround = context.knobs.boolean(
+        label: 'paintsGround',
+        description: 'Off leaves the Air to the host, which paints its own',
+        initialValue: true,
+      );
       final enabled = context.knobs.boolean(
         label: 'submitEnabled',
         description: 'Off means a null onSubmit',
@@ -219,8 +439,16 @@ WidgetbookUseCase _playground() {
               text: 'Europe/Madrid',
               builder: (context, zoneController) => AppFormPage(
                 title: title,
-                backLabel: backLabel,
-                onBack: _noop,
+                backLabel: hasBack ? backLabel : null,
+                onBack: hasBack ? _noop : null,
+                paintsGround: paintsGround,
+                intro: intro == null || intro.isEmpty ? null : intro,
+                secondaryActions: _secondaryActions(
+                  context,
+                  secondaryCount,
+                  variants: List.filled(secondaryCount, secondaryVariant),
+                ),
+                submitVariant: submitVariant,
                 fields: [
                   for (var i = 0; i < fieldCount; i++)
                     switch (i) {

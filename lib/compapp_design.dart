@@ -40,6 +40,7 @@ export 'src/models/calendar_month_view.dart';
 export 'src/models/calendar_strip_day.dart';
 export 'src/models/calendar_strip_event.dart';
 export 'src/models/calendar_strip_view.dart';
+export 'src/models/form_secondary_action.dart';
 export 'src/models/glasshouse_beacon.dart';
 export 'src/models/glasshouse_room.dart';
 export 'src/models/glasshouse_room_kind.dart';
