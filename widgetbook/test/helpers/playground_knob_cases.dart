@@ -1878,6 +1878,19 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'false',
       (t) => expect(_widget<AppFormPage>(t).paintsGround, isFalse),
     ),
+    KnobCase(
+      'intro',
+      'Zed',
+      (t) => expect(_widget<AppFormPage>(t).intro, 'Zed'),
+    ),
+    KnobCase('secondaryVariant', 'secondary', (t) {
+      final actions = _widget<AppFormPage>(t).secondaryActions;
+      expect(actions, hasLength(2));
+      expect(actions.map((action) => action.variant), [
+        FormSecondaryVariant.secondary,
+        FormSecondaryVariant.secondary,
+      ]);
+    }, also: {'secondaryActions': '2'}),
   ],
   'AppHomeShell': [
     KnobCase('header', 'tab', (t) {
