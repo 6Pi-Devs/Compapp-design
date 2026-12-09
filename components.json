@@ -115,7 +115,8 @@
       "key": "none",
       "stories": ["Atoms/AppIcon/gallery-default"],
       "notes": [
-        "Compapp-design#59 adds the glyphs the Glasshouse artboards use and the set lacked: nudge (a ringing bell, Items), ask (a loudspeaker, ask who is home on the Dashboard) and play (start an item, Items). bell, dryer, check and back (left) were already in the set and keep their v1 drawing. The gallery use case lists every value of AppIcons."
+        "Compapp-design#59 adds the glyphs the Glasshouse artboards use and the set lacked: nudge (a ringing bell, Items), ask (a loudspeaker, ask who is home on the Dashboard) and play (start an item, Items). bell, dryer, check and back (left) were already in the set and keep their v1 drawing. The gallery use case lists every value of AppIcons.",
+        "Compapp-app#328 adds person (a head over a shoulder arc) and lock (a padlock, rounded body with a closed shackle) for the name and password rows of the Account details group, drawn on the 24 grid with the 1.75 stroke from the G2Account artboard paths."
       ]
     },
     {
