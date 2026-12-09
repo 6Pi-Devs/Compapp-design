@@ -53,11 +53,13 @@ AppFormPage _page({
   VoidCallback? onSubmit,
   AppFormSubmitVariant submitVariant = AppFormSubmitVariant.primary,
   List<FormSecondaryAction> secondaryActions = const [],
+  String? intro,
   bool submitting = false,
   String? submittingLabel,
   bool disabled = false,
   bool paintsGround = true,
 }) => AppFormPage(
+  intro: intro,
   title: title,
   backLabel: hasBack ? backLabel : null,
   onBack: hasBack ? onBack ?? () {} : null,
@@ -76,8 +78,10 @@ FormSecondaryAction _action(
   VoidCallback? onPressed,
   bool disabled = false,
   String? semanticLabel,
+  FormSecondaryVariant variant = FormSecondaryVariant.ghost,
 }) => FormSecondaryAction(
   id: id,
+  variant: variant,
   label: 'Action $id',
   onPressed: disabled ? null : onPressed ?? () {},
   semanticLabel: semanticLabel,
@@ -1233,6 +1237,290 @@ void main() {
       );
 
       expect(tester.widget<AppButton>(_submit).onPressed, isNull);
+    });
+  });
+
+  group('intro', () {
+    final intro = find.byKey(const Key('formPage.intro'));
+
+    testWidgets('rejects an empty intro', (tester) async {
+      expect(
+        () => AppFormPage(
+          title: _title,
+          intro: '',
+          fields: const [Text('One')],
+          submitLabel: 'Save',
+          onSubmit: () {},
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets('draws nothing without one', (tester) async {
+      await _pump(tester, _page(fields: _textFields(tester, 1)));
+
+      expect(intro, findsNothing);
+    });
+
+    testWidgets('is the first item of the card, above the fields', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _page(fields: _textFields(tester, 2), intro: 'Say who you are'),
+      );
+
+      expect(find.descendant(of: _card, matching: intro), findsOneWidget);
+      expect(find.descendant(of: _fields, matching: intro), findsNothing);
+      expect(
+        tester.getRect(intro).top,
+        tester.getRect(_card).top + AppSpacing.md,
+        reason: 'first in the card, under its padding',
+      );
+      expect(
+        tester.getTopLeft(_fields).dy - tester.getRect(intro).bottom,
+        AppSpacing.md,
+        reason: 'one step above the fields',
+      );
+      expect(tester.widget<Text>(intro).data, 'Say who you are');
+      final context = tester.element(intro);
+      final style = tester.widget<Text>(intro).style!;
+      expect(style.color, Theme.of(context).colorScheme.onSurfaceVariant);
+      expect(style.fontSize, Theme.of(context).textTheme.bodyMedium!.fontSize);
+    });
+
+    testWidgets('scrolls with the card', (tester) async {
+      await _pump(
+        tester,
+        _page(fields: _textFields(tester, 10), intro: 'Say who you are'),
+        textScale: 2,
+      );
+      final before = tester.getTopLeft(intro).dy;
+      expect(
+        find.descendant(
+          of: find.byType(SingleChildScrollView),
+          matching: intro,
+        ),
+        findsOneWidget,
+      );
+
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -120),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(intro).dy, lessThan(before));
+    });
+
+    testWidgets('is read inside the form group, before the first field', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        _page(fields: _textFields(tester, 2), intro: 'Say who you are'),
+      );
+
+      final form = tester.getSemantics(find.byKey(const Key('formPage.card')));
+      final texts = <String>[];
+      void collect(SemanticsNode node) {
+        if (node.label.isNotEmpty) texts.add(node.label);
+        node.visitChildren((child) {
+          collect(child);
+          return true;
+        });
+      }
+
+      collect(form);
+
+      expect(texts, ['Say who you are', 'Field 0', 'Field 1']);
+      handle.dispose();
+    });
+
+    testWidgets('takes no focus: the order stays back, fields, submit', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _page(fields: _textFields(tester, 2), intro: 'Say who you are'),
+      );
+
+      final order = <String>[];
+      for (var i = 0; i < 4; i++) {
+        await _tab(tester);
+        order.add(_focused());
+      }
+
+      expect(order, ['back', 'Field 0', 'Field 1', 'submit']);
+    });
+
+    testWidgets('showing or hiding it keeps the fields and their text', (
+      tester,
+    ) async {
+      final fields = _textFields(tester, 2);
+      await _pump(tester, _page(fields: fields));
+      await tester.enterText(find.byType(TextField).first, 'Casa Luna');
+      expect(_focused(), 'Field 0');
+
+      await _pump(tester, _page(fields: fields, intro: 'Say who you are'));
+
+      expect(_focused(), 'Field 0');
+      expect(find.text('Casa Luna'), findsOneWidget);
+    });
+  });
+
+  group('secondary variant', () {
+    testWidgets('is ghost unless the action says otherwise', (tester) async {
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 1),
+          secondaryActions: [
+            _action('plain'),
+            _action('outlined', variant: FormSecondaryVariant.secondary),
+          ],
+        ),
+        size: const Size(360, 700),
+      );
+
+      AppButtonVariant variantOf(String id) =>
+          tester.widget<AppButton>(_secondaryAction(id)).variant;
+      expect(FormSecondaryVariant.values, [
+        FormSecondaryVariant.ghost,
+        FormSecondaryVariant.secondary,
+      ]);
+      expect(variantOf('plain'), AppButtonVariant.ghost);
+      expect(variantOf('outlined'), AppButtonVariant.secondary);
+    });
+
+    testWidgets('a secondary action is as wide as a ghost one and still '
+        'a target', (tester) async {
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 1),
+          secondaryActions: [
+            _action('ghost'),
+            _action('outlined', variant: FormSecondaryVariant.secondary),
+          ],
+        ),
+        size: const Size(360, 700),
+      );
+
+      final outlined = tester.getSize(_secondaryAction('outlined'));
+      expect(outlined.width, 360 - 2 * AppSpacing.md);
+      expect(outlined.height, greaterThanOrEqualTo(AppSizes.minTarget));
+      expect(outlined.width, tester.getSize(_secondaryAction('ghost')).width);
+    });
+
+    testWidgets('calls the app and is disabled with a null onPressed', (
+      tester,
+    ) async {
+      var again = 0;
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 1),
+          secondaryActions: [
+            _action(
+              'again',
+              onPressed: () => again++,
+              variant: FormSecondaryVariant.secondary,
+            ),
+            _action(
+              'off',
+              disabled: true,
+              variant: FormSecondaryVariant.secondary,
+            ),
+          ],
+        ),
+      );
+
+      await tester.tap(_secondaryAction('again'));
+
+      expect(again, 1);
+      expect(
+        tester.widget<AppButton>(_secondaryAction('off')).onPressed,
+        isNull,
+      );
+    });
+  });
+
+  group('a form that changes state', () {
+    testWidgets('keeps the submit button, its focus and the typed text when '
+        'the action moves to the secondary ones', (tester) async {
+      final fields = _textFields(tester, 1);
+      var requested = 0;
+      var entered = 0;
+      await _pump(
+        tester,
+        _page(
+          fields: fields,
+          submitLabel: 'Send code',
+          onSubmit: () => requested++,
+        ),
+      );
+      await tester.enterText(find.byType(TextField), '1234');
+      await _tab(tester);
+      expect(_focused(), 'submit');
+      final submit = tester.element(_submit);
+
+      await _pump(
+        tester,
+        _page(
+          fields: fields,
+          submitLabel: 'Enter code',
+          onSubmit: () => entered++,
+          secondaryActions: [
+            _action(
+              'again',
+              variant: FormSecondaryVariant.secondary,
+              onPressed: () => requested++,
+            ),
+          ],
+        ),
+      );
+
+      expect(tester.element(_submit), same(submit));
+      expect(_focused(), 'submit');
+      expect(find.text('1234'), findsOneWidget);
+      expect(find.text('Enter code'), findsOneWidget);
+      expect(find.text('Send code'), findsNothing);
+      expect(_submit, findsOneWidget, reason: 'one pinned submit');
+      await tester.tap(_submit);
+      await tester.tap(_secondaryAction('again'));
+      expect((requested, entered), (1, 1));
+      expect(
+        tester.widget<AppButton>(_submit).variant,
+        AppButtonVariant.primary,
+      );
+      expect(
+        tester.widget<AppButton>(_secondaryAction('again')).variant,
+        AppButtonVariant.secondary,
+      );
+    });
+
+    testWidgets('puts the secondary action between the fields and the submit '
+        'in the focus order', (tester) async {
+      await _pump(
+        tester,
+        _page(
+          fields: _textFields(tester, 1),
+          submitLabel: 'Enter code',
+          secondaryActions: [
+            _action('again', variant: FormSecondaryVariant.secondary),
+          ],
+        ),
+      );
+
+      final order = <String>[];
+      for (var i = 0; i < 4; i++) {
+        await _tab(tester);
+        order.add(_focused());
+      }
+
+      expect(order, ['back', 'Field 0', 'Action again', 'submit']);
     });
   });
 

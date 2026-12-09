@@ -42,9 +42,17 @@ enum AppFormSubmitVariant {
 /// nowhere to go back to: leave [onBack] and [backLabel] null and the bar is
 /// the title of a tab, with no back button and no room kept for one.
 /// [secondaryActions] are ghost buttons under the card, such as "Forgot
-/// password" or "Send again": they scroll with the form. The submit button is
+/// password" or "Send again": they scroll with the form, and an action that
+/// needs more weight than a link says [FormSecondaryVariant.secondary]. The
+/// submit button is
 /// primary unless [submitVariant] says [AppFormSubmitVariant.danger], which is
 /// for destructive flows only (calm UI keeps red for destroying things).
+/// A form has one way to send, so a form that changes state ("Send again"
+/// becomes "Enter code") swaps [submitLabel] and [onSubmit] and moves the
+/// previous action into [secondaryActions] as a secondary one: the submit
+/// button keeps its element, its focus and the typed text.
+/// With [intro] the first thing in the card is a text that tells what the form
+/// is for.
 /// A host that already paints Air behind the page sets [paintsGround] to
 /// false, so the page does not paint a second one.
 ///
@@ -60,16 +68,17 @@ enum AppFormSubmitVariant {
 /// pushed route has.
 ///
 /// The title names the route that shows the page, so assistive technology
-/// announces it when the page opens. The fields are one form group; each
-/// field says what it is. Tab goes through the back button (when there is
-/// one), the fields in the order they were given, the secondary actions in
-/// theirs, then the submit button, whatever has scrolled out of sight: the
-/// order is set by the page and not by where the fields are on the screen.
+/// announces it when the page opens. The intro and the fields are one form
+/// group; each field says what it is. Tab goes through the back button (when
+/// there is one), the fields in the order they were given, the secondary
+/// actions in theirs, then the submit button, whatever has scrolled out of
+/// sight: the order is set by the page and not by where the fields are on the
+/// screen.
 /// Focus is the app's, the page never takes it: put `autofocus` on the field
 /// that should have it.
 ///
-/// The fields are the first thing in the scrolling column, so they keep their
-/// elements, their text and their focus when [submitting] or the submit
+/// The card is the first thing in the scrolling column, so the fields keep
+/// their elements, their text and their focus when [submitting] or the submit
 /// button changes. Give a field its own key where its position may change.
 ///
 /// The order is the page's own and stays out of the fields: the fields are a
@@ -77,7 +86,7 @@ enum AppFormSubmitVariant {
 /// inside it (or a group with its own policy) orders only the fields, and
 /// never moves one of them in front of the back button or behind the submit
 /// button. The secondary actions are outside the form group, which holds the
-/// fields only.
+/// intro and the fields only.
 ///
 /// When [onSubmit] becomes null while the submit button has focus, the page
 /// moves focus off the disabled button instead of letting it fall back to the
@@ -88,8 +97,8 @@ enum AppFormSubmitVariant {
 /// the app shows through the `ScaffoldMessenger` sits above it and never
 /// covers it (an `AppSnackbar` the app places itself needs a bottom margin
 /// that clears the button). The form
-/// group holds the fields only: the button is pinned outside the scrolling
-/// area, in its own subtree, and is read right after the last field.
+/// group holds the intro and the fields only: the button is pinned outside the
+/// scrolling area, in its own subtree, and is read right after the last field.
 ///
 /// A page is a route of its own (it is pushed above the home shell, not put
 /// inside it), so it owns its `Scaffold`: a tab body inside a shell must not
@@ -108,6 +117,7 @@ class AppFormPage extends StatefulWidget {
     this.backLabel,
     this.onBack,
     this.secondaryActions = const [],
+    this.intro,
     this.submitVariant = AppFormSubmitVariant.primary,
     this.submitting = false,
     this.submittingLabel,
@@ -119,6 +129,7 @@ class AppFormPage extends StatefulWidget {
          'The back button needs both its label and its callback, or neither',
        ),
        assert(backLabel != '', 'The back button needs a spoken label'),
+       assert(intro != '', 'An intro has text, or is left out'),
        assert(submitLabel != '', 'The submit button needs a label'),
        assert(submittingLabel != '', 'A spoken label is never empty');
 
@@ -143,7 +154,11 @@ class AppFormPage extends StatefulWidget {
   /// Called by the submit button. Null disables it.
   final VoidCallback? onSubmit;
 
-  /// The ghost buttons under the card, in the order given, one per line.
+  /// Text above the fields, the first item of the card: it scrolls with them
+  /// and is read inside the form group. Null leaves it out; it is never empty.
+  final String? intro;
+
+  /// The buttons under the card, in the order given, one per line.
   final List<FormSecondaryAction> secondaryActions;
 
   /// How the submit button looks. Danger is for destructive flows only.
@@ -213,6 +228,7 @@ class _AppFormPageState extends State<AppFormPage> {
 
     final onBack = widget.onBack;
     final backLabel = widget.backLabel;
+    final intro = widget.intro;
     final scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       body: Scrollable(
@@ -258,11 +274,32 @@ class _AppFormPageState extends State<AppFormPage> {
                           child: Padding(
                             padding: const EdgeInsets.all(AppSpacing.md),
                             child: Column(
-                              key: const Key('formPage.fields'),
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               mainAxisSize: MainAxisSize.min,
                               spacing: AppFormPage._gap,
-                              children: widget.fields,
+                              children: [
+                                if (intro != null)
+                                  Text(
+                                    intro,
+                                    key: const Key('formPage.intro'),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium!
+                                        .copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                  ),
+                                Column(
+                                  key: const Key('formPage.fields'),
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  mainAxisSize: MainAxisSize.min,
+                                  spacing: AppFormPage._gap,
+                                  children: widget.fields,
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -288,7 +325,12 @@ class _AppFormPageState extends State<AppFormPage> {
                                 label: action.label,
                                 semanticLabel: action.semanticLabel,
                                 onPressed: action.onPressed,
-                                variant: AppButtonVariant.ghost,
+                                variant: switch (action.variant) {
+                                  FormSecondaryVariant.ghost =>
+                                    AppButtonVariant.ghost,
+                                  FormSecondaryVariant.secondary =>
+                                    AppButtonVariant.secondary,
+                                },
                               ),
                           ],
                         ),
