@@ -31,7 +31,7 @@ class GlasshouseLifePalette {
     lights: colors.lights,
     ember: colors.ember,
     onLight: colors.onLight,
-    ring: AppShadows.lightHighlight,
+    ring: AppShadows.lightRingFor(scheme.brightness),
     beacon: scheme.surface,
     track: scheme.outlineVariant,
     glyph: scheme.onSurface,
@@ -46,7 +46,7 @@ class GlasshouseLifePalette {
   /// The initials on an orb.
   final Color onLight;
 
-  /// The ring around an orb.
+  /// The ring around an orb: white by day, dimmer at night.
   final Color ring;
 
   /// The disc, the track of the ring and the glyph of a beacon.

@@ -7,7 +7,8 @@ import 'package:flutter/painting.dart';
 /// is ordered bottom to top, as `BoxDecoration` paints it. Sheet, clay, glass
 /// and the glass edge have a night set (`*Night`, chosen by `*For`): white and
 /// violet ink would glare or vanish on the night ground. The glow of
-/// [navActive] and of [light] reads on both grounds and is the same.
+/// [navActive] and of [light] reads on both grounds and is the same; the
+/// white ring of [light] has a night value, [lightRingNight].
 ///
 /// `BoxShadow` has no inset: the `*Inset` lists are the inner highlights a
 /// material paints inside its shape, one logical pixel each, offset towards
@@ -133,7 +134,7 @@ abstract final class AppShadows {
   static const double lightGlowOpacity = 0.55;
 
   /// `elevation.light`: the glow of a member light or a running thing in
-  /// [color] at 55%, under a 2 px white ring at 90%.
+  /// [color] at 55%, under a 2 px white ring at 90%. At night [lightNight].
   static List<BoxShadow> light(Color color) => [
     BoxShadow(
       color: color.withValues(alpha: lightGlowOpacity),
@@ -142,6 +143,27 @@ abstract final class AppShadows {
     ),
     const BoxShadow(color: Color.fromRGBO(255, 255, 255, 0.9), spreadRadius: 2),
   ];
+
+  /// The ring of Light at night: white at 40%, so it does not glare on the
+  /// night ground. By day the ring is [lightHighlight] (the 2 px layer of
+  /// [light] at 90%).
+  static const Color lightRingNight = Color.fromRGBO(255, 255, 255, 0.4);
+
+  /// `elevation.light` at night: the same glow under a ring of
+  /// [lightRingNight].
+  static List<BoxShadow> lightNight(Color color) => [
+    light(color).first,
+    const BoxShadow(color: lightRingNight, spreadRadius: 2),
+  ];
+
+  /// [light] or [lightNight] for [brightness].
+  static List<BoxShadow> lightFor(Color color, Brightness brightness) =>
+      brightness == Brightness.dark ? lightNight(color) : light(color);
+
+  /// The ring around a member orb or a count badge: [lightHighlight] by day,
+  /// [lightRingNight] at night.
+  static Color lightRingFor(Brightness brightness) =>
+      brightness == Brightness.dark ? lightRingNight : lightHighlight;
 
   /// The highlight at the heart of [lightFill]: white.
   static const Color lightHighlight = Color(0xFFFFFFFF);

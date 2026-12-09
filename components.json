@@ -319,7 +319,7 @@
         "Atoms/AppPebble/s88-admin"
       ],
       "notes": [
-        "Glasshouse (Compapp-design#59): the pebble is a member orb, a circle painted with the Light material (LightDecoration: the radial highlight, a 2 px white ring and the glow of the member light). The artboards draw the small orbs with a softer glow (0 6 16 at 40%); the orb uses the elevation.light token so every Light surface glows alike, and the CI goldens skip shadows either way.",
+        "Glasshouse (Compapp-design#59): the pebble is a member orb, a circle painted with the Light material (LightDecoration: the radial highlight, a 2 px white ring, white at 40% at night, and the glow of the member light). The artboards draw the small orbs with a softer glow (0 6 16 at 40%); the orb uses the elevation.light token so every Light surface glows alike, and the CI goldens skip shadows either way.",
         "Initials stay Figtree (Compapp-design#50), where the artboards draw them in Unbounded: Unbounded is too wide for two initials at these sizes.",
         "s32, s48 and s88 are the orb sizes of the artboards (Items and Calendar, the Account header). s28 to s72 stay for the existing layouts. s32 uses font.pebble-xs (12 px, as on the artboards) for one or two initials; s48 and s88 have font.orb-md and font.orb-lg.",
         "Each fixed use case shows one person: home, away, you and admin use join orders 0 to 3, so every size shows the four member lights (rose, azure, amber, teal). Invited has no light.",
@@ -381,7 +381,7 @@
         "Atoms/AppBadge/label-ember"
       ],
       "notes": [
-        "Glasshouse (Compapp-design#59): a count is ember with ink text by default, the badge of the activity bell. An ember count has a 2 px white ring (the white of the Light material) painted outside its stadium with BorderSide.strokeAlignOutside, so it cuts the badge out of the icon it hangs on without changing its 18 px layout size; a parent that clips needs 2 px of room. The other tones and the label keep no ring."
+        "Glasshouse (Compapp-design#59): a count is ember with ink text by default, the badge of the activity bell. An ember count has a 2 px white ring (the white of the Light material, white at 40% at night) painted outside its stadium with BorderSide.strokeAlignOutside, so it cuts the badge out of the icon it hangs on without changing its 18 px layout size; a parent that clips needs 2 px of room. The other tones and the label keep no ring."
       ]
     },
     {
@@ -527,7 +527,7 @@
         "Atoms/AppLight/teal-tile"
       ],
       "notes": [
-        "The Light material of Compapp-design#54: a radial gradient from white at 32% / 26% to the colour of the light from 52% (AppShadows.lightFill), a 2 px white ring at 90% and a glow of 0 10 30 in that colour at 55% (AppShadows.light). Orbs and the iris tile use the same internal decoration in foundation/.",
+        "The Light material of Compapp-design#54: a radial gradient from white at 32% / 26% to the colour of the light from 52% (AppShadows.lightFill), a 2 px white ring at 90% and a glow of 0 10 30 in that colour at 55% (AppShadows.light). At night the ring is white at 40% (AppShadows.lightNight) and the glow, the highlight and the lights stay. Orbs and the iris tile use the same internal decoration in foundation/.",
         "The variants are the four member lights; the stories show the light alone, since text on a gradient is not readable by the contrast harness. Ink on each member light is checked in the token contrast test.",
         "The same in both themes; the stronger room glow at night waits for the night review (Compapp-design#79). No blur: the cost is two shadows and a gradient.",
         "On a box that is not square the gradient radius follows the shortest side, where CSS measures to the farthest corner."

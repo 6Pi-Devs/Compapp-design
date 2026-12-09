@@ -344,6 +344,36 @@ void main() {
       expect(AppShadows.lightGlowOpacity, layers.first.$2);
     });
 
+    test('light at night matches AppShadows.lightNight for every light', () {
+      final layers = layersOf('light', night: true);
+      final lights = section('light');
+
+      expect(layers.first.$1['color'], '{light.*}');
+      expect(layers.last.$1['color'], '#FFFFFF');
+      for (final name in names(lights)) {
+        final color = _hex(valueOf(lights, name)! as String);
+        final shadows = AppShadows.lightNight(color);
+
+        expect(shadows, hasLength(layers.length));
+        for (final (i, (layer, opacity, _)) in layers.indexed) {
+          expectLayer(shadows[i], layer, opacity, 'light night.$name[$i]');
+        }
+      }
+      expect(AppShadows.lightRingNight.a, closeTo(layers.last.$2, 1 / 255));
+      expect(
+        AppShadows.lightFor(const Color(0xFF5B36F0), Brightness.dark),
+        isNot(AppShadows.lightFor(const Color(0xFF5B36F0), Brightness.light)),
+      );
+      expect(
+        AppShadows.lightRingFor(Brightness.light),
+        AppShadows.lightHighlight,
+      );
+      expect(
+        AppShadows.lightRingFor(Brightness.dark),
+        AppShadows.lightRingNight,
+      );
+    });
+
     test('light-fill matches AppShadows.lightFill for every member light', () {
       final stops = valueOf(elevation, 'light-fill')! as List;
       final extensions = extensionsOf(elevation, 'light-fill');

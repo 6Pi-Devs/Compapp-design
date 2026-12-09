@@ -230,7 +230,10 @@ class AppPebble extends StatelessWidget {
         child: DecoratedBox(
           decoration: invited
               ? const BoxDecoration(shape: BoxShape.circle)
-              : LightDecoration.of(colors.lightAt(joinOrder)),
+              : LightDecoration.of(
+                  colors.lightAt(joinOrder),
+                  brightness: scheme.brightness,
+                ),
           child: Center(
             child: Text(
               initials,

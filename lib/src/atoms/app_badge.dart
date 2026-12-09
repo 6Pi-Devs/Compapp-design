@@ -32,7 +32,7 @@ enum AppBadgeTone {
 /// [AppBadge.count] is a pill that is at least 18 square, shows the number up
 /// to [maxCount] and `99+` beyond it, in ember by default. An ember count has
 /// a 2 px white ring painted outside its shape (the white of the Light
-/// material, `AppShadows.lightHighlight`): the ring does not change the layout
+/// material, `AppShadows.lightRingFor`): the ring does not change the layout
 /// size, so leave it room in a parent that clips. A negative count
 /// is shown as 0. The badge renders "0" when it is given 0: callers hide it
 /// instead when there is nothing to count.
@@ -100,9 +100,9 @@ class AppBadge extends StatelessWidget {
         decoration: ShapeDecoration(
           color: fill,
           shape: tone == AppBadgeTone.ember
-              ? const StadiumBorder(
+              ? StadiumBorder(
                   side: BorderSide(
-                    color: AppShadows.lightHighlight,
+                    color: AppShadows.lightRingFor(scheme.brightness),
                     width: AppSizes.borderEmphasis,
                     strokeAlign: BorderSide.strokeAlignOutside,
                   ),

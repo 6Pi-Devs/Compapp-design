@@ -271,7 +271,10 @@ void main() {
           );
 
           final light = colors.lights[order % 4];
-          expect(_face(tester).decoration, LightDecoration.of(light));
+          expect(
+            _face(tester).decoration,
+            LightDecoration.of(light, brightness: scheme.brightness),
+          );
           expect(
             await _pixel(tester, _lit),
             isSameColorAs(light),

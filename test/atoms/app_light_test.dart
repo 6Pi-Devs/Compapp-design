@@ -102,11 +102,12 @@ void main() {
     }
   });
 
-  testWidgets('is the same in the dark theme', (tester) async {
+  testWidgets('keeps its light at night and dims the ring', (tester) async {
     final color = AppColors.dark.lights.first;
     await _pump(tester, color: color, theme: CompappTheme.dark);
 
     expect(_decoration(tester).gradient, AppShadows.lightFill(color));
+    expect(_decoration(tester).boxShadow, AppShadows.lightNight(color));
     expect(color, lights.first);
   });
 

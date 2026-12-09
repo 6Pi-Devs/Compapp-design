@@ -123,8 +123,8 @@
         { "color": "{light.*}", "offsetX": "0px", "offsetY": "10px", "blur": "30px", "spread": "0px" },
         { "color": "#FFFFFF", "offsetX": "0px", "offsetY": "0px", "blur": "0px", "spread": "2px" }
       ],
-      "$extensions": { "opacity": [0.55, 0.9], "colorToken": ["light.*", null] },
-      "$description": "glow of a member light or a running thing, in the colour of that light, under a white ring; glow replaces the neutral drop shadow. Layers bottom to top"
+      "$extensions": { "opacity": [0.55, 0.9], "colorToken": ["light.*", null], "mode": { "dark": { "color": ["{light.*}", "#FFFFFF"], "opacity": [0.55, 0.4] } } },
+      "$description": "glow of a member light or a running thing, in the colour of that light, under a white ring (white at 40% at night); glow replaces the neutral drop shadow. Layers bottom to top"
     },
     "light-fill": {
       "$type": "gradient",
