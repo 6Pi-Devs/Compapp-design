@@ -1,6 +1,6 @@
 import 'package:compapp_design/src/foundation/light_decoration.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The outline of an [AppLight].
 enum AppLightShape {
