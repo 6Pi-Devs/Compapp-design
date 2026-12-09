@@ -18,11 +18,13 @@ enum _Tab { home, things, tasks, calendar }
 /// count on the bell and a count on Calendar.
 const _states = [('default', false), ('badges', true)];
 
-/// One use case per tab and state: the shell with the body of that tab, a real
-/// organism or the molecules of the board. The bodies follow the business
-/// rules: the house shows who is home and what runs, the items are in use by
-/// one person at a time, a task shows when it was last done and never who is
-/// behind, and the calendar is informational.
+/// One use case per tab and state: the shell with the header and the body of
+/// that tab. The home tab shows the home bar, the others the tab bar with the
+/// round buttons of their screen; the body is a real organism or the molecules
+/// of the board. The bodies follow the business rules: the house shows who is
+/// home and what runs, the items are in use by one person at a time, a task
+/// shows when it was last done and never who is behind, and the calendar is
+/// informational.
 WidgetbookComponent buildAppHomeShell() {
   return WidgetbookComponent(
     name: 'AppHomeShell',
@@ -36,14 +38,7 @@ WidgetbookComponent buildAppHomeShell() {
               child: _frame(
                 context,
                 AppHomeShell(
-                  title: _title(context),
-                  subtitle: _subtitle(context, tab),
-                  activityLabel: _activityLabel(context, badges ? 3 : 0),
-                  unreadCount: badges ? 3 : 0,
-                  onActivity: _noop,
-                  me: _me(context),
-                  accountLabel: _accountLabel(context),
-                  onAccount: _noop,
+                  header: _header(context, tab, unread: badges ? 3 : 0),
                   destinations: _destinations(
                     context,
                     calendarBadge: badges ? 2 : 0,
@@ -61,6 +56,65 @@ WidgetbookComponent buildAppHomeShell() {
 }
 
 void _noop() {}
+
+/// The header of a tab: the home bar for the home tab, the tab bar, with the
+/// round buttons of that screen, for the others.
+AppTopBar _header(BuildContext context, _Tab tab, {required int unread}) =>
+    switch (tab) {
+      _Tab.home => AppTopBar.home(
+        title: _title(context),
+        subtitle: _subtitle(context, tab),
+        activityLabel: _activityLabel(context, unread),
+        unreadCount: unread,
+        onActivity: _noop,
+        me: _me(context),
+        accountLabel: _accountLabel(context),
+        onAccount: _noop,
+        namesRoute: true,
+      ),
+      _ => AppTopBar.tab(
+        title: _tabTitle(context, tab),
+        subtitle: _subtitle(context, tab),
+        actions: _actions(context, tab),
+        namesRoute: true,
+      ),
+    };
+
+String _tabTitle(BuildContext context, _Tab tab) => switch (tab) {
+  _Tab.home => _title(context),
+  _Tab.things => context.sample(en: 'Things', es: 'Cosas'),
+  _Tab.tasks => context.sample(en: 'Tasks', es: 'Tareas'),
+  _Tab.calendar => context.sample(en: 'Calendar', es: 'Calendario'),
+};
+
+/// The round buttons of a tab bar, at most three.
+List<TopBarAction> _actions(BuildContext context, _Tab tab) {
+  final history = TopBarAction(
+    id: 'history',
+    icon: AppIcons.history,
+    semanticLabel: context.sample(en: 'History', es: 'Historial'),
+    onPressed: _noop,
+  );
+  final archive = TopBarAction(
+    id: 'archive',
+    icon: AppIcons.archive,
+    semanticLabel: context.sample(en: 'Archived', es: 'Archivadas'),
+    onPressed: _noop,
+  );
+  TopBarAction add(String en, String es) => TopBarAction(
+    id: 'add',
+    icon: AppIcons.add,
+    semanticLabel: context.sample(en: en, es: es),
+    onPressed: _noop,
+    primary: true,
+  );
+  return switch (tab) {
+    _Tab.home => const [],
+    _Tab.things => [history, add('Add an item', 'Añadir un objeto')],
+    _Tab.tasks => [history, archive, add('Add a task', 'Añadir una tarea')],
+    _Tab.calendar => [add('Add an event', 'Añadir un evento')],
+  };
+}
 
 void _ignore(int index) {}
 
@@ -461,39 +515,56 @@ Widget _week(BuildContext context) {
 
 const _maxPlaygroundBadge = 150;
 
-/// Every prop of [AppHomeShell] as a knob: the title, the subtitle (empty or
-/// null draws none), the spoken names of the bell, the account and the
-/// landmark, the unread count, how many destinations the bar has (2 to 4, taken
-/// from a pool of four), the selected one and the count on Calendar (a count is
-/// plain data of a destination), and the body, which is the sample of the
-/// selected tab. Tapping a destination still selects it: the selection is
-/// local state seeded by the knob. The callbacks are plumbing: the story owns
-/// them. A title or a label must not be empty, so an empty one falls back to
-/// the sample.
+/// A tab bar holds at most three round buttons.
+const _maxActions = 3;
+
+/// Which header the shell hosts.
+enum _HeaderForm { home, tab }
+
+/// Every prop of [AppHomeShell] as a knob: the header form (the home bar or the
+/// tab bar) with the fields each form reads, the spoken name of the landmark,
+/// how many destinations the bar has (2 to 4, taken from a pool of four), the
+/// selected one and the count on Calendar (a count is plain data of a
+/// destination), and the body, which is the sample of the selected tab.
+/// Tapping a destination still selects it: the selection is local state seeded
+/// by the knob. The callbacks are plumbing: the story owns them. A title or a
+/// label must not be empty, so an empty one falls back to the sample, and only
+/// the knobs of the chosen form show an effect.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
     builder: (context) {
-      String text(String label, String initial) {
+      String text(String label, String initial, String form) {
         final typed = context.textKnob(
           label,
           initial,
           description:
-              'Must not be empty: an empty one falls back to the sample',
+              '$form form. Must not be empty: an empty one falls back to the '
+              'sample',
         );
         return typed.isEmpty ? initial : typed;
       }
 
-      final title = text('title', _title(context));
+      final form = context.enumKnob('header', _HeaderForm.values);
+      final home = form == _HeaderForm.home;
+      final title = text(
+        'title',
+        home ? _title(context) : _tabTitle(context, _Tab.things),
+        'Both',
+      );
       final subtitle = context.textKnobOrNull(
         'subtitle',
-        _subtitle(context, _Tab.home),
-        description: 'Second line of the bar. Empty or null draws none',
+        _subtitle(context, home ? _Tab.home : _Tab.things),
+        description:
+            'Both forms. Second line of the bar. Empty or null draws '
+            'none',
       );
       final unread = context.knobs.int
           .slider(
             label: 'unreadCount',
-            description: 'Count on the bell. 0 draws none, past 99 shows 99+',
+            description:
+                'Home form. Count on the bell. 0 draws none, past 99 shows '
+                '99+',
             max: _maxPlaygroundBadge,
             divisions: _maxPlaygroundBadge,
           )
@@ -501,9 +572,23 @@ WidgetbookUseCase _playground() {
       final activityLabel = text(
         'activityLabel',
         _activityLabel(context, unread),
+        'Home',
       );
-      final accountLabel = text('accountLabel', _accountLabel(context));
-      final navigationLabel = text('navigationLabel', _landmark(context));
+      final accountLabel = text('accountLabel', _accountLabel(context), 'Home');
+      final actionCount = context.knobs.int
+          .slider(
+            label: 'actions',
+            description: 'Tab form. How many round buttons, at most three',
+            initialValue: 2,
+            max: _maxActions,
+            divisions: _maxActions,
+          )
+          .clamp(0, _maxActions);
+      final navigationLabel = text(
+        'navigationLabel',
+        _landmark(context),
+        'Both',
+      );
       final count = context.knobs.int
           .slider(
             label: 'destinations',
@@ -538,6 +623,28 @@ WidgetbookUseCase _playground() {
         context,
         calendarBadge: calendarBadge,
       ).take(count).toList();
+      final shownSubtitle = subtitle == null || subtitle.isEmpty
+          ? null
+          : subtitle;
+      final header = switch (form) {
+        _HeaderForm.home => AppTopBar.home(
+          title: title,
+          subtitle: shownSubtitle,
+          activityLabel: activityLabel,
+          unreadCount: unread,
+          onActivity: _noop,
+          me: _me(context),
+          accountLabel: accountLabel,
+          onAccount: _noop,
+          namesRoute: true,
+        ),
+        _HeaderForm.tab => AppTopBar.tab(
+          title: title,
+          subtitle: shownSubtitle,
+          actions: _actions(context, _Tab.tasks).take(actionCount).toList(),
+          namesRoute: true,
+        ),
+      };
 
       return FrozenMotion(
         child: _frame(
@@ -545,14 +652,7 @@ WidgetbookUseCase _playground() {
           SeededState<int>(
             initial: selected,
             builder: (context, value, onChanged) => AppHomeShell(
-              title: title,
-              subtitle: subtitle == null || subtitle.isEmpty ? null : subtitle,
-              activityLabel: activityLabel,
-              unreadCount: unread,
-              onActivity: _noop,
-              me: _me(context),
-              accountLabel: accountLabel,
-              onAccount: _noop,
+              header: header,
               destinations: destinations,
               selectedIndex: value,
               onTabSelected: onChanged,
