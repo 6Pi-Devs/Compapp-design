@@ -1,6 +1,6 @@
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget _host(bool initial) => MaterialApp(
   home: Scaffold(

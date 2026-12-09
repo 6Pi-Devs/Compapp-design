@@ -7,7 +7,7 @@ import 'package:compapp_design/src/foundation/glass_group_registry.dart';
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_materials.dart';
 import 'package:compapp_design/src/tokens/app_shadows.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Glass, the material of what floats (the nav bar, callouts, the presence
 /// switch, sheets), tier 1: the backdrop under [borderRadius] blurred by

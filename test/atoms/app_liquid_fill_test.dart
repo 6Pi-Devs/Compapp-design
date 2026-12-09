@@ -1,7 +1,7 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/liquid_fill_painter.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _color = Color(0xFF3A1DB4);
 const _size = Size(160, 128);

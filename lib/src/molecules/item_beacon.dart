@@ -23,7 +23,7 @@ import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// How big an [ItemBeacon] is. [regular] is the chip pinned to a room of the
 /// plan. [large] is the liquid timer tile of the Items and Dashboard grids.

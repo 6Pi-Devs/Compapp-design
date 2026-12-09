@@ -1,7 +1,7 @@
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/calendar_event_kind.dart';
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// How a kind of calendar event is drawn: the `fill` of its shape, the `ink`
 /// of a text on it, the color of its `glyph`, the `icon` and whether the shape

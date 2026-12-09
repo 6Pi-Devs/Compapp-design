@@ -9,8 +9,8 @@ import 'package:compapp_design/src/models/top_bar_action.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Which bar it is: the greeting of the home tab, the bar of a pushed screen,
 /// or the bar of another tab.

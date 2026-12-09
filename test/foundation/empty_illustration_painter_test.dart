@@ -4,8 +4,8 @@ import 'package:compapp_design/src/foundation/empty_illustration_painter.dart';
 import 'package:compapp_design/src/foundation/empty_illustration_palette.dart';
 import 'package:compapp_design/src/foundation/furniture_kind.dart';
 import 'package:compapp_design/src/foundation/illustration_tone.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _size = Size(AppSizes.illustrationWidth, AppSizes.illustrationHeight);
 

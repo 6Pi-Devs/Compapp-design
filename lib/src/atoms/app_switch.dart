@@ -8,7 +8,7 @@ import 'package:compapp_design/src/tokens/app_motion.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A labeled on/off switch in the colours of the `SwitchThemeData` of
 /// `CompappTheme`: the 52x32 pill track is iris (primary) when on and sunken

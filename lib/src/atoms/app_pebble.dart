@@ -11,7 +11,7 @@ import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Side of a pebble. The number is the side in logical pixels. [s32], [s48]
 /// and [s88] are the orbs of the Glasshouse artboards (Items and Calendar,

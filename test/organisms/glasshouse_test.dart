@@ -5,9 +5,9 @@ import 'package:compapp_design/src/foundation/glasshouse_plan.dart';
 import 'package:compapp_design/src/foundation/glasshouse_scene.dart';
 import 'package:compapp_design/src/foundation/glasshouse_static_painter.dart';
 import 'package:compapp_design/src/foundation/glasshouse_static_picture.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/host.dart';
 

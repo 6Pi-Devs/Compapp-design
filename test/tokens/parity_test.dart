@@ -15,8 +15,8 @@ import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_state_layers.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:compapp_design/src/tokens/reduced_motion.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 typedef Json = Map<String, dynamic>;
 

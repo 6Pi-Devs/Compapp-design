@@ -4,8 +4,8 @@ import 'package:compapp_design/src/foundation/header_body.dart';
 import 'package:compapp_design/src/molecules/sheet_header.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The skeleton of a modal bottom sheet: a header with the title and the close
 /// button, a body the app fills and the actions under it.

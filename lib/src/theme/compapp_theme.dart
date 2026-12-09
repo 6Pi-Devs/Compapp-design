@@ -3,7 +3,7 @@ import 'package:compapp_design/src/theme/surface_themes.dart';
 import 'package:compapp_design/src/tokens/app_colors.dart';
 import 'package:compapp_design/src/tokens/app_palette.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Material 3 themes built from the Glasshouse tokens.
 ///

@@ -8,8 +8,8 @@ import 'package:compapp_design/src/models/member_view.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A member of the home on one line: their pebble, their name with an optional
 /// [subtitle] under it, and an optional [trailing] text with a status dot.

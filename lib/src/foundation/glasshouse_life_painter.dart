@@ -12,7 +12,7 @@ import 'package:compapp_design/src/tokens/app_decor.dart';
 import 'package:compapp_design/src/tokens/app_motion.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Draws the animated layer of the Glasshouse above the static one, at the
 /// moment [clock] holds: the outline of the selected room, the light pools

@@ -3,7 +3,7 @@ import 'package:compapp_design_widgetbook/src/catalog/atoms/app_glass_use_cases.
 import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
 import 'package:compapp_design_widgetbook/src/support/air_lights_backdrop.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// The most glass surfaces one group holds.

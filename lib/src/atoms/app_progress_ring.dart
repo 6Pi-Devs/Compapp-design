@@ -7,7 +7,7 @@ import 'package:compapp_design/src/tokens/app_progress.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Colors of the ring: [busy] is the in-use ember on a soft ember track,
 /// [primary] the iris on a soft iris track, as Material's progress indicators
