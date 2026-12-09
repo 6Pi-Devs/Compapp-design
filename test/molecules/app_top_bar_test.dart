@@ -1273,11 +1273,7 @@ void main() {
 
       expect(
         _node(tester, 'caption'),
-        isSemantics(
-          isButton: true,
-          hasEnabledState: true,
-          isEnabled: false,
-        ),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
       );
       handle.dispose();
     });
