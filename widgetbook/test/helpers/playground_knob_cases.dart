@@ -1855,6 +1855,29 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'Zed',
       (t) => expect(_widget<AppFormPage>(t).submittingLabel, 'Zed'),
     ),
+    KnobCase('hasBack', 'false', (t) {
+      final page = _widget<AppFormPage>(t);
+      expect(page.onBack, isNull);
+      expect(page.backLabel, isNull);
+    }),
+    KnobCase(
+      'secondaryActions',
+      '2',
+      (t) => expect(_widget<AppFormPage>(t).secondaryActions, hasLength(2)),
+    ),
+    KnobCase(
+      'submitVariant',
+      'danger',
+      (t) => expect(
+        _widget<AppFormPage>(t).submitVariant,
+        AppFormSubmitVariant.danger,
+      ),
+    ),
+    KnobCase(
+      'paintsGround',
+      'false',
+      (t) => expect(_widget<AppFormPage>(t).paintsGround, isFalse),
+    ),
   ],
   'AppHomeShell': [
     KnobCase(
