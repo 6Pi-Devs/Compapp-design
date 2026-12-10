@@ -8,9 +8,11 @@ import 'package:flutter/widgets.dart';
 /// its own backdrop.
 ///
 /// The budget of Glass is at most three surfaces per screen and none inside a
-/// scrolling list. Debug builds fail when a fourth surface mounts in one
-/// group. The list rule is not checked: a row of a list is Clay. The surfaces
-/// of a group must not overlap, or only one filter shows where they do.
+/// scrolling list. Debug builds fail when a fourth visible surface mounts in
+/// one group; a surface under a disabled `TickerMode` (a tab an indexed stack
+/// keeps mounted and hides) is not counted. The list rule is not checked: a
+/// row of a list is Clay. The surfaces of a group must not overlap, or only one
+/// filter shows where they do.
 ///
 /// It draws nothing and adds no semantics.
 class AppGlassGroup extends StatefulWidget {

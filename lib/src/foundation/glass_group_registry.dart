@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// The glass surfaces of one screen: the backdrop they share and, in debug
@@ -13,6 +14,12 @@ import 'package:flutter/widgets.dart';
 /// backdrop filter per row. Debug builds fail when a fourth surface mounts in
 /// one group. The list rule is not checked, because a group may sit inside a
 /// scroll view itself; a row of a list is Clay.
+///
+/// Only the surfaces the person can see count: a surface under a disabled
+/// `TickerMode` (a tab an indexed stack keeps mounted and hides) leaves the
+/// count and returns to it when it shows again. Its check then waits for the
+/// end of the frame, because the tab that hides and the tab that shows update
+/// in no fixed order.
 class GlassGroupRegistry {
   /// At most three glass surfaces per screen.
   static const int maxSurfaces = 3;
@@ -25,22 +32,35 @@ class GlassGroupRegistry {
   /// [maxSurfaces]. Call it inside an `assert`.
   bool debugAdd(State surface) {
     _surfaces.add(surface);
+    if (_surfaces.length > maxSurfaces) throw _overBudget();
+    return true;
+  }
+
+  FlutterError _overBudget() => FlutterError.fromParts([
+    ErrorSummary(
+      'More than $maxSurfaces glass surfaces are mounted in one '
+      'AppGlassGroup.',
+    ),
+    ErrorDescription(
+      'This group holds ${_surfaces.length}. The budget of Glass is at '
+      'most $maxSurfaces surfaces per screen, none inside a scrolling '
+      'list: each one filters the backdrop, and stacked backdrop filters '
+      'are the classic cause of jank.',
+    ),
+    ErrorHint(
+      'Paint the other surfaces with Clay (AppClay), which has no blur.',
+    ),
+  ]);
+
+  /// Adds [surface] as it shows again after being hidden. Unlike [debugAdd],
+  /// the budget is checked at the end of the frame, once the surfaces that hide
+  /// in the same frame have left. Call it inside an `assert`.
+  bool debugShow(State surface) {
+    _surfaces.add(surface);
     if (_surfaces.length > maxSurfaces) {
-      throw FlutterError.fromParts([
-        ErrorSummary(
-          'More than $maxSurfaces glass surfaces are mounted in one '
-          'AppGlassGroup.',
-        ),
-        ErrorDescription(
-          'This group holds ${_surfaces.length}. The budget of Glass is at '
-          'most $maxSurfaces surfaces per screen, none inside a scrolling '
-          'list: each one filters the backdrop, and stacked backdrop filters '
-          'are the classic cause of jank.',
-        ),
-        ErrorHint(
-          'Paint the other surfaces with Clay (AppClay), which has no blur.',
-        ),
-      ]);
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (_surfaces.length > maxSurfaces) throw _overBudget();
+      });
     }
     return true;
   }

@@ -21,19 +21,50 @@ WidgetbookComponent buildAppGlassGroup() {
           name: 'screen-${look.storyName}',
           builder: (context) => _screen(look: look, surfaces: _maxSurfaces),
         ),
+      WidgetbookUseCase(
+        name: 'hidden-tab-glass',
+        builder: (context) => _hiddenTab(),
+      ),
     ],
   );
 }
 
-Widget _screen({required GlassLook look, required int surfaces}) {
-  const glass = [
-    AppGlass(child: GlassCallout()),
-    AppGlass(shape: AppGlassShape.pill, child: GlassLabel()),
-    AppGlass(
-      shape: AppGlassShape.pill,
-      child: GlassLabel(en: 'Home', es: 'Inicio'),
+const _glass = [
+  AppGlass(child: GlassCallout()),
+  AppGlass(shape: AppGlassShape.pill, child: GlassLabel()),
+  AppGlass(
+    shape: AppGlassShape.pill,
+    child: GlassLabel(en: 'Home', es: 'Inicio'),
+  ),
+];
+
+/// A router that keeps its tabs mounted: the visible tab and a hidden one
+/// (offstage, with its tickers off) hold three glass surfaces each, six in the
+/// group, and the budget counts only the visible three.
+Widget _hiddenTab() {
+  Widget tab({required bool visible}) => Offstage(
+    offstage: !visible,
+    child: TickerMode(
+      enabled: visible,
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.lg,
+        children: _glass,
+      ),
     ),
-  ];
+  );
+  return barFrame(
+    child: AirLightsBackdrop(
+      child: GlassLook.glass.wrap(
+        AppGlassGroup(
+          child: Stack(children: [tab(visible: false), tab(visible: true)]),
+        ),
+      ),
+    ),
+  );
+}
+
+Widget _screen({required GlassLook look, required int surfaces}) {
   return barFrame(
     child: AirLightsBackdrop(
       child: look.wrap(
@@ -41,7 +72,7 @@ Widget _screen({required GlassLook look, required int surfaces}) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.lg,
-            children: glass.take(surfaces).toList(),
+            children: _glass.take(surfaces).toList(),
           ),
         ),
       ),

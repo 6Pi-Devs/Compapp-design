@@ -139,6 +139,81 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  group('hidden tabs', () {
+    Widget tab(int tabIndex, {required bool visible, int surfaces = 3}) =>
+        Offstage(
+          offstage: !visible,
+          child: TickerMode(
+            enabled: visible,
+            child: Column(
+              children: [
+                for (var i = 0; i < surfaces; i++) _glass(tabIndex * 10 + i),
+              ],
+            ),
+          ),
+        );
+
+    Widget tabs(int selected, {int surfaces = 3}) => AppGlassGroup(
+      child: Stack(
+        children: [
+          for (var t = 0; t < 2; t++)
+            tab(t, visible: t == selected, surfaces: surfaces),
+        ],
+      ),
+    );
+
+    testWidgets('do not count towards the budget', (tester) async {
+      await _pump(tester, [tabs(0)]);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(BackdropFilter), findsNWidgets(3));
+    });
+
+    testWidgets('swap with the visible tab without tripping it, whichever '
+        'updates first', (tester) async {
+      await _pump(tester, [tabs(0)]);
+      await _pump(tester, [tabs(1)]);
+      await _pump(tester, [tabs(0)]);
+      await _pump(tester, [tabs(1)]);
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('still trip it when a visible tab holds a fourth surface', (
+      tester,
+    ) async {
+      await _pump(tester, [tabs(0, surfaces: 4)]);
+
+      expect(tester.takeException(), isA<FlutterError>());
+    });
+
+    testWidgets('trip it when the tab that shows holds a fourth surface', (
+      tester,
+    ) async {
+      await _pump(tester, [tabs(0, surfaces: 2)]);
+      await _pump(tester, [tabs(1, surfaces: 2)]);
+      expect(tester.takeException(), isNull);
+
+      await _pump(tester, [
+        AppGlassGroup(
+          child: Stack(
+            children: [
+              tab(0, visible: true, surfaces: 2),
+              tab(1, visible: true, surfaces: 2),
+            ],
+          ),
+        ),
+      ]);
+
+      final error = tester.takeException();
+      expect(error, isA<FlutterError>());
+      expect(
+        (error! as FlutterError).message,
+        contains('More than 3 glass surfaces'),
+      );
+    });
+  });
+
   testWidgets('draws nothing and adds no semantics', (tester) async {
     final handle = tester.ensureSemantics();
     await _pump(tester, [const AppGlassGroup(child: Text('Kitchen'))]);
