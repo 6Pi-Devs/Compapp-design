@@ -973,6 +973,8 @@
       "props": [
         { "name": "title", "type": "String", "required": true, "default": "font.title on the home bar (the greeting), font.display on the tab and pushed bars" },
         { "name": "caption", "type": "String?", "required": false, "default": "home only; the line over the title (the home's name), font.caption 600 in the muted ink; null or empty leaves it out" },
+        { "name": "captionLabel", "type": "String?", "required": false, "default": "home only; with it the caption is a text button with a forward chevron, 48 tall, read as the caption with this hint of what it does (\"Home options\"); the button is ink, and the muted ink while disabled; null leaves the caption plain text; never empty" },
+        { "name": "onCaption", "type": "VoidCallback?", "required": false, "default": "home only; called when the caption button is tapped; null with a captionLabel shows the button disabled; needs a captionLabel" },
         { "name": "subtitle", "type": "String?", "required": false, "default": "home and tab; the line under the title (font.caption on home, font.body on tab); null or empty leaves it out" },
         { "name": "actions", "type": "List<TopBarAction>", "required": false, "default": "tab only; at most three round buttons of 48 (id, icon, semanticLabel, onPressed, primary): Glass, or iris when primary; empty by default" },
         { "name": "activityLabel", "type": "String", "required": true, "default": "home only; spoken name of the bell with the unread count in words" },
@@ -989,7 +991,7 @@
       ],
       "variants": ["home", "pushed", "tab"],
       "states": ["default", "long-text"],
-      "semantics": "The bar is its own semantics group, so under a Card or a list item the title stays a heading node of its own and the buttons stay buttons. The parts are read in order: the caption, the title, the subtitle, the bell, the account, the tab actions (the title, the back button, the action on the pushed bar). The caption and subtitle are plain text. The bell, the account pebble, the back arrow, the tab actions and the text action are focusable buttons named by their label props, which are never empty (the badge on the bell is merged into its button and read once, as part of activityLabel); the round buttons are 48. The bar pads itself by the top inset of the screen (no SafeArea needed). It mirrors in right-to-left text, back arrow included, and grows with large text instead of clipping: above a text scale of 1.3 the buttons of the home and tab bars drop under the title, and the badge sits beside the bell glyph, never over it",
+      "semantics": "The bar is its own semantics group, so under a Card or a list item the title stays a heading node of its own and the buttons stay buttons. The parts are read in order: the caption, the title, the subtitle, the bell, the account, the tab actions (the title, the back button, the action on the pushed bar). The subtitle is plain text, and so is the caption unless captionLabel makes it a button (first in the focus order, the caption read with captionLabel as its hint). The bell, the account pebble, the back arrow, the tab actions and the text action are focusable buttons named by their label props, which are never empty (the badge on the bell is merged into its button and read once, as part of activityLabel); the round buttons are 48. The bar pads itself by the top inset of the screen (no SafeArea needed). It mirrors in right-to-left text, back arrow included, and grows with large text instead of clipping: above a text scale of 1.3 the buttons of the home and tab bars drop under the title, and the badge sits beside the bell glyph, never over it",
       "key": "topBar.<part> (title, caption, subtitle, activity, account, back, action, action.<id>)",
       "notes": [
         "Glasshouse (Compapp-design#61, the Dashboard, Tasks, Items, Calendar and Account artboards): the bar sits on Air with no hairline. The bell, the back button and the tab actions are AppButton.icon, Glass (iris for a primary action), 48 round; the account is an AppPebble s48. The round Glass buttons of one bar share an AppGlassGroup of their own, so they count towards the bar's three surfaces and not the screen's (the issue's 'the header buttons share the backdrop group'). Reduce transparency or high contrast: Clay.",
@@ -999,6 +1001,8 @@
       "stories": [
         "Molecules/AppTopBar/home-default",
         "Molecules/AppTopBar/home-long-text",
+        "Molecules/AppTopBar/home-caption-button",
+        "Molecules/AppTopBar/home-caption-disabled",
         "Molecules/AppTopBar/pushed-default",
         "Molecules/AppTopBar/pushed-long-text",
         "Molecules/AppTopBar/tab-default",

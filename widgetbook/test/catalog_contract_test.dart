@@ -30,22 +30,30 @@ void main() {
     );
   });
 
-  test('each entry has one story per variant x state, no more, no fewer', () {
-    final mismatched = [
+  test('each entry has a story for every variant x state', () {
+    final missing = [
       for (final entry in _manifestEntries())
-        if (!_sameSet(
-          (entry['stories'] as List<dynamic>).cast<String>(),
-          _expectedStories(entry),
-        ))
-          '${entry['id']}: expected ${_expectedStories(entry)}',
+        for (final story in _expectedStories(entry))
+          if (!(entry['stories'] as List<dynamic>).contains(story))
+            '${entry['id']}: missing $story',
     ];
-    expect(mismatched, isEmpty);
+    expect(missing, isEmpty);
   });
 
-  test('a story splits into one variant and one state, even with dashes', () {
+  test('a story beyond the cross product still belongs to a variant', () {
+    final orphans = [
+      for (final entry in _manifestEntries())
+        for (final story in _extraStories(entry))
+          if (!_startsWithVariant(entry, story.split('/').last))
+            '${entry['id']}: $story',
+    ];
+    expect(orphans, isEmpty);
+  });
+
+  test('a cross product story splits into one variant and one state', () {
     final ambiguous = [
       for (final entry in _manifestEntries())
-        for (final story in (entry['stories'] as List<dynamic>).cast<String>())
+        for (final story in _expectedStories(entry))
           if (_splits(entry, story.split('/').last).length != 1)
             '$story: ${_splits(entry, story.split('/').last)}',
     ];
@@ -113,5 +121,17 @@ List<(String, String)> _splits(Map<String, dynamic> entry, String name) => [
       if ('$variant-$state' == name) (variant, state),
 ];
 
-bool _sameSet(List<String> actual, Set<String> expected) =>
-    actual.length == expected.length && actual.toSet().containsAll(expected);
+/// The stories of [entry] that are not a variant x state pair, such as a
+/// variant shown with one extra prop.
+List<String> _extraStories(Map<String, dynamic> entry) {
+  final expected = _expectedStories(entry);
+  return [
+    for (final story in (entry['stories'] as List<dynamic>).cast<String>())
+      if (!expected.contains(story)) story,
+  ];
+}
+
+bool _startsWithVariant(Map<String, dynamic> entry, String name) => [
+  for (final variant in (entry['variants'] as List<dynamic>).cast<String>())
+    if (name.startsWith('$variant-')) variant,
+].isNotEmpty;

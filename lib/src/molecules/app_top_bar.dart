@@ -1,6 +1,7 @@
 import 'package:compapp_design/src/atoms/app_badge.dart';
 import 'package:compapp_design/src/atoms/app_button.dart';
 import 'package:compapp_design/src/atoms/app_glass_group.dart';
+import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/atoms/app_pebble.dart';
 import 'package:compapp_design/src/foundation/glass_group_registry.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
@@ -32,6 +33,13 @@ enum AppTopBarVariant { home, pushed, tab }
 /// the action ("Your account"), not by the member: `MemberView.semanticLabel`
 /// describes a person and is not read here. [me] is required: the home bar
 /// belongs to a signed-in member.
+///
+/// The [caption] of the home bar can be a button: with a [captionLabel] it is
+/// a text button with a forward chevron that calls [onCaption] (the app opens
+/// the home's options), 48 tall and first in the focus order. It is read as
+/// the caption, a button, with [captionLabel] as the hint of what it does
+/// ("Home options"). A null [onCaption] with a [captionLabel] shows it
+/// disabled (while the home is being left).
 ///
 /// [AppTopBar.tab] is the bar of the other tabs: the title, an optional
 /// subtitle and up to three [actions], round buttons of `size.float-button`
@@ -79,6 +87,8 @@ class AppTopBar extends StatelessWidget {
     required String this.accountLabel,
     required VoidCallback this.onAccount,
     this.caption,
+    this.captionLabel,
+    this.onCaption,
     this.subtitle,
     this.namesRoute = false,
     super.key,
@@ -90,7 +100,12 @@ class AppTopBar extends StatelessWidget {
        onAction = null,
        assert(unreadCount >= 0, 'An unread count cannot be negative'),
        assert(activityLabel != '', 'The bell needs a spoken label'),
-       assert(accountLabel != '', 'The account button needs a spoken label');
+       assert(accountLabel != '', 'The account button needs a spoken label'),
+       assert(
+         onCaption == null || captionLabel != null,
+         'A caption button needs a captionLabel',
+       ),
+       assert(captionLabel != '', 'The caption button needs a spoken hint');
 
   const new tab({
     required this.title,
@@ -100,6 +115,8 @@ class AppTopBar extends StatelessWidget {
     super.key,
   }) : variant = AppTopBarVariant.tab,
        caption = null,
+       captionLabel = null,
+       onCaption = null,
        activityLabel = null,
        unreadCount = null,
        onActivity = null,
@@ -125,6 +142,8 @@ class AppTopBar extends StatelessWidget {
     super.key,
   }) : variant = AppTopBarVariant.pushed,
        caption = null,
+       captionLabel = null,
+       onCaption = null,
        subtitle = null,
        actions = const [],
        activityLabel = null,
@@ -140,6 +159,13 @@ class AppTopBar extends StatelessWidget {
 
   /// Line over the title of the home bar: the home's name.
   final String? caption;
+
+  /// Home only: what tapping the [caption] does, read as its hint ("Home
+  /// options"). With it the caption is a button; null leaves it plain text.
+  final String? captionLabel;
+
+  /// Home only: called when the caption button is tapped. Null disables it.
+  final VoidCallback? onCaption;
 
   /// Line under the title of the home and tab bars, such as who is home.
   final String? subtitle;
@@ -235,16 +261,19 @@ class AppTopBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (caption != null && caption.isNotEmpty)
-          Semantics(
-            sortKey: const OrdinalSortKey(-1),
-            child: Text(
-              caption,
-              key: const Key('topBar.caption'),
-              style: AppTypography.caption
-                  .copyWith(fontWeight: FontWeight.w600)
-                  .merge(muted),
+          if (captionLabel case final hint?)
+            _captionButton(scheme, caption, hint)
+          else
+            Semantics(
+              sortKey: const OrdinalSortKey(-1),
+              child: Text(
+                caption,
+                key: const Key('topBar.caption'),
+                style: AppTypography.caption
+                    .copyWith(fontWeight: FontWeight.w600)
+                    .merge(muted),
+              ),
             ),
-          ),
         heading,
         if (subtitle != null && subtitle.isNotEmpty)
           Semantics(
@@ -316,6 +345,51 @@ class AppTopBar extends StatelessWidget {
                 row,
               ],
             ),
+    );
+  }
+
+  Widget _captionButton(ColorScheme scheme, String caption, String hint) {
+    // As the glass button: ink while it can be tapped, the muted ink of a
+    // plain caption while disabled, which still reads at 4.5:1.
+    Color ink(Set<WidgetState> states) => states.contains(WidgetState.disabled)
+        ? scheme.onSurfaceVariant
+        : scheme.onSurface;
+    return MergeSemantics(
+      child: Semantics(
+        sortKey: const OrdinalSortKey(-1),
+        hint: hint,
+        child: TextButton(
+          key: const Key('topBar.caption'),
+          onPressed: onCaption,
+          style: ButtonStyle(
+            minimumSize: const WidgetStatePropertyAll(
+              Size.square(AppSizes.minTarget),
+            ),
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            alignment: AlignmentDirectional.centerStart,
+            foregroundColor: WidgetStateProperty.resolveWith(ink),
+            textStyle: WidgetStatePropertyAll(
+              AppTypography.caption.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: Text(caption)),
+              const SizedBox(width: AppSpacing.xs),
+              ExcludeSemantics(
+                child: Builder(
+                  builder: (context) => AppIcon(
+                    AppIcons.forward,
+                    size: AppSizes.glyphMd,
+                    color: DefaultTextStyle.of(context).style.color,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
