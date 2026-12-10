@@ -71,9 +71,10 @@ class MemberRow extends StatelessWidget {
       joinOrder: member.joinOrder,
       semanticLabel: member.semanticLabel,
       status: switch (member.status) {
-        MemberStatus.home || MemberStatus.unknown => AppPebbleStatus.home,
+        MemberStatus.home => AppPebbleStatus.home,
         MemberStatus.away => AppPebbleStatus.away,
         MemberStatus.invited => AppPebbleStatus.invited,
+        MemberStatus.unknown => AppPebbleStatus.unknown,
       },
       isYou: member.isYou,
       isAdmin: member.isAdmin,

@@ -199,9 +199,10 @@ class RoomTile extends StatelessWidget {
       semanticLabel: member.semanticLabel,
       size: AppPebbleSize.s36,
       status: switch (member.status) {
-        MemberStatus.home || MemberStatus.unknown => AppPebbleStatus.home,
+        MemberStatus.home => AppPebbleStatus.home,
         MemberStatus.away => AppPebbleStatus.away,
         MemberStatus.invited => AppPebbleStatus.invited,
+        MemberStatus.unknown => AppPebbleStatus.unknown,
       },
       isYou: member.isYou,
       isAdmin: member.isAdmin,

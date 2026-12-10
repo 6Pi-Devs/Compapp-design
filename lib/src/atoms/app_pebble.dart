@@ -48,9 +48,10 @@ enum AppPebbleSize {
   bool get hasBadges => side >= AppSizes.pebbleMd;
 }
 
-/// Where a member is. [home] adds nothing to the pebble: only [away] (a moon
-/// badge) and [invited] (a dashed outline, no fill) are drawn.
-enum AppPebbleStatus { home, away, invited }
+/// Where a member is. [home] adds nothing to the pebble: [away] (a moon
+/// badge), [invited] (a dashed outline, no fill) and [unknown] (a neutral
+/// body with a solid ring, no member light) are drawn.
+enum AppPebbleStatus { home, away, invited, unknown }
 
 /// A person, drawn as a member light: their initials in ink on an orb that
 /// emits their colour (the Light material, `LightDecoration`).
@@ -68,14 +69,22 @@ enum AppPebbleStatus { home, away, invited }
 ///
 /// Status and role are drawn as shapes: [AppPebbleStatus.away] is a moon
 /// badge, [AppPebbleStatus.invited] a dashed outline without fill or light,
-/// [isAdmin] a key badge and [isYou] a solid 2 px ring. When [isYou] and
-/// [AppPebbleStatus.invited] meet, the solid ring wins over the dashed one.
+/// [AppPebbleStatus.unknown] a neutral body with a solid ring and no member
+/// light, [isAdmin] a key badge and [isYou] a solid 2 px ring. When [isYou]
+/// meets [AppPebbleStatus.invited] or [AppPebbleStatus.unknown], the solid
+/// ring wins over the dashed one and over the status ring.
+///
+/// A member who has not said where they are is drawn as
+/// [AppPebbleStatus.unknown] and named generically by the caller (for example
+/// "Roommate 1") in [initials] and [semanticLabel]: the package holds no user
+/// text. [joinOrder] is accepted and not used for it. The unknown cue lives in
+/// the body and its ring, never in a badge, so it shows at every size.
 ///
 /// The ring of a lit orb is inset by its own width and drawn in ink
 /// (`AppColors.onLight`): the member lights stay bright in both themes while
 /// the theme ink turns light in dark mode, so it would vanish against the
-/// light. An invited orb has no fill, so its ring sits at the edge in the
-/// theme ink.
+/// light. An invited orb has no fill, and an unknown one a neutral fill, so
+/// their rings sit at the edge in the theme inks.
 ///
 /// [floating] opts into the idle float of the orbs: the orb rises and falls
 /// by `AppMotion.floatDistance` (3 px) in a loop of `AppMotion.float` to
@@ -112,12 +121,13 @@ enum AppPebbleStatus { home, away, invited }
 /// between them and no clipping parent, or the badges and the glow are cut
 /// off or touch the neighbor.
 ///
-/// [semanticLabel] is the whole spoken description ("Ana, you, admin") and
-/// must not be empty: the orb is one image node and everything drawn in it
-/// is excluded. It has `container: true`, so it is a node of its own under a
-/// parent that does not merge. Under a parent that merges its children (a
-/// `MergeSemantics` row, as a member row will be) it merges into that node, as
-/// every semantic child does, and its label joins the row's.
+/// [semanticLabel] is the whole spoken description ("Ana, you, admin", or
+/// "Roommate 1" for an unknown member) and must not be empty: the orb is one
+/// image node and everything drawn in it is excluded. It has
+/// `container: true`, so it is a node of its own under a parent that does not
+/// merge. Under a parent that merges its children (a `MergeSemantics` row, as a
+/// member row will be) it merges into that node, as every semantic child does,
+/// and its label joins the row's.
 class AppPebble extends StatelessWidget {
   const new({
     required this.initials,
@@ -149,24 +159,30 @@ class AppPebble extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final colors = context.appColors;
     final invited = status == AppPebbleStatus.invited;
+    final unknown = status == AppPebbleStatus.unknown;
     final away = status == AppPebbleStatus.away;
+    final unlit = invited || unknown;
 
-    final outline = switch ((invited, isYou)) {
-      (true, false) => _Outline(
+    final outline = switch ((status, isYou)) {
+      (AppPebbleStatus.invited, false) => _Outline(
         color: scheme.onSurfaceVariant,
         width: AppSizes.borderDashed,
         dashed: true,
       ),
-      (true, true) => _Outline(
+      (AppPebbleStatus.unknown, false) => _Outline(
+        color: scheme.onSurfaceVariant,
+        width: AppSizes.borderDashed,
+      ),
+      (AppPebbleStatus.invited || AppPebbleStatus.unknown, true) => _Outline(
         color: scheme.onSurface,
         width: AppSizes.borderEmphasis,
       ),
-      (false, true) => _Outline(
+      (AppPebbleStatus.home || AppPebbleStatus.away, true) => _Outline(
         color: colors.onLight,
         width: AppSizes.borderEmphasis,
         inset: AppSizes.borderEmphasis,
       ),
-      (false, false) => null,
+      (AppPebbleStatus.home || AppPebbleStatus.away, false) => null,
     };
 
     // The side: the nominal one, or what the scaled initials need. The text
@@ -228,17 +244,24 @@ class AppPebble extends StatelessWidget {
             ? null
             : _OutlinePainter(outline, AppRadius.orb(side)),
         child: DecoratedBox(
-          decoration: invited
-              ? const BoxDecoration(shape: BoxShape.circle)
-              : LightDecoration.of(
-                  colors.lightAt(joinOrder),
-                  brightness: scheme.brightness,
-                ),
+          decoration: switch (status) {
+            AppPebbleStatus.invited => const BoxDecoration(
+              shape: BoxShape.circle,
+            ),
+            AppPebbleStatus.unknown => BoxDecoration(
+              shape: BoxShape.circle,
+              color: scheme.surfaceContainerHigh,
+            ),
+            AppPebbleStatus.home || AppPebbleStatus.away => LightDecoration.of(
+              colors.lightAt(joinOrder),
+              brightness: scheme.brightness,
+            ),
+          },
           child: Center(
             child: Text(
               initials,
               style: textStyle.copyWith(
-                color: invited ? scheme.onSurfaceVariant : colors.onLight,
+                color: unlit ? scheme.onSurfaceVariant : colors.onLight,
               ),
               maxLines: 1,
               softWrap: false,

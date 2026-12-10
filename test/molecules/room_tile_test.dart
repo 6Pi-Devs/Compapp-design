@@ -165,7 +165,7 @@ void main() {
       expect(box.bottom, tile.bottom - AppSpacing.sm);
     });
 
-    testWidgets('an occupant of unknown status gets the plain pebble', (
+    testWidgets('an occupant of unknown status gets the unknown pebble', (
       tester,
     ) async {
       const luis = MemberView(
@@ -180,7 +180,7 @@ void main() {
 
       expect(
         tester.widget<AppPebble>(_pebble('luis')).status,
-        AppPebbleStatus.home,
+        AppPebbleStatus.unknown,
       );
     });
 

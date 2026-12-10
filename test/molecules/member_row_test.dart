@@ -219,7 +219,7 @@ void main() {
       expect(find.byKey(const Key('pebble.badge.away')), findsNothing);
     });
 
-    testWidgets('an unknown status draws the plain pebble, as home does', (
+    testWidgets('an unknown status draws the unknown pebble, with no badge', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -230,7 +230,7 @@ void main() {
         ),
       );
 
-      expect(tester.widget<AppPebble>(_pebble).status, AppPebbleStatus.home);
+      expect(tester.widget<AppPebble>(_pebble).status, AppPebbleStatus.unknown);
       expect(find.byKey(const Key('pebble.badge.away')), findsNothing);
     });
   });

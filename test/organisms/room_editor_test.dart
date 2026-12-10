@@ -262,7 +262,7 @@ void main() {
       }
     });
 
-    testWidgets('gives an occupant of unknown status the home pebble', (
+    testWidgets('gives an occupant of unknown status the unknown pebble', (
       tester,
     ) async {
       const luis = MemberView(
@@ -284,7 +284,7 @@ void main() {
 
       expect(
         tester.widget<AppPebble>(_k('rooms.pebble.b1.luis')).status,
-        AppPebbleStatus.home,
+        AppPebbleStatus.unknown,
       );
     });
 
