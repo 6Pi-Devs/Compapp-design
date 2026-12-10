@@ -1260,7 +1260,10 @@ void main() {
       await tester.tap(_key('caption'));
 
       expect(taps, 1);
-      expect(find.byType(AppIcon), findsWidgets);
+      expect(
+        find.descendant(of: _key('caption'), matching: find.byType(AppIcon)),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a null onCaption shows it disabled and ignores taps', (
@@ -1315,7 +1318,7 @@ void main() {
 
       expect(
         tester.getSize(_key('caption')).height,
-        greaterThanOrEqualTo(AppSizes.floatButton),
+        greaterThanOrEqualTo(AppSizes.minTarget),
       );
     });
 
