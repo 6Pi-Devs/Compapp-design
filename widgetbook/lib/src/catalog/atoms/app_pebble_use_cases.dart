@@ -7,10 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// One use case per size and state. The states are the ones of the Atoms
-/// board: plain (home), away (moon badge), invited (dashed outline), you
-/// (inset dark ring) and admin (key badge). Home, away, you and admin are
-/// four people in join order, so every size shows the four member lights:
-/// rose, azure, amber and teal.
+/// board: plain (home), away (moon badge), invited (dashed outline), unknown
+/// (neutral body, solid ring), you (inset dark ring) and admin (key badge).
+/// Home, away, you and admin are four people in join order, so every size
+/// shows the four member lights: rose, azure, amber and teal.
 ///
 /// Badges render only from s44 up. The s28, s32 and s36 away and admin use
 /// cases render the plain orb on purpose: their goldens document that rule.
@@ -36,7 +36,7 @@ WidgetbookComponent buildAppPebble() {
   );
 }
 
-enum _PebbleState { home, away, invited, you, admin }
+enum _PebbleState { home, away, invited, unknown, you, admin }
 
 Widget _pebble(BuildContext context, AppPebbleSize size, _PebbleState state) {
   final ana = context.sample(en: 'Ana', es: 'Ana');
@@ -66,6 +66,14 @@ Widget _pebble(BuildContext context, AppPebbleSize size, _PebbleState state) {
         en: 'Marta, invited',
         es: 'Marta, invitada',
       ),
+    ),
+    _PebbleState.unknown => AppPebble(
+      key: const Key('pebble.roommate'),
+      initials: 'R',
+      joinOrder: 0,
+      size: size,
+      status: AppPebbleStatus.unknown,
+      semanticLabel: context.sample(en: 'Roommate 1', es: 'Compañero 1'),
     ),
     _PebbleState.you => AppPebble(
       key: const Key('pebble.luis'),

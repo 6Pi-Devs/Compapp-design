@@ -107,6 +107,22 @@ int _dashes(WidgetTester tester) {
       .length;
 }
 
+/// The canvas calls the outline of the pebble makes, by name: a dashed ring
+/// draws paths, a solid one a rounded rectangle, none nothing.
+List<Symbol> _outlineCalls(WidgetTester tester) {
+  final canvas = TestRecordingCanvas();
+  final custom = tester.renderObject<RenderCustomPaint>(
+    find
+        .descendant(
+          of: find.byType(AppPebble),
+          matching: find.byType(CustomPaint),
+        )
+        .first,
+  );
+  custom.foregroundPainter?.paint(canvas, custom.size);
+  return [for (final call in canvas.invocations) call.invocation.memberName];
+}
+
 Future<Color> _pixel(WidgetTester tester, Offset point) =>
     paintedColorAt(tester, _boundaryKey, point);
 
@@ -341,6 +357,114 @@ void main() {
         );
       });
 
+      testWidgets('unknown has a neutral fill, no member light, a solid thin '
+          'ring and muted initials ($name)', (tester) async {
+        for (var order = 0; order < 4; order++) {
+          await tester.pumpWidget(
+            _host(
+              _pebble(status: AppPebbleStatus.unknown, joinOrder: order),
+              theme: theme,
+              boundary: true,
+            ),
+          );
+
+          expect(
+            _face(tester).decoration,
+            BoxDecoration(
+              shape: BoxShape.circle,
+              color: scheme.surfaceContainerHigh,
+            ),
+          );
+          for (final light in colors.lights) {
+            expect(
+              await _pixel(tester, _lit),
+              isNot(isSameColorAs(light)),
+              reason: 'join order $order',
+            );
+          }
+          expect(
+            await _pixel(tester, _lit),
+            isSameColorAs(scheme.surfaceContainerHigh),
+            reason: 'join order $order',
+          );
+        }
+
+        expect(
+          await _pixel(tester, const Offset(0, 22)),
+          isSameColorAs(scheme.onSurfaceVariant, threshold: 0.06),
+        );
+        expect(
+          await _pixel(tester, const Offset(4, 22)),
+          isSameColorAs(scheme.surfaceContainerHigh),
+        );
+        expect(
+          await paintedColorAtCenter(tester, _boundaryKey, _initials),
+          isSameColorAs(scheme.onSurfaceVariant),
+        );
+        final custom = tester.renderObject<RenderCustomPaint>(
+          find
+              .descendant(
+                of: find.byType(AppPebble),
+                matching: find.byType(CustomPaint),
+              )
+              .first,
+        );
+        expect(
+          custom,
+          paints..something((method, arguments) {
+            if (method != #drawRRect) return false;
+            final paint = arguments[1] as Paint;
+            expect(paint.color, isSameColorAs(scheme.onSurfaceVariant));
+            expect(paint.strokeWidth, AppSizes.borderDashed);
+            expect(paint.style, PaintingStyle.stroke);
+            return true;
+          }),
+        );
+        expect(_dashes(tester), 0);
+      });
+
+      testWidgets('unknown draws no badge, whatever the size ($name)', (
+        tester,
+      ) async {
+        for (final size in AppPebbleSize.values) {
+          await tester.pumpWidget(
+            _host(
+              _pebble(size: size, status: AppPebbleStatus.unknown),
+              theme: theme,
+            ),
+          );
+
+          expect(_away, findsNothing, reason: size.name);
+          expect(_admin, findsNothing, reason: size.name);
+        }
+      });
+
+      testWidgets('unknown and isYou together draw the solid ring in the ink '
+          'at the edge and keep the neutral fill ($name)', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _pebble(status: AppPebbleStatus.unknown, isYou: true),
+            theme: theme,
+            boundary: true,
+          ),
+        );
+
+        expect(_dashes(tester), 0);
+        expect(_outlineCalls(tester), [#drawRRect]);
+        expect(
+          await _pixel(tester, const Offset(1, 22)),
+          isSameColorAs(scheme.onSurface),
+        );
+        expect(
+          await _pixel(tester, const Offset(5, 22)),
+          isSameColorAs(scheme.surfaceContainerHigh),
+        );
+        expect(
+          await paintedColorAtCenter(tester, _boundaryKey, _initials),
+          isSameColorAs(scheme.onSurfaceVariant),
+        );
+      });
+
       testWidgets('isYou on a filled pebble draws a dark 2 px ring inset by '
           '2 px and keeps the fill ($name)', (tester) async {
         await tester.pumpWidget(
@@ -475,6 +599,27 @@ void main() {
       ]);
     });
 
+    testWidgets('home, invited and unknown differ by what is painted, not by '
+        'colour: no ring, a dashed ring, a solid ring', (tester) async {
+      Future<(List<Symbol>, Object?)> painted(AppPebbleStatus status) async {
+        await tester.pumpWidget(_host(_pebble(status: status)));
+        return (
+          _outlineCalls(tester),
+          (_face(tester).decoration as BoxDecoration).color,
+        );
+      }
+
+      final (home, _) = await painted(AppPebbleStatus.home);
+      final (invited, _) = await painted(AppPebbleStatus.invited);
+      final (unknown, unknownFill) = await painted(AppPebbleStatus.unknown);
+
+      expect(home, isEmpty);
+      expect(invited, everyElement(#drawPath));
+      expect(invited, isNotEmpty);
+      expect(unknown, [#drawRRect]);
+      expect(unknownFill, isNotNull);
+    });
+
     testWidgets('the badges are circles', (tester) async {
       await tester.pumpWidget(
         _host(_pebble(status: AppPebbleStatus.away, isAdmin: true)),
@@ -527,6 +672,10 @@ void main() {
       expect(_admin, findsNothing);
 
       await tester.pumpWidget(_host(_pebble(status: AppPebbleStatus.invited)));
+      expect(_away, findsNothing);
+      expect(_admin, findsNothing);
+
+      await tester.pumpWidget(_host(_pebble(status: AppPebbleStatus.unknown)));
       expect(_away, findsNothing);
       expect(_admin, findsNothing);
 
@@ -586,6 +735,27 @@ void main() {
   });
 
   group('semantics', () {
+    testWidgets('an unknown member is one image named generically by the '
+        'caller', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          _pebble(
+            initials: 'R',
+            status: AppPebbleStatus.unknown,
+            label: 'Roommate 1',
+          ),
+        ),
+      );
+
+      final labeled = _nodes(tester).where((node) => node.label.isNotEmpty);
+      expect(labeled, hasLength(1));
+      expect(labeled.single.label, 'Roommate 1');
+      expect(labeled.single.flagsCollection.isImage, isTrue);
+      expect(find.bySemanticsLabel('R'), findsNothing);
+      handle.dispose();
+    });
+
     testWidgets('is one image named by the label, drawn parts excluded', (
       tester,
     ) async {
@@ -740,6 +910,16 @@ void main() {
       expect(dashed.shouldRepaint(solid), isTrue);
     });
 
+    testWidgets('repaints when the ring turns from dashed to solid, unknown '
+        'to invited', (tester) async {
+      await tester.pumpWidget(_host(_pebble(status: AppPebbleStatus.unknown)));
+      final solid = painterOf(tester);
+      await tester.pumpWidget(_host(_pebble(status: AppPebbleStatus.invited)));
+      final dashed = painterOf(tester);
+
+      expect(dashed.shouldRepaint(solid), isTrue);
+    });
+
     testWidgets('repaints for another corner radius, not for the same look', (
       tester,
     ) async {
@@ -777,6 +957,10 @@ void main() {
                 scheme.onSurfaceVariant,
                 card.value,
               ),
+            'onSurfaceVariant (unknown)/body': (
+              scheme.onSurfaceVariant,
+              scheme.surfaceContainerHigh,
+            ),
           },
           minimum: 4.5,
           reason: name,
@@ -802,7 +986,12 @@ void main() {
                 card.value,
               ),
               'you ring (invited)/${card.key}': (scheme.onSurface, card.value),
+              'unknown ring/${card.key}': (scheme.onSurfaceVariant, card.value),
             },
+            'you ring (unknown)/body': (
+              scheme.onSurface,
+              scheme.surfaceContainerHigh,
+            ),
             for (final (i, pebble) in colors.lights.indexed)
               'you ring/${AppColors.lightNames[i]}': (colors.onLight, pebble),
           },
@@ -1008,10 +1197,12 @@ void main() {
       ('home', AppPebbleStatus.home, false, false),
       ('away', AppPebbleStatus.away, false, false),
       ('invited', AppPebbleStatus.invited, false, false),
+      ('unknown', AppPebbleStatus.unknown, false, false),
       ('you', AppPebbleStatus.home, false, true),
       ('admin', AppPebbleStatus.home, true, false),
       ('you + away + admin', AppPebbleStatus.away, true, true),
       ('you + invited + admin', AppPebbleStatus.invited, true, true),
+      ('you + unknown + admin', AppPebbleStatus.unknown, true, true),
     ];
     const worstInitials = ['A', 'MW', 'Á', 'Ñ'];
     const scales = [1.0, 1.01, 1.15, 1.3, 1.5, 2.0];
@@ -1135,6 +1326,7 @@ void main() {
             for (final status in [
               AppPebbleStatus.home,
               AppPebbleStatus.invited,
+              AppPebbleStatus.unknown,
             ]) {
               await pumpPebble(
                 tester,
