@@ -583,13 +583,14 @@
       "key": "none",
       "stories": [
         "Atoms/AppGlassGroup/screen-glass",
-        "Atoms/AppGlassGroup/screen-reduce-transparency"
+        "Atoms/AppGlassGroup/screen-reduce-transparency",
+        "Atoms/AppGlassGroup/hidden-tab-glass"
       ],
       "notes": [
         "Placed once per screen above its glass surfaces. It is a BackdropGroup: every glass surface below it filters the same BackdropKey, so Impeller reads the backdrop once and, since the filters are equal, blurs it once for all of them. Skia ignores the key and filters each surface on its own.",
-        "Debug builds fail with a FlutterError when a fourth glass surface mounts in one group. The rule 'none inside a scrolling list' is documented, not checked, since a group may sit inside a scroll view itself.",
+        "Debug builds fail with a FlutterError when a fourth glass surface mounts in one group. Only visible surfaces count: a surface under a disabled TickerMode (a tab that an indexed stack keeps mounted and hides) leaves the count and returns to it when the tab shows again, checked at the end of the frame because the tab that hides and the tab that shows update in no fixed order. The rule 'none inside a scrolling list' is documented, not checked, since a group may sit inside a scroll view itself.",
         "The surfaces of one group must not overlap: Impeller blurs the shared backdrop once, so where two overlap only one filter shows.",
-        "The stories show the three surfaces a screen may have (nav bar, callout, presence switch) over the four Air lights, and the same screen with reduce transparency, where all three are Clay."
+        "The stories show the three surfaces a screen may have (nav bar, callout, presence switch) over the four Air lights, the same screen with reduce transparency, where all three are Clay, and a hidden tab with three more glass surfaces mounted beside the visible one, which the budget does not count."
       ]
     },
     {

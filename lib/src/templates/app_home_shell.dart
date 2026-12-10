@@ -48,7 +48,10 @@ import 'package:material_ui/material_ui.dart';
 /// **Glass.** The shell puts the screen's `AppGlassGroup` around the body and
 /// the nav bar, so their glass shares one backdrop read. The nav bar is one of
 /// the three glass surfaces of a screen, which leaves two for a tab body and
-/// its snackbars; a tab body puts no `AppGlassGroup` of its own. The round
+/// its snackbars; a tab body puts no `AppGlassGroup` of its own. The budget
+/// counts the surfaces the person can see, so a router that keeps every tab
+/// mounted (`StatefulShellRoute.indexedStack`) may hold glass in the tabs it
+/// hides, as long as it turns their `TickerMode` off. The round
 /// buttons of the top bar have a group of their own (see [AppTopBar]).
 ///
 /// **Tab change.** When [selectedIndex] changes, the body fades in over

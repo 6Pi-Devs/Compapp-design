@@ -741,6 +741,47 @@ void main() {
       expect(tester.takeException(), isNotNull, reason: 'a fourth asserts');
     });
 
+    testWidgets('keeps the glass of a hidden tab out of the budget', (
+      tester,
+    ) async {
+      Widget glassTab(int tab, {required bool visible}) => Offstage(
+        offstage: !visible,
+        child: TickerMode(
+          enabled: visible,
+          child: Column(
+            children: [
+              for (var i = 0; i < 2; i++)
+                AppGlass(
+                  child: SizedBox(height: 48, child: Text('Tab $tab $i')),
+                ),
+            ],
+          ),
+        ),
+      );
+
+      Widget body(int selected) => Stack(
+        key: const Key('test.body'),
+        children: [
+          for (var t = 0; t < 2; t++) glassTab(t, visible: t == selected),
+        ],
+      );
+
+      await _pump(
+        tester,
+        _Tabs(
+          builder: (selected, select) => _shell(
+            tester,
+            selectedIndex: selected,
+            onTabSelected: select,
+            body: body(selected),
+          ),
+        ),
+      );
+      await tester.tap(_nav('tasks'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
     for (final reduced in [false, true]) {
       testWidgets(
         'a tab change fades the body in${reduced ? ' (reduce '

@@ -19,8 +19,9 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// It is the only widget that builds a `BackdropFilter`. Under an
 /// `AppGlassGroup` it shares the backdrop of the group and counts towards its
-/// budget of three surfaces (see [GlassGroupRegistry]); without one it reads
-/// the backdrop on its own.
+/// budget of three surfaces (see [GlassGroupRegistry]), while it is visible (a
+/// surface under a disabled `TickerMode`, such as a hidden tab, is not
+/// counted); without a group it reads the backdrop on its own.
 ///
 /// With reduce transparency or high contrast it is Clay ([ClayDecoration]):
 /// opaque, with a hairline and no blur.
@@ -71,21 +72,33 @@ class GlassSurface extends StatefulWidget {
 
 class _GlassSurfaceState extends State<GlassSurface> {
   GlassGroupRegistry? _group;
+  bool _visible = true;
+  bool _counted = false;
 
+  // A surface counts towards its group only while the person can see it: a
+  // tab that an indexed stack keeps mounted turns its TickerMode off.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final group = GlassGroupScope.maybeOf(context);
-    if (group == _group) return;
-    assert(
-      _group?.debugRemove(this) ?? true,
-      'a glass surface leaves its group',
-    );
-    _group = group;
-    assert(
-      group?.debugAdd(this) ?? true,
-      'a group holds at most ${GlassGroupRegistry.maxSurfaces} glass surfaces',
-    );
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (group != _group) {
+      _leaveGroup();
+      _group = group;
+      _visible = visible;
+      _joinGroup();
+    } else if (visible != _visible) {
+      _visible = visible;
+      if (visible) {
+        assert(
+          _showInGroup(),
+          'a group holds at most ${GlassGroupRegistry.maxSurfaces} glass '
+          'surfaces',
+        );
+      } else {
+        _leaveGroup();
+      }
+    }
   }
 
   // A surface leaves its group as soon as it leaves the tree, before the
@@ -93,20 +106,45 @@ class _GlassSurfaceState extends State<GlassSurface> {
   // subtree (an accessibility setting, a moved key) never counts both.
   @override
   void deactivate() {
-    assert(
-      _group?.debugRemove(this) ?? true,
-      'a glass surface leaves its group',
-    );
+    _leaveGroup();
     super.deactivate();
   }
 
   @override
   void activate() {
     super.activate();
+    _joinGroup();
+  }
+
+  void _joinGroup() {
+    if (!_visible || _counted) return;
     assert(
-      _group?.debugAdd(this) ?? true,
+      _addToGroup(),
       'a group holds at most ${GlassGroupRegistry.maxSurfaces} glass surfaces',
     );
+  }
+
+  void _leaveGroup() {
+    assert(_removeFromGroup(), 'a glass surface leaves its group');
+  }
+
+  bool _addToGroup() {
+    final group = _group;
+    if (group == null) return true;
+    _counted = true;
+    return group.debugAdd(this);
+  }
+
+  bool _showInGroup() {
+    final group = _group;
+    if (group == null) return true;
+    _counted = true;
+    return group.debugShow(this);
+  }
+
+  bool _removeFromGroup() {
+    _counted = false;
+    return _group?.debugRemove(this) ?? true;
   }
 
   @override
