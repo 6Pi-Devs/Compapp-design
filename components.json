@@ -584,7 +584,7 @@
       "stories": [
         "Atoms/AppGlassGroup/screen-glass",
         "Atoms/AppGlassGroup/screen-reduce-transparency",
-        "Atoms/AppGlassGroup/hidden-tab-glass"
+        "Atoms/AppGlassGroup/screen-hidden-tab"
       ],
       "notes": [
         "Placed once per screen above its glass surfaces. It is a BackdropGroup: every glass surface below it filters the same BackdropKey, so Impeller reads the backdrop once and, since the filters are equal, blurs it once for all of them. Skia ignores the key and filters each surface on its own.",

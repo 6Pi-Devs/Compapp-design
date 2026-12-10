@@ -22,7 +22,7 @@ WidgetbookComponent buildAppGlassGroup() {
           builder: (context) => _screen(look: look, surfaces: _maxSurfaces),
         ),
       WidgetbookUseCase(
-        name: 'hidden-tab-glass',
+        name: 'screen-hidden-tab',
         builder: (context) => _hiddenTab(),
       ),
     ],
