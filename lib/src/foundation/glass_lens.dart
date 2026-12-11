@@ -58,8 +58,11 @@ abstract final class GlassLens {
   static Future<void> _load() async {
     try {
       _program.value = await ui.FragmentProgram.fromAsset(asset);
-    } on Exception {
-      // A missing or uncompilable program leaves Glass on tier 1.
+      // A missing asset throws an Error and an uncompilable program an
+      // Exception: both must leave Glass on tier 1, so catch any object.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (_) {
+      // Stays on tier 1.
     }
   }
 }
