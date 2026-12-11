@@ -1715,6 +1715,42 @@
       ]
     },
     {
+      "id": "task-bubbles",
+      "level": "organism",
+      "class": "TaskBubbles",
+      "playground": "Organisms/TaskBubbles/playground",
+      "path": "organisms/task_bubbles.dart",
+      "props": [
+        { "name": "items", "type": "List<TaskBubbleView>", "required": true, "default": "the waiting tasks, at most 5 (asserted): each a TaskBubbleView with its id, its name, how long it has waited in words (ageLabel), its spoken label (semanticLabel, holding the full name) and daysWaiting, which sets its size" },
+        { "name": "caption", "type": "String", "required": true, "default": "the line under the bubbles that says what the size means; the only thing shown when the bubbles cannot fit" },
+        { "name": "width", "type": "double", "required": true, "default": "the width of the box the bubbles are packed in (no LayoutBuilder: the golden harness measures intrinsic sizes)" },
+        { "name": "onPop", "type": "ValueChanged<String>?", "required": false, "default": "null; called with the id of a popped task. Null disables the bubbles" },
+        { "name": "onCannotFit", "type": "ValueChanged<bool>?", "required": false, "default": "null; called after the frame with true when the bubbles cannot fit (text scale 1.5 or more, or a bubble wider than width) and with false when they fit again, only on a change, starting from fits" }
+      ],
+      "variants": ["one", "three", "five"],
+      "states": ["default", "reduced-motion"],
+      "semantics": "Each bubble is one button named by the semanticLabel of its TaskBubbleView (the full name and how long it has waited), with its visible text excluded, disabled when onPop is null. A bubble that pops leaves the semantics tree at once, and one that comes back because items kept it is a button again. The caption is plain text. The burst is a drawing and is not in the semantics",
+      "key": "task.bubble.<taskId> (each bubble)",
+      "notes": [
+        "The task bubbles of the Tasks artboard (Compapp-app#311, the feasibility row Task bubbles): a bubble grows with the days waited, from size.bubble-min (120) on its first day to size.bubble-max (190) at fullSizeDays (14), linearly (diameterOf). It is an ember-soft circle with a 2 px (size.border-emphasis) color.ember-edge rim, the name in font.label on two lines at most with an ellipsis and its age in font.caption, both ember-ink. The edge is decorative and does not carry 3:1: the fill and the label carry the button. ember-ink keeps 4.5:1 on ember-soft and on the edge in both themes (glasshouse_contrast_test). The caption is ink-muted font.caption on Air.",
+        "Packing: the internal CirclePacking places the bubbles with layout, once per list of ids, sizes and width, in a box as wide as width and as tall as the largest bubble or three times the area of the bubbles over the width, whichever is taller, so the packing stays feasible. The layout depends only on the bubbles and the width (a fixed seed), so the goldens hold still: the organism never animates the relaxation itself, it springs between settled layouts.",
+        "Pop, from the row Pop a bubble of the motion spec: a tap plays a medium haptic, reports the id through onPop and pops the bubble over motion.bubble-pop (420 ms, Cubic(0.3, 0, 0.8, 0.15)): it swells to 1.12 in the first 35%, bursts to 1.25 while it fades out by 55%, and from 35% to the end 16 ember particles (one CustomPainter for every burst, no saveLayer, no randomness) fly out from its rim by 60% of its diameter, alternately the full and three quarters of the way, and shrink to nothing. A second tap on a popping bubble is ignored. The app should remove the task in onPop: the others then spring from where they stand to the new layout on spring.reflow (200 / 0.8) at once, and the popped bubble keeps playing its pop at the place it stood although items dropped it (it is kept until the pop ends, then forgotten). A bubble that items still holds when its pop ends (the app kept the task) comes back on the appear animation. A new bubble appears at its place on spring.appear, from motion.pop-from-scale. The first build shows the layout at rest.",
+        "Reduce motion: no swell and no burst, the popped bubble fades out over motion.bubble-pop-reduced (150 ms), the others jump to the new layout (spring.reflow reduces to none) and a new bubble fades in over 150 ms. The reduced-motion stories hold the same static layout under AppAccessibilityScope.",
+        "Large text: the bubbles do not grow with text, so from text scale collapseTextScale (1.5), read with the probe Glasshouse uses, or when a bubble is wider than width, only the caption is shown and onCannotFit(true) tells the app to show the plain list of tasks instead. Every golden scenario at text scale 2.0 shows the caption alone. It reports after the frame, never during the build.",
+        "Duplicate ids are asserted in debug builds. Budget: one AnimationController for the reflow and one per popping or appearing bubble, all from the State's TickerProviderStateMixin, so they follow TickerMode, and all disposed with the widget (a finished pop is disposed after the frame). Nothing idles: at rest no ticker runs."
+      ],
+      "stories": [
+        "Organisms/TaskBubbles/one-default",
+        "Organisms/TaskBubbles/one-reduced-motion",
+        "Organisms/TaskBubbles/three-default",
+        "Organisms/TaskBubbles/three-reduced-motion",
+        "Organisms/TaskBubbles/five-default",
+        "Organisms/TaskBubbles/five-reduced-motion",
+        "Organisms/TaskBubbles/five-long-names",
+        "Organisms/TaskBubbles/three-spanish"
+      ]
+    },
+    {
       "id": "app-sheet",
       "level": "template",
       "class": "AppSheet",
