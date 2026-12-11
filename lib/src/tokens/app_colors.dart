@@ -11,6 +11,10 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.airLilac,
     required this.airSky,
     required this.airButter,
+    required this.airTintMorning,
+    required this.airTintDay,
+    required this.airTintEvening,
+    required this.airTintNight,
     required this.glass,
     required this.irisDeep,
     required this.onIrisMuted,
@@ -34,6 +38,10 @@ class AppColors extends ThemeExtension<AppColors> {
     airLilac: Color(0xFFCFC0FF),
     airSky: Color(0xFFB5DCFF),
     airButter: Color(0xFFFFE9A6),
+    airTintMorning: Color(0xFFFFD9B8),
+    airTintDay: Color(0xFFDCEBFF),
+    airTintEvening: Color(0xFFFFC8D8),
+    airTintNight: Color(0xFFD6CCFF),
     glass: Color(0x85FFFFFF),
     irisDeep: Color(0xFF3A1DB4),
     onIrisMuted: Color(0xFFE9E3FF),
@@ -57,6 +65,10 @@ class AppColors extends ThemeExtension<AppColors> {
     airLilac: Color(0xFF2A1D5E),
     airSky: Color(0xFF13284A),
     airButter: Color(0xFF332810),
+    airTintMorning: Color(0xFF3D2418),
+    airTintDay: Color(0xFF1A2C4A),
+    airTintEvening: Color(0xFF3E1A36),
+    airTintNight: Color(0xFF120C2E),
     glass: Color(0x1AFFFFFF),
     irisDeep: Color(0xFFC9BDFF),
     onIrisMuted: Color(0xFF2E1F70),
@@ -93,6 +105,13 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color airLilac;
   final Color airSky;
   final Color airButter;
+
+  /// The tint of each part of the day: the mesh lights lean towards it by
+  /// `AppDecor.airTint` when the app passes a daypart to `AppAirBackground`.
+  final Color airTintMorning;
+  final Color airTintDay;
+  final Color airTintEvening;
+  final Color airTintNight;
 
   /// Tint of the Glass material: white at 52%, at night white at 10%.
   final Color glass;
@@ -153,6 +172,10 @@ class AppColors extends ThemeExtension<AppColors> {
     'air-lilac': airLilac,
     'air-sky': airSky,
     'air-butter': airButter,
+    'air-tint-morning': airTintMorning,
+    'air-tint-day': airTintDay,
+    'air-tint-evening': airTintEvening,
+    'air-tint-night': airTintNight,
     'glass': glass,
     'iris-deep': irisDeep,
     'on-iris-muted': onIrisMuted,
@@ -188,6 +211,10 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? airLilac,
     Color? airSky,
     Color? airButter,
+    Color? airTintMorning,
+    Color? airTintDay,
+    Color? airTintEvening,
+    Color? airTintNight,
     Color? glass,
     Color? irisDeep,
     Color? onIrisMuted,
@@ -210,6 +237,10 @@ class AppColors extends ThemeExtension<AppColors> {
       airLilac: airLilac ?? this.airLilac,
       airSky: airSky ?? this.airSky,
       airButter: airButter ?? this.airButter,
+      airTintMorning: airTintMorning ?? this.airTintMorning,
+      airTintDay: airTintDay ?? this.airTintDay,
+      airTintEvening: airTintEvening ?? this.airTintEvening,
+      airTintNight: airTintNight ?? this.airTintNight,
       glass: glass ?? this.glass,
       irisDeep: irisDeep ?? this.irisDeep,
       onIrisMuted: onIrisMuted ?? this.onIrisMuted,
@@ -238,6 +269,10 @@ class AppColors extends ThemeExtension<AppColors> {
       airLilac: mix(airLilac, other.airLilac),
       airSky: mix(airSky, other.airSky),
       airButter: mix(airButter, other.airButter),
+      airTintMorning: mix(airTintMorning, other.airTintMorning),
+      airTintDay: mix(airTintDay, other.airTintDay),
+      airTintEvening: mix(airTintEvening, other.airTintEvening),
+      airTintNight: mix(airTintNight, other.airTintNight),
       glass: mix(glass, other.glass),
       irisDeep: mix(irisDeep, other.irisDeep),
       onIrisMuted: mix(onIrisMuted, other.onIrisMuted),

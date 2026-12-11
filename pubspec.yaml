@@ -26,6 +26,9 @@ flutter:
     - fonts/OFL-Figtree.txt
     - fonts/OFL-Unbounded.txt
 
+  shaders:
+    - shaders/air.frag
+
   # Variable fonts: fontWeight drives the wght axis, so one file serves every
   # weight. Unbounded covers 200 to 900, Figtree 300 to 900.
   fonts:

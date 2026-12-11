@@ -28,6 +28,7 @@ export 'src/models/activity_list_view.dart';
 export 'src/models/activity_text.dart';
 export 'src/models/activity_tone.dart';
 export 'src/models/activity_view.dart';
+export 'src/models/app_daypart.dart';
 export 'src/models/app_empty_illustration.dart';
 export 'src/models/app_icons.dart';
 export 'src/models/calendar_event_kind.dart';

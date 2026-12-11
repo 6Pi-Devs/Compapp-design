@@ -8,6 +8,10 @@ abstract final class AppDecor {
   /// liquid's colour (`decor.liquid-back`).
   static const double liquidBack = 0.45;
 
+  /// How far each mesh light of the Air ground leans towards the tint of the
+  /// daypart, `AppColors.airTintMorning` and the others (`decor.air-tint`).
+  static const double airTint = 0.3;
+
   /// Liquid of someone else's item on Clay, as a share of the holder's light
   /// (iris without a holder) over clay (`decor.liquid-tint`).
   static const double liquidTint = 0.24;
@@ -123,6 +127,7 @@ abstract final class AppDecor {
   static const Map<String, double> values = {
     'room-edge': roomEdge,
     'liquid-back': liquidBack,
+    'air-tint': airTint,
     'liquid-tint': liquidTint,
     'wire-face': wireFace,
     'wire-floor': wireFloor,
