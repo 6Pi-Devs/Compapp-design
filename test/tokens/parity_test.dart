@@ -600,6 +600,14 @@ void main() {
       AppMaterials.values['glass-saturation'],
       valueOf(material, 'glass-saturation'),
     );
+    expect(
+      AppMaterials.values['glass-lens-band'],
+      _px(valueOf(material, 'glass-lens-band')),
+    );
+    expect(
+      AppMaterials.values['glass-lens-strength'],
+      _px(valueOf(material, 'glass-lens-strength')),
+    );
   });
 
   test('opacity matches AppOpacity', () {

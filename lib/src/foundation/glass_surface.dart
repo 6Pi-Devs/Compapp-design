@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/glass_group_registry.dart';
+import 'package:compapp_design/src/foundation/glass_tier.dart';
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_materials.dart';
 import 'package:compapp_design/src/tokens/app_shadows.dart';
@@ -23,8 +24,13 @@ import 'package:material_ui/material_ui.dart';
 /// surface under a disabled `TickerMode`, such as a hidden tab, is not
 /// counted); without a group it reads the backdrop on its own.
 ///
+/// Tier 2, where the engine can run a shader as an image filter (Impeller):
+/// once the lens program has loaded the backdrop filter is the `GlassLens` over
+/// [filter], which adds a refraction along the edges to the same blur and
+/// saturation. Until then, and everywhere else, it is [filter].
+///
 /// With reduce transparency or high contrast it is Clay ([ClayDecoration]):
-/// opaque, with a hairline and no blur.
+/// opaque, with a hairline and no blur, whichever tier the engine allows.
 ///
 /// It clips [child] to its corners and is a transparent `Material`, so the
 /// ink of a button inside shows on it. It adds no semantics.
@@ -175,8 +181,10 @@ class _GlassSurfaceState extends State<GlassSurface> {
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: BackdropFilter.grouped(
-          filter: GlassSurface.filter,
+        child: GlassTierBuilder(
+          tier1: GlassSurface.filter,
+          builder: (context, filter, child) =>
+              BackdropFilter.grouped(filter: filter, child: child),
           child: CustomPaint(
             painter: _GlassFillPainter(
               borderRadius: borderRadius,
