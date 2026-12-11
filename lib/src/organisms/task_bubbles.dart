@@ -1,0 +1,579 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
+import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
+import 'package:compapp_design/src/foundation/circle_packing.dart';
+import 'package:compapp_design/src/foundation/circle_packing_item.dart';
+import 'package:compapp_design/src/foundation/packed_circle.dart';
+import 'package:compapp_design/src/foundation/press_feedback.dart';
+import 'package:compapp_design/src/foundation/spring_motion.dart';
+import 'package:compapp_design/src/models/task_bubble_view.dart';
+import 'package:compapp_design/src/tokens/app_colors_context.dart';
+import 'package:compapp_design/src/tokens/app_motion.dart';
+import 'package:compapp_design/src/tokens/app_sizes.dart';
+import 'package:compapp_design/src/tokens/app_spacing.dart';
+import 'package:compapp_design/src/tokens/app_typography.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The tasks waiting to be done, as up to five bubbles that swell while they
+/// wait, with a [caption] under them that says what the size means.
+///
+/// A bubble grows with its `daysWaiting`, from `size.bubble-min` (120) on the
+/// day the task starts waiting to `size.bubble-max` (190) at [fullSizeDays]
+/// (see [diameterOf]). It is an ember-soft circle with an ember-edge rim, the
+/// name of the task on two lines at most and how long it has waited, both in
+/// ember-ink, and a button named by its `semanticLabel`, which holds the full
+/// name. The bubbles are packed in a box as wide as [width] by
+/// `CirclePacking`, in a layout that depends only on the bubbles and the
+/// width.
+///
+/// A tap swells the bubble, pops it in a burst of ember particles and fades
+/// it over `motion.bubble-pop` (420 ms), plays a medium haptic and reports
+/// the task through [onPop]. The popped bubble stays hidden while [items]
+/// still holds it: the app owns the removal. Once [items] drops it, the
+/// others re-pack on `spring.reflow`. Under reduce motion the bubble only
+/// fades out over 150 ms, the others jump to their new places, and a new
+/// bubble fades in over 150 ms.
+///
+/// From text scale [collapseTextScale] (1.5), or when a bubble is wider than
+/// [width], the bubbles cannot hold their text: only the caption is shown and
+/// [onCannotFit] reports `true` after the frame, so the app shows the plain
+/// list of tasks instead. It reports `false` when the bubbles fit again, and
+/// only on a change.
+class TaskBubbles extends StatefulWidget {
+  const new({
+    required this.items,
+    required this.caption,
+    required this.width,
+    this.onPop,
+    this.onCannotFit,
+    super.key,
+  }) : assert(
+         items.length <= CirclePacking.maxItems,
+         'TaskBubbles shows at most ${CirclePacking.maxItems} bubbles',
+       ),
+       assert(width > 0, 'The bubbles need a width');
+
+  /// The waiting tasks, at most [CirclePacking.maxItems].
+  final List<TaskBubbleView> items;
+
+  /// Says what the size of a bubble means ("Bigger bubbles have waited
+  /// longer").
+  final String caption;
+
+  /// The width of the box the bubbles are packed in.
+  final double width;
+
+  /// Called with the id of a popped task. Null disables the bubbles.
+  final ValueChanged<String>? onPop;
+
+  /// Called after the frame with `true` when the bubbles cannot fit, and with
+  /// `false` when they fit again.
+  final ValueChanged<bool>? onCannotFit;
+
+  /// Days of waiting at which a bubble reaches `size.bubble-max`.
+  static const int fullSizeDays = 14;
+
+  /// From this text scale up the bubbles give way to the plain list.
+  static const double collapseTextScale = 1.5;
+
+  /// The diameter of a bubble that has waited [daysWaiting] days.
+  static double diameterOf(int daysWaiting) => lerpDouble(
+    AppSizes.bubbleMin,
+    AppSizes.bubbleMax,
+    daysWaiting.clamp(0, fullSizeDays) / fullSizeDays,
+  )!;
+
+  @override
+  State<TaskBubbles> createState() => _TaskBubblesState();
+}
+
+/// The box is at least this many times the area of its bubbles, so the
+/// packing settles without overlaps.
+const double _boxPerBubbleArea = 3;
+
+/// The share of the pop spent swelling, and where the bubble has burst.
+const double _swellEnd = 0.35;
+const double _burstEnd = 0.55;
+const double _swellScale = 1.12;
+const double _burstScale = 1.25;
+
+/// How far a particle travels past the rim, and its starting radius, as
+/// shares of the diameter.
+const double _particleTravel = 0.6;
+const double _particleRadius = 0.04;
+
+const double _eighthTurn = math.pi / 8;
+const double _angleJitter = 0.1;
+const double _reachFar = 1;
+const double _reachNear = 0.75;
+
+/// The direction of each of the 16 particles of a burst, a sixteenth of a
+/// turn apart, alternately nudged either way.
+const List<double> _burstAngles = [
+  0 * _eighthTurn + _angleJitter,
+  1 * _eighthTurn - _angleJitter,
+  2 * _eighthTurn + _angleJitter,
+  3 * _eighthTurn - _angleJitter,
+  4 * _eighthTurn + _angleJitter,
+  5 * _eighthTurn - _angleJitter,
+  6 * _eighthTurn + _angleJitter,
+  7 * _eighthTurn - _angleJitter,
+  8 * _eighthTurn + _angleJitter,
+  9 * _eighthTurn - _angleJitter,
+  10 * _eighthTurn + _angleJitter,
+  11 * _eighthTurn - _angleJitter,
+  12 * _eighthTurn + _angleJitter,
+  13 * _eighthTurn - _angleJitter,
+  14 * _eighthTurn + _angleJitter,
+  15 * _eighthTurn - _angleJitter,
+];
+
+/// How far each particle of [_burstAngles] travels, as a share of
+/// [_particleTravel].
+const List<double> _burstReach = [
+  _reachFar, _reachNear, _reachFar, _reachNear, //
+  _reachFar, _reachNear, _reachFar, _reachNear, //
+  _reachFar, _reachNear, _reachFar, _reachNear, //
+  _reachFar, _reachNear, _reachFar, _reachNear, //
+];
+
+/// The padding of the text inside a bubble, as a share of its diameter: the
+/// sides of the square inscribed in the circle.
+const double _textInset = (1 - math.sqrt1_2) / 2;
+
+class _TaskBubblesState extends State<TaskBubbles>
+    with TickerProviderStateMixin {
+  /// 0 at the previous layout, 1 at the current one. Unbounded, so the spring
+  /// overshoots.
+  late final AnimationController _reflow = AnimationController.unbounded(
+    vsync: this,
+    value: 1,
+  );
+  final Map<String, AnimationController> _pops = {};
+  final Map<String, AnimationController> _appears = {};
+
+  List<(String, double)> _signature = const [];
+  double _signatureWidth = 0;
+  Map<String, Offset> _from = const {};
+  Map<String, Offset> _to = const {};
+  double _fromHeight = 0;
+  double _toHeight = 0;
+
+  bool _reportedCannotFit = false;
+  bool _cannotFit = false;
+  bool _reportScheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _relayout(animate: false);
+  }
+
+  @override
+  void didUpdateWidget(TaskBubbles oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final ids = {for (final item in widget.items) item.id};
+    for (final id in [..._pops.keys, ..._appears.keys]) {
+      if (!ids.contains(id)) {
+        _pops.remove(id)?.dispose();
+        _appears.remove(id)?.dispose();
+      }
+    }
+    _relayout(animate: true);
+  }
+
+  @override
+  void dispose() {
+    _reflow.dispose();
+    for (final controller in [..._pops.values, ..._appears.values]) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _tooWide => widget.items.any(
+    (item) => TaskBubbles.diameterOf(item.daysWaiting) > widget.width,
+  );
+
+  /// Packs the bubbles again when their ids, sizes or the width changed, and
+  /// springs every bubble that stays from where it is to its new place.
+  void _relayout({required bool animate}) {
+    final signature = [
+      for (final item in widget.items)
+        (item.id, TaskBubbles.diameterOf(item.daysWaiting)),
+    ];
+    if (listEquals(signature, _signature) && widget.width == _signatureWidth) {
+      return;
+    }
+    final now = _centresAt(_reflow.value);
+    final nowHeight = _heightAt(_reflow.value);
+    final previousIds = {for (final (id, _) in _signature) id};
+    _signature = signature;
+    _signatureWidth = widget.width;
+
+    if (signature.isEmpty || _tooWide) {
+      _from = _to = const {};
+      _fromHeight = _toHeight = 0;
+      return;
+    }
+    final height = _boxHeight(signature, widget.width);
+    final circles = CirclePacking.layout(
+      items: [for (final (id, d) in signature) CirclePackingItem(id, d)],
+      width: widget.width,
+      height: height,
+    );
+    _to = {for (final circle in circles) circle.id: _centreOf(circle)};
+    _toHeight = height;
+    if (!animate || now.isEmpty) {
+      _from = _to;
+      _fromHeight = _toHeight;
+      _reflow.value = 1;
+      return;
+    }
+    _from = {for (final id in _to.keys) id: now[id] ?? _to[id]!};
+    _fromHeight = nowHeight;
+    for (final id in _to.keys) {
+      if (!previousIds.contains(id)) _appear(id);
+    }
+    _reflow.value = 0;
+    unawaited(
+      SpringMotion.animateTo(
+        context,
+        _reflow,
+        1,
+        spring: AppMotion.reflowSpring,
+      ),
+    );
+  }
+
+  static double _boxHeight(List<(String, double)> signature, double width) {
+    var area = 0.0;
+    var largest = 0.0;
+    for (final (_, d) in signature) {
+      area += math.pi * d * d / 4;
+      largest = math.max(largest, d);
+    }
+    return math.max(largest, _boxPerBubbleArea * area / width);
+  }
+
+  static Offset _centreOf(PackedCircle circle) => Offset(circle.x, circle.y);
+
+  Map<String, Offset> _centresAt(double t) => {
+    for (final MapEntry(key: id, value: to) in _to.entries)
+      id: Offset.lerp(_from[id] ?? to, to, t)!,
+  };
+
+  double _heightAt(double t) => lerpDouble(_fromHeight, _toHeight, t)!;
+
+  void _appear(String id) {
+    final controller = AnimationController.unbounded(vsync: this);
+    _appears[id] = controller;
+    unawaited(
+      SpringMotion.animateTo(
+        context,
+        controller,
+        1,
+        spring: AppMotion.appearSpring,
+      ),
+    );
+  }
+
+  void _pop(String id) {
+    final onPop = widget.onPop;
+    if (onPop == null || _pops.containsKey(id)) return;
+    final reduced = AccessibilityPreferences.reduceMotionOf(context);
+    final controller = AnimationController(
+      vsync: this,
+      duration: reduced
+          ? AppMotion.bubblePopReduced.duration
+          : AppMotion.bubblePop,
+    );
+    setState(() => _pops[id] = controller);
+    controller.forward();
+    unawaited(HapticFeedback.mediumImpact());
+    onPop(id);
+  }
+
+  bool _cannotFitIn(BuildContext context) {
+    final probe = AppTypography.labelSm.fontSize!;
+    return MediaQuery.textScalerOf(context).scale(probe) / probe >=
+            TaskBubbles.collapseTextScale ||
+        _tooWide;
+  }
+
+  void _report(bool cannotFit) {
+    _cannotFit = cannotFit;
+    if (cannotFit == _reportedCannotFit || _reportScheduled) return;
+    _reportScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _reportScheduled = false;
+      if (!mounted || _cannotFit == _reportedCannotFit) return;
+      _reportedCannotFit = _cannotFit;
+      widget.onCannotFit?.call(_cannotFit);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cannotFit = _cannotFitIn(context);
+    _report(cannotFit);
+    final caption = SizedBox(
+      width: widget.width,
+      child: Text(
+        widget.caption,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+    );
+    if (cannotFit || widget.items.isEmpty) return caption;
+
+    final reduced = AccessibilityPreferences.reduceMotionOf(context);
+    final colors = context.appColors;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.md,
+      children: [
+        AnimatedBuilder(
+          animation: Listenable.merge([
+            _reflow,
+            ..._pops.values,
+            ..._appears.values,
+          ]),
+          builder: (context, _) {
+            final centres = _centresAt(_reflow.value);
+            final bursts = <_Burst>[];
+            final bubbles = <Widget>[];
+            for (final item in widget.items) {
+              final centre = centres[item.id];
+              if (centre == null) continue;
+              final diameter = TaskBubbles.diameterOf(item.daysWaiting);
+              final pop = _pops[item.id];
+              if (pop != null && pop.isCompleted) continue;
+              final popT = pop == null
+                  ? 0.0
+                  : (reduced
+                        ? pop.value
+                        : AppMotion.bubblePopCurve.transform(pop.value));
+              final look = _PopLook.at(popT, reduced: reduced);
+              if (look.burst case final burst?) {
+                bursts.add(_Burst(centre, diameter, burst));
+              }
+              final appear = _appears[item.id]?.value ?? 1;
+              bubbles.add(
+                Positioned(
+                  key: ValueKey(item.id),
+                  left: centre.dx - diameter / 2,
+                  top: centre.dy - diameter / 2,
+                  width: diameter,
+                  height: diameter,
+                  child: IgnorePointer(
+                    ignoring: pop != null,
+                    child: ExcludeSemantics(
+                      excluding: pop != null,
+                      child: Opacity(
+                        opacity: (look.opacity * appear).clamp(0.0, 1.0),
+                        child: Transform.scale(
+                          scale:
+                              look.scale *
+                              (reduced
+                                  ? 1
+                                  : lerpDouble(
+                                      AppMotion.popFromScale,
+                                      1,
+                                      appear,
+                                    )!),
+                          child: _Bubble(
+                            item: item,
+                            diameter: diameter,
+                            onTap: widget.onPop == null
+                                ? null
+                                : () => _pop(item.id),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+            return SizedBox(
+              width: widget.width,
+              height: _heightAt(_reflow.value),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ...bubbles,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _BurstPainter(
+                          bursts: bursts,
+                          color: colors.ember,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        caption,
+      ],
+    );
+  }
+}
+
+/// How a bubble looks at a point `t` of its pop: it swells to [_swellScale],
+/// then bursts to [_burstScale] while it fades, and its particles fly from
+/// [_swellEnd] to the end. Reduced, it only fades.
+class _PopLook {
+  const new(this.scale, this.opacity, this.burst);
+
+  factory at(double t, {required bool reduced}) {
+    if (t == 0) return const _PopLook(1, 1, null);
+    if (reduced) return _PopLook(1, 1 - t, null);
+    if (t <= _swellEnd) {
+      return _PopLook(lerpDouble(1, _swellScale, t / _swellEnd)!, 1, null);
+    }
+    final burst = ((t - _swellEnd) / (_burstEnd - _swellEnd)).clamp(0.0, 1.0);
+    return _PopLook(
+      lerpDouble(_swellScale, _burstScale, burst)!,
+      1 - burst,
+      ((t - _swellEnd) / (1 - _swellEnd)).clamp(0.0, 1.0),
+    );
+  }
+
+  final double scale;
+  final double opacity;
+
+  /// How far the particles have flown, from 0 to 1, or null with no burst.
+  final double? burst;
+}
+
+class _Bubble extends StatelessWidget {
+  const new({required this.item, required this.diameter, required this.onTap});
+
+  final TaskBubbleView item;
+  final double diameter;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final text = Theme.of(context).textTheme;
+    return ClipOval(
+      child: PressFeedback(
+        key: Key('task.bubble.${item.id}'),
+        enabled: onTap != null,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: colors.emberSoft,
+            shape: CircleBorder(
+              side: BorderSide(
+                color: colors.emberEdge,
+                width: AppSizes.borderEmphasis,
+              ),
+            ),
+          ),
+          child: TextButton(
+            onPressed: onTap,
+            style: ButtonStyle(
+              fixedSize: WidgetStatePropertyAll(Size.square(diameter)),
+              padding: WidgetStatePropertyAll(
+                EdgeInsets.symmetric(
+                  horizontal: diameter * _textInset,
+                  vertical: AppSpacing.sm,
+                ),
+              ),
+              shape: const WidgetStatePropertyAll(CircleBorder()),
+              backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+              foregroundColor: WidgetStatePropertyAll(colors.emberInk),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Semantics(
+              label: item.semanticLabel,
+              excludeSemantics: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    item.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: text.labelLarge?.copyWith(color: colors.emberInk),
+                  ),
+                  Text(
+                    item.ageLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: text.bodySmall?.copyWith(color: colors.emberInk),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+@immutable
+class _Burst {
+  const new(this.centre, this.diameter, this.progress);
+
+  final Offset centre;
+  final double diameter;
+  final double progress;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Burst &&
+      other.centre == centre &&
+      other.diameter == diameter &&
+      other.progress == progress;
+
+  @override
+  int get hashCode => Object.hash(centre, diameter, progress);
+}
+
+/// Draws the particles of every bubble that is bursting: 16 ember dots that
+/// fly out from its rim and shrink to nothing.
+class _BurstPainter extends CustomPainter {
+  new({required this.bursts, required this.color});
+
+  final List<_Burst> bursts;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    for (final burst in bursts) {
+      final rim = burst.diameter / 2;
+      final travel = _particleTravel * burst.diameter * burst.progress;
+      final radius = _particleRadius * burst.diameter * (1 - burst.progress);
+      if (radius <= 0) continue;
+      for (var i = 0; i < _burstAngles.length; i++) {
+        final angle = _burstAngles[i];
+        final distance = rim + travel * _burstReach[i];
+        canvas.drawCircle(
+          burst.centre + Offset(math.cos(angle), math.sin(angle)) * distance,
+          radius,
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BurstPainter oldDelegate) =>
+      color != oldDelegate.color || !listEquals(bursts, oldDelegate.bursts);
+}
