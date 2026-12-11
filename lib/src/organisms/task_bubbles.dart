@@ -32,11 +32,13 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// A tap swells the bubble, pops it in a burst of ember particles and fades
 /// it over `motion.bubble-pop` (420 ms), plays a medium haptic and reports
-/// the task through [onPop]. The popped bubble stays hidden while [items]
-/// still holds it: the app owns the removal. Once [items] drops it, the
-/// others re-pack on `spring.reflow`. Under reduce motion the bubble only
-/// fades out over 150 ms, the others jump to their new places, and a new
-/// bubble fades in over 150 ms.
+/// the task through [onPop]. The app should remove the task in [onPop]: the
+/// others re-pack on `spring.reflow` at once, and the popped bubble keeps
+/// playing its pop where it stood even though [items] dropped it. A bubble
+/// that [items] still holds when its pop ends (the app kept the task) comes
+/// back with the appear animation. Under reduce motion the bubble only fades
+/// out over 150 ms, the others jump to their new places, and a new bubble
+/// fades in over 150 ms.
 ///
 /// From text scale [collapseTextScale] (1.5), or when a bubble is wider than
 /// [width], the bubbles cannot hold their text: only the caption is shown and
@@ -156,6 +158,10 @@ class _TaskBubblesState extends State<TaskBubbles>
   final Map<String, AnimationController> _pops = {};
   final Map<String, AnimationController> _appears = {};
 
+  /// Popped bubbles that [TaskBubbles.items] dropped while their pop was
+  /// playing, with where they stood. Their controllers stay in [_pops].
+  final Map<String, (TaskBubbleView, Offset)> _leaving = {};
+
   List<(String, double)> _signature = const [];
   double _signatureWidth = 0;
   Map<String, Offset> _from = const {};
@@ -170,17 +176,29 @@ class _TaskBubblesState extends State<TaskBubbles>
   @override
   void initState() {
     super.initState();
+    assert(_hasUniqueIds, _uniqueIdsMessage);
     _relayout(animate: false);
   }
 
   @override
   void didUpdateWidget(TaskBubbles oldWidget) {
     super.didUpdateWidget(oldWidget);
+    assert(_hasUniqueIds, _uniqueIdsMessage);
     final ids = {for (final item in widget.items) item.id};
+    final centres = _centresAt(_reflow.value);
     for (final id in [..._pops.keys, ..._appears.keys]) {
-      if (!ids.contains(id)) {
+      if (ids.contains(id)) {
+        _leaving.remove(id);
+        continue;
+      }
+      _appears.remove(id)?.dispose();
+      if (_leaving.containsKey(id)) continue;
+      final centre = centres[id];
+      final item = oldWidget.items.where((item) => item.id == id).firstOrNull;
+      if (_pops.containsKey(id) && centre != null && item != null) {
+        _leaving[id] = (item, centre);
+      } else {
         _pops.remove(id)?.dispose();
-        _appears.remove(id)?.dispose();
       }
     }
     _relayout(animate: true);
@@ -194,6 +212,11 @@ class _TaskBubblesState extends State<TaskBubbles>
     }
     super.dispose();
   }
+
+  static const String _uniqueIdsMessage = 'The bubbles need unique ids';
+
+  bool get _hasUniqueIds =>
+      {for (final item in widget.items) item.id}.length == widget.items.length;
 
   bool get _tooWide => widget.items.any(
     (item) => TaskBubbles.diameterOf(item.daysWaiting) > widget.width,
@@ -292,10 +315,28 @@ class _TaskBubblesState extends State<TaskBubbles>
           ? AppMotion.bubblePopReduced.duration
           : AppMotion.bubblePop,
     );
+    controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) _popEnded(id, controller);
+    });
     setState(() => _pops[id] = controller);
     controller.forward();
     unawaited(HapticFeedback.mediumImpact());
     onPop(id);
+  }
+
+  /// Forgets a finished pop. A task the list still holds comes back.
+  void _popEnded(String id, AnimationController controller) {
+    if (!mounted || _pops[id] != controller) return;
+    final kept = widget.items.any((item) => item.id == id);
+    setState(() {
+      _pops.remove(id);
+      _leaving.remove(id);
+      if (kept) {
+        _appears.remove(id)?.dispose();
+        _appear(id);
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
   }
 
   bool _cannotFitIn(BuildContext context) {
@@ -317,6 +358,62 @@ class _TaskBubblesState extends State<TaskBubbles>
     });
   }
 
+  double get _leavingBottom => _leaving.values.fold(
+    0,
+    (bottom, (TaskBubbleView, Offset) leaving) => math.max(
+      bottom,
+      leaving.$2.dy + TaskBubbles.diameterOf(leaving.$1.daysWaiting) / 2,
+    ),
+  );
+
+  /// The bubble of [item] centred on [centre] as its pop and appear
+  /// animations leave it, adding its burst to [bursts] while it flies.
+  Widget _placed(
+    TaskBubbleView item,
+    Offset centre,
+    bool reduced,
+    List<_Burst> bursts,
+  ) {
+    final diameter = TaskBubbles.diameterOf(item.daysWaiting);
+    final pop = _pops[item.id];
+    final popT = pop == null
+        ? 0.0
+        : (reduced ? pop.value : AppMotion.bubblePopCurve.transform(pop.value));
+    final look = _PopLook.at(popT, reduced: reduced);
+    if (look.burst case final burst?) {
+      bursts.add(_Burst(centre, diameter, burst));
+    }
+    final appear = _appears[item.id]?.value ?? 1;
+    return Positioned(
+      key: ValueKey(item.id),
+      left: centre.dx - diameter / 2,
+      top: centre.dy - diameter / 2,
+      width: diameter,
+      height: diameter,
+      child: IgnorePointer(
+        ignoring: pop != null,
+        child: ExcludeSemantics(
+          excluding: pop != null,
+          child: Opacity(
+            opacity: (look.opacity * appear).clamp(0.0, 1.0),
+            child: Transform.scale(
+              scale:
+                  look.scale *
+                  (reduced
+                      ? 1
+                      : lerpDouble(AppMotion.popFromScale, 1, appear)!),
+              child: _Bubble(
+                item: item,
+                diameter: diameter,
+                onTap: widget.onPop == null ? null : () => _pop(item.id),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cannotFit = _cannotFitIn(context);
@@ -329,7 +426,7 @@ class _TaskBubblesState extends State<TaskBubbles>
             ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
     );
-    if (cannotFit || widget.items.isEmpty) return caption;
+    if (cannotFit || (widget.items.isEmpty && _leaving.isEmpty)) return caption;
 
     final reduced = AccessibilityPreferences.reduceMotionOf(context);
     final colors = context.appColors;
@@ -351,59 +448,14 @@ class _TaskBubblesState extends State<TaskBubbles>
             for (final item in widget.items) {
               final centre = centres[item.id];
               if (centre == null) continue;
-              final diameter = TaskBubbles.diameterOf(item.daysWaiting);
-              final pop = _pops[item.id];
-              if (pop != null && pop.isCompleted) continue;
-              final popT = pop == null
-                  ? 0.0
-                  : (reduced
-                        ? pop.value
-                        : AppMotion.bubblePopCurve.transform(pop.value));
-              final look = _PopLook.at(popT, reduced: reduced);
-              if (look.burst case final burst?) {
-                bursts.add(_Burst(centre, diameter, burst));
-              }
-              final appear = _appears[item.id]?.value ?? 1;
-              bubbles.add(
-                Positioned(
-                  key: ValueKey(item.id),
-                  left: centre.dx - diameter / 2,
-                  top: centre.dy - diameter / 2,
-                  width: diameter,
-                  height: diameter,
-                  child: IgnorePointer(
-                    ignoring: pop != null,
-                    child: ExcludeSemantics(
-                      excluding: pop != null,
-                      child: Opacity(
-                        opacity: (look.opacity * appear).clamp(0.0, 1.0),
-                        child: Transform.scale(
-                          scale:
-                              look.scale *
-                              (reduced
-                                  ? 1
-                                  : lerpDouble(
-                                      AppMotion.popFromScale,
-                                      1,
-                                      appear,
-                                    )!),
-                          child: _Bubble(
-                            item: item,
-                            diameter: diameter,
-                            onTap: widget.onPop == null
-                                ? null
-                                : () => _pop(item.id),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
+              bubbles.add(_placed(item, centre, reduced, bursts));
+            }
+            for (final (item, centre) in _leaving.values) {
+              bubbles.add(_placed(item, centre, reduced, bursts));
             }
             return SizedBox(
               width: widget.width,
-              height: _heightAt(_reflow.value),
+              height: math.max(_heightAt(_reflow.value), _leavingBottom),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [

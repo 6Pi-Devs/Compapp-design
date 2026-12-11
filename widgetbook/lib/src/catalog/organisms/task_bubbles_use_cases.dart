@@ -72,9 +72,9 @@ const List<_Task> _longTasks = [
 
 /// One story per number of bubbles and state, the five with long names and
 /// three in Spanish. Each has a fixed width ([barStoryWidth]) and the packed
-/// layout at rest; a tap pops a bubble for real, and it stays hidden, as the
-/// app owns the removal. At text scale 2.0 every golden shows the caption
-/// alone, the signal for the app's plain list.
+/// layout at rest; a tap pops a bubble for real, and as these stories keep
+/// the task, it comes back once the pop ends. At text scale 2.0 every golden
+/// shows the caption alone, the signal for the app's plain list.
 WidgetbookComponent buildTaskBubbles() {
   return WidgetbookComponent(
     name: 'TaskBubbles',
