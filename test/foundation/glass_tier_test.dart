@@ -271,5 +271,87 @@ void main() {
 
       expect(panes.last.top, before.top + 40 * tester.view.devicePixelRatio);
     });
+
+    testWidgets('follows a move that does not repaint the surface', (
+      tester,
+    ) async {
+      final panes = <ui.Rect>[];
+      ui.ImageFilter lens(ui.Rect pane) {
+        panes.add(pane);
+        return _tier2;
+      }
+
+      final offset = ValueNotifier<double>(0);
+      addTearDown(offset.dispose);
+      await tester.pumpWidget(
+        host(
+          GlassTierOverride(
+            supported: true,
+            tier2: lens,
+            child: ValueListenableBuilder<double>(
+              valueListenable: offset,
+              child: const RepaintBoundary(
+                child: SizedBox(
+                  height: 60,
+                  child: GlassSurface(
+                    borderRadius: _radius,
+                    child: SizedBox.expand(),
+                  ),
+                ),
+              ),
+              builder: (context, dy, child) =>
+                  Transform.translate(offset: Offset(0, dy), child: child),
+            ),
+          ),
+        ),
+      );
+      await _settle(tester);
+      final before = panes.last;
+
+      offset.value = 40;
+      await tester.pump();
+      await _settle(tester);
+
+      expect(panes.last.top, before.top + 40 * tester.view.devicePixelRatio);
+    });
+
+    testWidgets('measures a pane under a scale at its scaled size', (
+      tester,
+    ) async {
+      final panes = <ui.Rect>[];
+      ui.ImageFilter lens(ui.Rect pane) {
+        panes.add(pane);
+        return _tier2;
+      }
+
+      await tester.pumpWidget(
+        host(
+          GlassTierOverride(
+            supported: true,
+            tier2: lens,
+            child: Center(
+              child: Transform.scale(
+                scale: 0.5,
+                child: const SizedBox(
+                  width: 200,
+                  height: 100,
+                  child: GlassSurface(
+                    borderRadius: _radius,
+                    child: SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await _settle(tester);
+
+      final shown = tester.getRect(find.byType(GlassSurface));
+      final ratio = tester.view.devicePixelRatio;
+      expect(shown.width, 100);
+      expect(panes.last.width, shown.width * ratio);
+      expect(panes.last.height, shown.height * ratio);
+    });
   });
 }

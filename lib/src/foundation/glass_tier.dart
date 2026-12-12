@@ -21,9 +21,9 @@ typedef GlassBackdropBuilder = Widget Function(
 /// backdrop read. Tier 2, where the engine can run a shader as an image filter
 /// (Impeller) and the lens program has loaded, is the lens over [tier1] built
 /// from the rect of this surface and not grouped, so each surface reads its own
-/// backdrop and the lens bends its own edges. The rect is measured after the
-/// frame that paints it, so a surface is tier 1 until the first measure and
-/// follows a move or a resize a frame late.
+/// backdrop and the lens bends its own edges. The rect is measured after each
+/// frame while a lens can be used, so a surface is tier 1 until the first
+/// measure and follows a move or a resize a frame late.
 class GlassTierBuilder extends StatefulWidget {
   const new({
     required this.tier1,
@@ -130,8 +130,9 @@ class _Backdrop extends StatelessWidget {
 }
 
 /// Reports the rect of its child in logical pixels, in the space of the view,
-/// after each frame that paints it somewhere new. Silent while
-/// [onMeasured] is null.
+/// after each frame in which it is somewhere new, whether or not the frame
+/// painted it: a transform above a repaint boundary moves it without a paint.
+/// Silent while [onMeasured] is null.
 class _PaneProbe extends SingleChildRenderObjectWidget {
   const new({required this.onMeasured, required super.child});
 
@@ -152,6 +153,7 @@ class _RenderPaneProbe extends RenderProxyBox {
 
   ValueChanged<Rect>? _onMeasured;
   Rect? _reported;
+  bool _watching = false;
 
   ValueChanged<Rect>? get onMeasured => _onMeasured;
 
@@ -159,18 +161,35 @@ class _RenderPaneProbe extends RenderProxyBox {
     if (value == _onMeasured) return;
     _onMeasured = value;
     _reported = null;
-    markNeedsPaint();
+    if (attached) _watch();
   }
 
   @override
-  void paint(PaintingContext context, Offset offset) {
-    super.paint(context, offset);
-    if (_onMeasured == null) return;
-    final rect = localToGlobal(Offset.zero) & size;
-    if (rect == _reported) return;
-    _reported = rect;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (attached) _onMeasured?.call(rect);
-    });
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _watch();
+  }
+
+  void _watch() {
+    if (_watching || _onMeasured == null) return;
+    _watching = true;
+    SchedulerBinding.instance.addPostFrameCallback(_check);
+  }
+
+  void _check(Duration _) {
+    _watching = false;
+    final onMeasured = _onMeasured;
+    if (!attached || onMeasured == null) return;
+    if (hasSize) {
+      final rect = MatrixUtils.transformRect(
+        getTransformTo(null),
+        Offset.zero & size,
+      );
+      if (rect != _reported) {
+        _reported = rect;
+        onMeasured(rect);
+      }
+    }
+    _watch();
   }
 }
