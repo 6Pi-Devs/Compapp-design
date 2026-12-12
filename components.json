@@ -1016,7 +1016,7 @@
       "notes": [
         "Glasshouse (Compapp-design#61, the Dashboard, Tasks, Items, Calendar and Account artboards): the bar sits on Air with no hairline. The bell, the back button and the tab actions are AppButton.icon, Glass (iris for a primary action), 48 round; the account is an AppPebble s48. The round Glass buttons of one bar share an AppGlassGroup of their own, so they count towards the bar's three surfaces and not the screen's (the issue's 'the header buttons share the backdrop group'). Reduce transparency or high contrast: Clay.",
         "Board gap: the greeting of the home bar stays font.title where the Dashboard artboard draws a 23 px title: AppHomeShell keeps the bar on screen at every text scale, and a larger greeting at 2.0 pushes its buttons off a 568 phone. The tab and pushed titles are font.display (30/36), as the artboards. The caption over the greeting is new and optional, so the app keeps its current title and subtitle until it passes the home's name and a greeting.",
-        "The pushed bar puts the title beside the back button, as the Account artboard, instead of under it; the optional text action stays at the end of the row."
+        "The pushed bar puts the title beside the back button, as the Account artboard, instead of under it; the optional text action stays at the end of the row. The action takes the width of its label and the title the rest (TitleAction in foundation/), so a title that fits beside it stays on one line, as \"Invitations\" beside \"Invite\" on a 390 phone; when both do not fit, the action keeps at most 40% of the width (and at least its longest word) and the title wraps at word boundaries."
       ],
       "stories": [
         "Molecules/AppTopBar/home-default",
@@ -1025,6 +1025,7 @@
         "Molecules/AppTopBar/home-caption-disabled",
         "Molecules/AppTopBar/pushed-default",
         "Molecules/AppTopBar/pushed-long-text",
+        "Molecules/AppTopBar/pushed-short-title-action",
         "Molecules/AppTopBar/tab-default",
         "Molecules/AppTopBar/tab-long-text"
       ]

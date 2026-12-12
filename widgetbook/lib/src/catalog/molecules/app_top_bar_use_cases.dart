@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// One use case per bar and text: the plain bar and one with long Spanish-like
-/// text that has to wrap, each over the four Air lights so its Glass buttons
-/// show.
+/// text that has to wrap, and a pushed bar whose short title sits beside its
+/// action, each over the four Air lights so its Glass buttons show.
 WidgetbookComponent buildAppTopBar() {
   return WidgetbookComponent(
     name: 'AppTopBar',
@@ -24,6 +24,10 @@ WidgetbookComponent buildAppTopBar() {
             name: '${variant.name}-$state',
             builder: (context) => _onAir(_bar(context, variant, long: long)),
           ),
+      WidgetbookUseCase(
+        name: 'pushed-short-title-action',
+        builder: (context) => _onAir(_shortTitleAction(context)),
+      ),
       for (final (state, enabled) in const [
         ('caption-button', true),
         ('caption-disabled', false),
@@ -105,6 +109,15 @@ Widget _captionBar(
   me: _member(context, initials: 'A', joinOrder: 0),
   accountLabel: context.sample(en: 'Your account', es: 'Tu cuenta'),
   onAccount: _noop,
+);
+
+/// A title that fits beside a short action: both stay on one line.
+Widget _shortTitleAction(BuildContext context) => AppTopBar.pushed(
+  title: context.sample(en: 'Invitations', es: 'Invitaciones'),
+  backLabel: context.sample(en: 'Back', es: 'Atrás'),
+  onBack: _noop,
+  actionLabel: context.sample(en: 'Invite', es: 'Invitar'),
+  onAction: _noop,
 );
 
 Widget _bar(
