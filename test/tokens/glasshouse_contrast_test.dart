@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/air_lights.dart';
 import 'package:compapp_design/src/tokens/app_palette.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,8 @@ void main() {
   const minimum = 4.5;
 
   group('Clay boundary', _clayBoundary);
+
+  group('dayparts', _dayparts);
 
   group('light', () {
     const p = AppPalette.light;
@@ -171,6 +174,29 @@ void _clayBoundary() {
         greaterThanOrEqualTo(3),
       );
     });
+  }
+}
+
+/// Ink and ink-muted keep 4.5:1 on Air tinted for every daypart, in both
+/// themes: the ground and each light leaning towards the tint by
+/// `decor.air-tint`, bare and under Glass. The lean is an sRGB lerp, which is
+/// not linear in luminance, so each tinted light is checked, not the tints.
+void _dayparts() {
+  for (final (name, p, c) in [
+    ('light', AppPalette.light, AppColors.light),
+    ('night', AppPalette.dark, AppColors.dark),
+  ]) {
+    for (final daypart in AppDaypart.values) {
+      final air = [c.air, ...AirLights.of(c, daypart).all];
+      final glass = [
+        for (final backdrop in air) Color.alphaBlend(c.glass, backdrop),
+      ];
+      for (final (text, ink) in [('ink', p.ink), ('ink-muted', p.inkMuted)]) {
+        test('$text on ${daypart.name} Air and Glass reaches 4.5:1, $name', () {
+          expect(_worst(ink, [...air, ...glass]), greaterThanOrEqualTo(4.5));
+        });
+      }
+    }
   }
 }
 

@@ -109,9 +109,11 @@ abstract final class AppMotion {
   static const double floatDistance = 3;
 
   /// Idle life: the Air mesh drifts, one loop between [airDrift] and
-  /// [airDriftMax].
+  /// [airDriftMax]. Its time advances at most once per [airDriftFrame]
+  /// (about 15 fps).
   static const Duration airDrift = Duration(milliseconds: 16000);
   static const Duration airDriftMax = Duration(milliseconds: 24000);
+  static const Duration airDriftFrame = Duration(milliseconds: 66);
   static const Curve airDriftCurve = Curves.easeInOut;
   static const ReducedMotion airDriftReduced = ReducedMotion.none;
 

@@ -891,6 +891,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
   ],
   'AppAirBackground': [
     KnobCase(
+      'daypart',
+      'evening',
+      (t) => expect(_widget<AppAirBackground>(t).daypart, AppDaypart.evening),
+    ),
+    KnobCase(
       'viewport',
       'tablet',
       (t) => expect(

@@ -1,4 +1,10 @@
+import 'dart:ui' show FragmentProgram;
+
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/air_lights.dart';
+import 'package:compapp_design/src/foundation/air_mesh_painter.dart';
+import 'package:compapp_design/src/foundation/air_shader_loader.dart';
+import 'package:compapp_design/src/foundation/air_shader_painter.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +23,9 @@ Future<void> _pump(
   ThemeData? theme,
   bool? highContrast,
   bool? reduceTransparency,
+  bool? reduceMotion,
+  bool ticking = true,
+  AppDaypart? daypart,
   Widget? child,
 }) async {
   tester.view
@@ -28,16 +37,40 @@ Future<void> _pump(
     AppAccessibilityScope(
       highContrast: highContrast,
       reduceTransparency: reduceTransparency,
+      reduceMotion: reduceMotion,
       child: MaterialApp(
         theme: theme ?? CompappTheme.light,
-        home: RepaintBoundary(
-          key: _boundaryKey,
-          child: AppAirBackground(child: child),
+        home: TickerMode(
+          enabled: ticking,
+          child: RepaintBoundary(
+            key: _boundaryKey,
+            child: AppAirBackground(daypart: daypart, child: child),
+          ),
         ),
       ),
     ),
   );
 }
+
+/// The painter of the air, the still mesh or the drifting shader.
+CustomPainter? _painter(WidgetTester tester) => tester
+    .widget<CustomPaint>(
+      find.descendant(
+        of: find.byType(AppAirBackground),
+        matching: find.byType(CustomPaint),
+      ),
+    )
+    .painter;
+
+/// The real program, loaded from the asset of this package, where it has no
+/// `packages/compapp_design/` prefix.
+late final FragmentProgram _program;
+
+/// Hands the air the real program, as the loader of the app would.
+void _useShader() => AirShaderLoader.useLoaderForTesting(() async => _program);
+
+bool _drifting(WidgetTester tester) =>
+    tester.binding.transientCallbackCount > 0;
 
 Future<Color> _pixel(WidgetTester tester, Offset point) =>
     paintedColorAt(tester, _boundaryKey, point);
@@ -61,6 +94,10 @@ Future<Set<Color>> _paintedColors(WidgetTester tester) async =>
     (await paintedPixels(tester, _boundaryKey)).toSet();
 
 void main() {
+  setUpAll(() async {
+    _program = await FragmentProgram.fromAsset('shaders/air.frag');
+  });
+
   group('the mesh', () {
     testWidgets('fills its parent', (tester) async {
       await _pump(tester);
@@ -145,11 +182,11 @@ void main() {
       ('light', CompappTheme.light),
       ('dark', CompappTheme.dark),
     ]) {
-      for (final size in const [_phone, _tablet]) {
-        testWidgets(
-          'ink and ink-muted keep 4.5:1 on every painted pixel, $name, $size',
-          (tester) async {
-            await _pump(tester, size: size, theme: theme);
+      for (final daypart in [null, ...AppDaypart.values]) {
+        for (final size in const [_phone, _tablet]) {
+          testWidgets('ink and ink-muted keep 4.5:1 on every painted pixel, '
+              '$name, ${daypart?.name ?? 'untinted'}, $size', (tester) async {
+            await _pump(tester, size: size, theme: theme, daypart: daypart);
             final colors = await _paintedColors(tester);
             final scheme = theme.colorScheme;
 
@@ -162,10 +199,189 @@ void main() {
                   .reduce((a, b) => a < b ? a : b);
               expect(worst, greaterThanOrEqualTo(4.5), reason: text);
             }
-          },
-        );
+          });
+        }
       }
     }
+  });
+
+  group('the daypart', () {
+    for (final daypart in AppDaypart.values) {
+      testWidgets('leans each light towards the ${daypart.name} tint', (
+        tester,
+      ) async {
+        await _pump(tester, daypart: daypart);
+        final lights = AirLights.of(AppColors.light, daypart);
+
+        _expectColor(await _pixel(tester, const Offset(80, 80)), lights.peach);
+        _expectColor(
+          await _pixel(tester, const Offset(340, 330)),
+          lights.lilac,
+        );
+        expect(lights.peach, isNot(AppColors.light.airPeach));
+        _expectColor(
+          await _pixel(tester, const Offset(389, 0)),
+          AppColors.light.air,
+        );
+      });
+    }
+  });
+
+  group('the drift', () {
+    tearDown(() => AirShaderLoader.useLoaderForTesting(null));
+
+    testWidgets('draws the shader once it loads, ticking', (tester) async {
+      _useShader();
+      await _pump(tester);
+      await tester.pump();
+
+      expect(_painter(tester), isA<AirShaderPainter>());
+      expect(_drifting(tester), isTrue);
+    });
+
+    testWidgets('paints the lights at their places at time zero', (
+      tester,
+    ) async {
+      _useShader();
+      await _pump(tester);
+      await tester.pump();
+
+      final colors = CompappTheme.light.extension<AppColors>()!;
+      for (final (point, light) in [
+        (const Offset(80, 80), colors.airPeach),
+        (const Offset(340, 330), colors.airLilac),
+      ]) {
+        final pixel = await _pixel(tester, point);
+        for (final (a, e) in [
+          (pixel.r, light.r),
+          (pixel.g, light.g),
+          (pixel.b, light.b),
+        ]) {
+          expect(
+            (a - e).abs(),
+            lessThanOrEqualTo(AirShaderPainter.grain + _tolerance),
+          );
+        }
+      }
+    });
+
+    testWidgets('advances its time at most once per drift frame', (
+      tester,
+    ) async {
+      _useShader();
+      await _pump(tester);
+      await tester.pump();
+      final time = (_painter(tester)! as AirShaderPainter).time;
+      final seen = <Duration>[time.value];
+
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (time.value != seen.last) seen.add(time.value);
+      }
+
+      expect(seen.length, greaterThan(3));
+      for (var i = 1; i < seen.length; i++) {
+        expect(
+          seen[i] - seen[i - 1],
+          greaterThanOrEqualTo(AppMotion.airDriftFrame),
+        );
+      }
+    });
+
+    testWidgets('moves the pools as time goes by', (tester) async {
+      _useShader();
+      await _pump(tester);
+      await tester.pump();
+      final before = await _pixel(tester, const Offset(195, 200));
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(await _pixel(tester, const Offset(195, 200)), isNot(before));
+    });
+
+    testWidgets('stops ticking under a disabled TickerMode', (tester) async {
+      _useShader();
+      await _pump(tester, ticking: false);
+      await tester.pump();
+
+      expect(_drifting(tester), isFalse);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('stops when reduce motion turns on while it drifts', (
+      tester,
+    ) async {
+      _useShader();
+      await _pump(tester);
+      await tester.pump();
+      expect(_drifting(tester), isTrue);
+
+      await _pump(tester, reduceMotion: true);
+
+      expect(_drifting(tester), isFalse);
+      expect(_painter(tester), isA<AirMeshPainter>());
+    });
+  });
+
+  group('reduce motion', () {
+    tearDown(() => AirShaderLoader.useLoaderForTesting(null));
+
+    testWidgets('is the still mesh, with no ticker and no shader load', (
+      tester,
+    ) async {
+      var loads = 0;
+      AirShaderLoader.useLoaderForTesting(() async {
+        loads++;
+        return _program;
+      });
+      await _pump(tester, reduceMotion: true);
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(_painter(tester), isA<AirMeshPainter>());
+      expect(_drifting(tester), isFalse);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(loads, 0);
+    });
+  });
+
+  group('a shader that does not load', () {
+    tearDown(() => AirShaderLoader.useLoaderForTesting(null));
+
+    for (final (name, loader)
+        in <(String, Future<FragmentProgram?> Function())>[
+          ('returns null', () async => null),
+          ('throws', () async => throw Exception('no shader support')),
+        ]) {
+      testWidgets('keeps the still mesh when the loader $name', (tester) async {
+        AirShaderLoader.useLoaderForTesting(loader);
+        await _pump(tester);
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(_painter(tester), isA<AirMeshPainter>());
+        expect(_drifting(tester), isFalse);
+        _expectColor(
+          await _pixel(tester, const Offset(80, 80)),
+          AppColors.light.airPeach,
+        );
+      });
+    }
+
+    testWidgets('is tried again by the next air', (tester) async {
+      var loads = 0;
+      AirShaderLoader.useLoaderForTesting(() async {
+        loads++;
+        return null;
+      });
+      await _pump(tester);
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester);
+      await tester.pump();
+
+      expect(loads, 2);
+    });
   });
 
   group('the fallback', () {
