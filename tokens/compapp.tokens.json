@@ -314,6 +314,8 @@
   },
   "material": {
     "glass-blur": { "$type": "dimension", "$value": "22px", "$description": "blur sigma of the backdrop under Glass, the CSS blur(22px); never more, it is the performance budget of Glass" },
-    "glass-saturation": { "$type": "number", "$value": 1.7, "$description": "saturation of the blurred backdrop under Glass, the CSS saturate(1.7), applied after the blur" }
+    "glass-saturation": { "$type": "number", "$value": 1.7, "$description": "saturation of the blurred backdrop under Glass, the CSS saturate(1.7), applied after the blur" },
+    "glass-lens-band": { "$type": "dimension", "$value": "16px", "$description": "width of the band along the edges of Glass where the tier 2 lens bends the backdrop; the middle of the pane is not touched" },
+    "glass-lens-strength": { "$type": "dimension", "$value": "5px", "$description": "how far the tier 2 lens takes the backdrop from, on the edge itself; it fades to nothing at the inner end of glass-lens-band" }
   }
 }
