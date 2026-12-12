@@ -12,13 +12,13 @@ abstract final class GlassLens {
 
   /// The floats `ImageFilter.shader` reserves: the engine writes the size of
   /// the filter input there (`uniform vec2 u_size`).
-  static const int _bandUniform = 2;
-  static const int _strengthUniform = 3;
+  static const int _paneUniform = 2;
+  static const int _bandUniform = 6;
+  static const int _strengthUniform = 7;
 
   static final ValueNotifier<ui.FragmentProgram?> _program = ValueNotifier(
     null,
   );
-  static final Map<(ui.ImageFilter, double), ui.ImageFilter> _filters = {};
   static bool _started = false;
 
   /// The lens program, null until it has loaded. Reading it starts the load,
@@ -31,26 +31,45 @@ abstract final class GlassLens {
     return _program;
   }
 
-  /// The shader of [program] with the lens tokens in device pixels at
-  /// [pixelRatio].
+  /// The rect of a pane in device pixels: its [origin] and [size] in logical
+  /// pixels, scaled by [pixelRatio].
+  static ui.Rect paneRect(ui.Offset origin, ui.Size size, double pixelRatio) {
+    return ui.Rect.fromLTWH(
+      origin.dx * pixelRatio,
+      origin.dy * pixelRatio,
+      size.width * pixelRatio,
+      size.height * pixelRatio,
+    );
+  }
+
+  /// The shader of [program] for the pane at [pane] (device pixels) with the
+  /// lens tokens in device pixels at [pixelRatio].
   static ui.FragmentShader shader(
     ui.FragmentProgram program, {
+    required ui.Rect pane,
     required double pixelRatio,
   }) {
     return program.fragmentShader()
+      ..setFloat(_paneUniform, pane.left)
+      ..setFloat(_paneUniform + 1, pane.top)
+      ..setFloat(_paneUniform + 2, pane.width)
+      ..setFloat(_paneUniform + 3, pane.height)
       ..setFloat(_bandUniform, AppMaterials.glassLensBand * pixelRatio)
       ..setFloat(_strengthUniform, AppMaterials.glassLensStrength * pixelRatio);
   }
 
-  /// The lens applied over [tier1], built once per [pixelRatio] so every
-  /// surface of a group carries the same filter.
+  /// The lens of the pane at [pane] applied over [tier1]. One filter per
+  /// pane: the lens works from the edges of its own rect.
   static ui.ImageFilter filterOver(
     ui.ImageFilter tier1,
     ui.FragmentProgram program, {
+    required ui.Rect pane,
     required double pixelRatio,
   }) {
-    return _filters[(tier1, pixelRatio)] ??= ui.ImageFilter.compose(
-      outer: ui.ImageFilter.shader(shader(program, pixelRatio: pixelRatio)),
+    return ui.ImageFilter.compose(
+      outer: ui.ImageFilter.shader(
+        shader(program, pane: pane, pixelRatio: pixelRatio),
+      ),
       inner: tier1,
     );
   }

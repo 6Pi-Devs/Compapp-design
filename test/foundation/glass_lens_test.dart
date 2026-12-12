@@ -18,12 +18,29 @@ void main() {
       );
     });
 
-    test('takes the size, then the band and the strength of the lens', () {
-      final shader = GlassLens.shader(program, pixelRatio: 2);
+    test('takes the size, the pane, then the band and the strength', () {
+      final shader = GlassLens.shader(
+        program,
+        pane: const ui.Rect.fromLTWH(1, 2, 3, 4),
+        pixelRatio: 2,
+      );
 
-      // vec2 size, float band, float strength: a fifth float is out of range.
-      expect(() => shader.setFloat(3, 1), returnsNormally);
-      expect(() => shader.setFloat(4, 1), throwsA(isA<RangeError>()));
+      // vec2 size, vec4 pane, float band, float strength: a ninth float is out
+      // of range.
+      expect(() => shader.setFloat(7, 1), returnsNormally);
+      expect(() => shader.setFloat(8, 1), throwsA(isA<RangeError>()));
+    });
+  });
+
+  group('the rect of a pane', () {
+    test('is its origin and size in device pixels', () {
+      final rect = GlassLens.paneRect(
+        const ui.Offset(10, 20),
+        const ui.Size(30, 40),
+        2.5,
+      );
+
+      expect(rect, const ui.Rect.fromLTWH(25, 50, 75, 100));
     });
   });
 }

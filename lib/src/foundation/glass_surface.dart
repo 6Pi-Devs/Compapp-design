@@ -19,15 +19,17 @@ import 'package:material_ui/material_ui.dart';
 /// night set, chosen by the brightness of the theme.
 ///
 /// It is the only widget that builds a `BackdropFilter`. Under an
-/// `AppGlassGroup` it shares the backdrop of the group and counts towards its
-/// budget of three surfaces (see [GlassGroupRegistry]), while it is visible (a
-/// surface under a disabled `TickerMode`, such as a hidden tab, is not
-/// counted); without a group it reads the backdrop on its own.
+/// `AppGlassGroup` it shares the backdrop of the group on tier 1 and counts
+/// towards its budget of three surfaces (see [GlassGroupRegistry]), while it
+/// is visible (a surface under a disabled `TickerMode`, such as a hidden tab,
+/// is not counted); without a group it reads the backdrop on its own.
 ///
 /// Tier 2, where the engine can run a shader as an image filter (Impeller):
-/// once the lens program has loaded the backdrop filter is the `GlassLens` over
-/// [filter], which adds a refraction along the edges to the same blur and
-/// saturation. Until then, and everywhere else, it is [filter].
+/// once the lens program has loaded and the surface has been measured, the
+/// backdrop filter is the `GlassLens` over [filter] built from the rect of this
+/// surface, which adds a refraction along its edges to the same blur and
+/// saturation. It is not grouped: each tier 2 surface reads its own backdrop.
+/// Until then, and everywhere else, it is [filter].
 ///
 /// With reduce transparency or high contrast it is Clay ([ClayDecoration]):
 /// opaque, with a hairline and no blur, whichever tier the engine allows.
@@ -42,8 +44,9 @@ class GlassSurface extends StatefulWidget {
   final Widget child;
 
   /// The backdrop filter of Glass, the CSS `blur(22px) saturate(1.7)`: the
-  /// blur first, then the saturation. One instance, so the surfaces of a
-  /// group carry equal filters and Impeller can filter their backdrop once.
+  /// blur first, then the saturation. One instance, so on tier 1 the surfaces
+  /// of a group carry equal filters and Impeller can filter their backdrop
+  /// once.
   static final ui.ImageFilter filter = ui.ImageFilter.compose(
     outer: ColorFilter.matrix(saturation(AppMaterials.glassSaturation)),
     inner: ui.ImageFilter.blur(
@@ -183,8 +186,9 @@ class _GlassSurfaceState extends State<GlassSurface> {
         borderRadius: borderRadius,
         child: GlassTierBuilder(
           tier1: GlassSurface.filter,
-          builder: (context, filter, child) =>
-              BackdropFilter.grouped(filter: filter, child: child),
+          builder: (context, filter, grouped, child) => grouped
+              ? BackdropFilter.grouped(filter: filter, child: child)
+              : BackdropFilter(filter: filter, child: child),
           child: CustomPaint(
             painter: _GlassFillPainter(
               borderRadius: borderRadius,

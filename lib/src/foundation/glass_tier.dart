@@ -2,47 +2,175 @@ import 'dart:ui' as ui;
 
 import 'package:compapp_design/src/foundation/glass_lens.dart';
 import 'package:compapp_design/src/foundation/glass_tier_override.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-/// Chooses the backdrop filter of a Glass surface that is not Clay: the lens
-/// over [tier1] (tier 2) where the engine can run a shader as an image filter
-/// (Impeller) and the lens program has loaded, else [tier1].
+/// Builds the `BackdropFilter` of a Glass surface over [child] with [filter],
+/// shared with the `AppGlassGroup` above it when [grouped].
+typedef GlassBackdropBuilder = Widget Function(
+  BuildContext context,
+  ui.ImageFilter filter,
+  bool grouped,
+  Widget child,
+);
+
+/// Chooses the backdrop filter of a Glass surface that is not Clay.
 ///
-/// [builder] gets the chosen filter and [child] untouched, so the loading of
-/// the lens rebuilds only what [builder] returns.
-class GlassTierBuilder extends StatelessWidget {
+/// Tier 1 is [tier1], grouped, so the surfaces of an `AppGlassGroup` share one
+/// backdrop read. Tier 2, where the engine can run a shader as an image filter
+/// (Impeller) and the lens program has loaded, is the lens over [tier1] built
+/// from the rect of this surface and not grouped, so each surface reads its own
+/// backdrop and the lens bends its own edges. The rect is measured after the
+/// frame that paints it, so a surface is tier 1 until the first measure and
+/// follows a move or a resize a frame late.
+class GlassTierBuilder extends StatefulWidget {
   const new({
     required this.tier1,
     required this.builder,
-    this.child,
+    required this.child,
     super.key,
   });
 
   final ui.ImageFilter tier1;
-  final ValueWidgetBuilder<ui.ImageFilter> builder;
-  final Widget? child;
+  final GlassBackdropBuilder builder;
+  final Widget child;
+
+  @override
+  State<GlassTierBuilder> createState() => _GlassTierBuilderState();
+}
+
+class _GlassTierBuilderState extends State<GlassTierBuilder> {
+  Rect? _measured;
+
+  void _measure(Rect rect) {
+    if (!mounted || rect == _measured) return;
+    setState(() => _measured = rect);
+  }
 
   @override
   Widget build(BuildContext context) {
     final override = GlassTierOverride.maybeOf(context);
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final measured = _measured;
+    final pane = measured == null
+        ? null
+        : GlassLens.paneRect(measured.topLeft, measured.size, pixelRatio);
+
     if (override != null) {
-      final tier2 = override.supported ? override.tier2 : null;
-      return builder(context, tier2 ?? tier1, child);
+      return _Backdrop(
+        tier1: widget.tier1,
+        builder: widget.builder,
+        lens: override.supported ? override.tier2 : null,
+        pane: pane,
+        onMeasured: _measure,
+        child: widget.child,
+      );
     }
     if (!ui.ImageFilter.isShaderFilterSupported) {
-      return builder(context, tier1, child);
+      return _Backdrop(
+        tier1: widget.tier1,
+        builder: widget.builder,
+        lens: null,
+        pane: null,
+        onMeasured: _measure,
+        child: widget.child,
+      );
     }
-    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
     return ValueListenableBuilder<ui.FragmentProgram?>(
       valueListenable: GlassLens.program,
-      builder: (context, program, child) => builder(
-        context,
-        program == null
-            ? tier1
-            : GlassLens.filterOver(tier1, program, pixelRatio: pixelRatio),
-        child,
+      builder: (context, program, child) => _Backdrop(
+        tier1: widget.tier1,
+        builder: widget.builder,
+        lens: program == null
+            ? null
+            : (pane) => GlassLens.filterOver(
+                widget.tier1,
+                program,
+                pane: pane,
+                pixelRatio: pixelRatio,
+              ),
+        pane: pane,
+        onMeasured: _measure,
+        child: child!,
       ),
-      child: child,
+      child: widget.child,
     );
+  }
+}
+
+class _Backdrop extends StatelessWidget {
+  const new({
+    required this.tier1,
+    required this.builder,
+    required this.lens,
+    required this.pane,
+    required this.onMeasured,
+    required this.child,
+  });
+
+  final ui.ImageFilter tier1;
+  final GlassBackdropBuilder builder;
+  final GlassLensFilter? lens;
+  final Rect? pane;
+  final ValueChanged<Rect> onMeasured;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final lens = this.lens;
+    final pane = this.pane;
+    return _PaneProbe(
+      onMeasured: lens == null ? null : onMeasured,
+      child: lens == null || pane == null
+          ? builder(context, tier1, true, child)
+          : builder(context, lens(pane), false, child),
+    );
+  }
+}
+
+/// Reports the rect of its child in logical pixels, in the space of the view,
+/// after each frame that paints it somewhere new. Silent while
+/// [onMeasured] is null.
+class _PaneProbe extends SingleChildRenderObjectWidget {
+  const new({required this.onMeasured, required super.child});
+
+  final ValueChanged<Rect>? onMeasured;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderPaneProbe(onMeasured);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderPaneProbe renderObject) {
+    renderObject.onMeasured = onMeasured;
+  }
+}
+
+class _RenderPaneProbe extends RenderProxyBox {
+  new(this._onMeasured);
+
+  ValueChanged<Rect>? _onMeasured;
+  Rect? _reported;
+
+  ValueChanged<Rect>? get onMeasured => _onMeasured;
+
+  set onMeasured(ValueChanged<Rect>? value) {
+    if (value == _onMeasured) return;
+    _onMeasured = value;
+    _reported = null;
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    super.paint(context, offset);
+    if (_onMeasured == null) return;
+    final rect = localToGlobal(Offset.zero) & size;
+    if (rect == _reported) return;
+    _reported = rect;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (attached) _onMeasured?.call(rect);
+    });
   }
 }
