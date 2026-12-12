@@ -162,7 +162,8 @@ WidgetbookComponent buildAppFormPage() {
 void _noop() {}
 
 /// The page on a short phone screen, with a hairline so a golden shows where
-/// the page ends.
+/// the page ends. Motion is frozen, so its Air stands still and a golden can
+/// settle.
 Widget _pageFrame(
   BuildContext context,
   Widget page, {
@@ -178,7 +179,7 @@ Widget _pageFrame(
             color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
-        child: page,
+        child: FrozenMotion(child: page),
       ),
     ),
   );

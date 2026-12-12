@@ -17,32 +17,49 @@ enum _AirViewport {
   final Size size;
 }
 
-/// One use case per viewport, with the mesh and with the high contrast
-/// fallback. The air is laid out at the real size of the screen and scaled
-/// down to the width of a golden scenario, so the pools keep their real
-/// proportions.
+/// The looks of a fixed use case: the untinted mesh, one per daypart, and
+/// the high contrast fallback. The names are the manifest states.
+enum _AirLook {
+  mesh(null),
+  morning(AppDaypart.morning),
+  day(AppDaypart.day),
+  evening(AppDaypart.evening),
+  night(AppDaypart.night),
+  highContrast(null, plain: true);
+
+  new(this.daypart, {this.plain = false});
+
+  final AppDaypart? daypart;
+
+  /// The high contrast fallback: the plain air colour.
+  final bool plain;
+
+  String get state => plain ? 'high-contrast' : name;
+}
+
+/// One use case per viewport and look. They render under reduce motion, so
+/// the air is the still mesh and every golden scenario holds the same
+/// pixels; the playground drifts. The air is laid out at the real size of the
+/// screen and scaled down to the width of a golden scenario, so the pools
+/// keep their real proportions.
 WidgetbookComponent buildAppAirBackground() {
   return WidgetbookComponent(
     name: 'AppAirBackground',
     useCases: [
       _playground(),
-      for (final viewport in _AirViewport.values) ...[
-        WidgetbookUseCase(
-          name: '${viewport.name}-mesh',
-          builder: (context) =>
-              _screen(viewport, child: const AppAirBackground()),
-        ),
-        WidgetbookUseCase(
-          name: '${viewport.name}-high-contrast',
-          builder: (context) => _screen(
-            viewport,
-            child: const AppAccessibilityScope(
-              highContrast: true,
-              child: AppAirBackground(),
+      for (final viewport in _AirViewport.values)
+        for (final look in _AirLook.values)
+          WidgetbookUseCase(
+            name: '${viewport.name}-${look.state}',
+            builder: (context) => _screen(
+              viewport,
+              child: AppAccessibilityScope(
+                reduceMotion: true,
+                highContrast: look.plain ? true : null,
+                child: AppAirBackground(daypart: look.daypart),
+              ),
             ),
           ),
-        ),
-      ],
     ],
   );
 }
@@ -94,14 +111,20 @@ class _SamplePage extends StatelessWidget {
   }
 }
 
-/// The only prop of [AppAirBackground] (the child) as a toggle, plus the
-/// viewport and a forced high contrast look, so the fallback can be compared
-/// with the mesh without the accessibility addon.
+/// The props of [AppAirBackground] (the daypart and the child as a toggle),
+/// plus the viewport and a forced high contrast look, so the fallback can be
+/// compared with the mesh without the accessibility addon. It drifts unless
+/// the accessibility addon reduces motion.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
     builder: (context) {
       final viewport = context.enumKnob('viewport', _AirViewport.values);
+      final daypart = context.enumKnobOrNull(
+        'daypart',
+        AppDaypart.values,
+        description: 'The tint of the part of the day; none is untinted',
+      );
       final child = context.knobs.boolean(
         label: 'child',
         initialValue: true,
@@ -112,7 +135,10 @@ WidgetbookUseCase _playground() {
         description: 'Forces the fallback, as the high contrast setting does',
       );
 
-      final air = AppAirBackground(child: child ? const _SamplePage() : null);
+      final air = AppAirBackground(
+        daypart: daypart,
+        child: child ? const _SamplePage() : null,
+      );
       return _screen(
         viewport,
         child: highContrast

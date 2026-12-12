@@ -28,6 +28,7 @@ flutter:
 
   shaders:
     - shaders/glass_lens.frag
+    - shaders/air.frag
 
   # Variable fonts: fontWeight drives the wght axis, so one file serves every
   # weight. Unbounded covers 200 to 900, Figtree 300 to 900.

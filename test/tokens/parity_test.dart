@@ -479,6 +479,10 @@ void main() {
         _ms(extensionsOf(motion, 'air-drift')['max']),
       );
       expect(
+        AppMotion.airDriftFrame,
+        _ms(extensionsOf(motion, 'air-drift')['frame']),
+      );
+      expect(
         AppMotion.floatDistance,
         _px(extensionsOf(motion, 'float')['distance']),
       );
