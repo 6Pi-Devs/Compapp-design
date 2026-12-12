@@ -898,6 +898,64 @@ void main() {
     }
   });
 
+  group('pushed title beside the action', () {
+    setUpAll(loadBundledFonts);
+
+    for (final (name, theme) in [
+      ('light', CompappTheme.light),
+      ('dark', CompappTheme.dark),
+    ]) {
+      testWidgets('"Invitations" beside "Invite" is one line at 390 ($name)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          barHost(
+            _pushed(title: 'Invitations', actionLabel: 'Invite'),
+            theme: theme,
+            width: 390,
+          ),
+        );
+
+        final title = tester.getSize(_key('title'));
+        final single = (TextPainter(
+          text: TextSpan(
+            text: 'Invitations',
+            style: tester.widget<Text>(_key('title')).style,
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout()).height;
+        expect(title.height, single);
+        expectNoMidWordBreaks(tester, _key('title'));
+        expect(
+          tester.getRect(_key('title')).right,
+          lessThanOrEqualTo(tester.getRect(_key('action')).left),
+        );
+      });
+    }
+
+    testWidgets('a long title beside an action wraps at word boundaries', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        barHost(
+          _pushed(
+            title: 'What the flat did over this long week',
+            actionLabel: 'Mark everything as read',
+          ),
+          width: 390,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expectNoMidWordBreaks(tester, _key('title'));
+      expectNoMidWordBreaks(
+        tester,
+        find.descendant(of: _key('action'), matching: find.byType(Text)),
+      );
+      expect(tester.getSize(_key('title')).height, greaterThan(36));
+    });
+  });
+
   group('large text', () {
     setUpAll(loadBundledFonts);
 
