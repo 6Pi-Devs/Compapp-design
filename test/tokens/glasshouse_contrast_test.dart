@@ -37,7 +37,7 @@ void main() {
       'ink on the liquid tint of a light': (p.ink, _tints(p, c)),
       'iris-deep on iris-soft': (c.irisDeep, [p.irisSoft]),
       'ember-ink on ember-soft': (c.emberInk, [c.emberSoft]),
-      'ember-ink on the bubble edge': (c.emberInk, [_bubbleEdge]),
+      'ember-ink on the bubble edge': (c.emberInk, [c.emberEdge]),
       'mint-ink on mint-soft': (c.mintInk, [c.mintSoft]),
       'ink on mint': (c.onLight, [c.mint]),
       'ink on ember': (c.onLight, [c.ember]),
@@ -95,6 +95,7 @@ void main() {
       'iris-deep on clay-sunken (night)': (c.irisDeep, [p.claySunken]),
       'ember-ink on night glass': (c.emberInk, glass),
       'ember-ink on ember-soft (night)': (c.emberInk, [c.emberSoft]),
+      'ember-ink on the bubble edge (night)': (c.emberInk, [c.emberEdge]),
       'mint-ink on night glass': (c.mintInk, glass),
       'mint-ink on mint-soft (night)': (c.mintInk, [c.mintSoft]),
       'danger on night glass': (p.danger, glass),
@@ -138,6 +139,7 @@ void main() {
       expect(c.onIrisMuted, const Color(0xFF2E1F70));
       expect(c.emberInk, const Color(0xFFFFAB87));
       expect(c.emberSoft, const Color(0xFF4A1E10));
+      expect(c.emberEdge, const Color(0xFF77351D));
       expect(c.mintInk, const Color(0xFF7BE8C6));
       expect(c.mintSoft, const Color(0xFF0E3B2F));
       expect(c.foilSky, const Color(0xFF163552));
@@ -171,10 +173,6 @@ void _clayBoundary() {
     });
   }
 }
-
-/// Edge of a waiting task bubble (the page's "bubble edge"). Not a token yet:
-/// it arrives with the task bubbles.
-const _bubbleEdge = Color(0xFFFFCDB3);
 
 /// The gradient stops of the code card foil: iris-soft, foil-sky,
 /// ember-soft, foil-butter and mint-soft.

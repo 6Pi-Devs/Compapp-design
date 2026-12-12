@@ -2141,4 +2141,41 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       also: {'archived': '1'},
     ),
   ],
+  'TaskBubbles': [
+    KnobCase(
+      'count',
+      '5',
+      (t) => expect(_widget<TaskBubbles>(t).items, hasLength(5)),
+    ),
+    KnobCase(
+      'daysWaiting',
+      '2',
+      (t) => expect(_widget<TaskBubbles>(t).items.first.daysWaiting, 2),
+    ),
+    KnobCase(
+      'name',
+      'Zed',
+      (t) => expect(_widget<TaskBubbles>(t).items.first.name, 'Zed'),
+    ),
+    KnobCase(
+      'ageLabel',
+      'Zed',
+      (t) => expect(_widget<TaskBubbles>(t).items.first.ageLabel, 'Zed'),
+    ),
+    KnobCase(
+      'caption',
+      'Zed',
+      (t) => expect(_widget<TaskBubbles>(t).caption, 'Zed'),
+    ),
+    KnobCase(
+      'width',
+      '400.0',
+      (t) => expect(_widget<TaskBubbles>(t).width, 400),
+    ),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<TaskBubbles>(t).onPop, isNull),
+    ),
+  ],
 };

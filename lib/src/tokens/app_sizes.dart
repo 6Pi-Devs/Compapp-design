@@ -269,6 +269,14 @@ abstract final class AppSizes {
   /// scale of the artboard (`size.house-outline`). It scales with the house.
   static const double houseOutline = 2.4;
 
+  /// Diameter of a task bubble that has just started waiting
+  /// (`size.bubble-min`).
+  static const double bubbleMin = 120;
+
+  /// Diameter of a task bubble that has waited two weeks or more
+  /// (`size.bubble-max`).
+  static const double bubbleMax = 190;
+
   /// Every token by its JSON name, checked by the parity test.
   static const Map<String, double> values = {
     'target.min': minTarget,
@@ -347,5 +355,7 @@ abstract final class AppSizes {
     'size.house-edge': houseEdge,
     'size.callout-width': calloutWidth,
     'size.house-outline': houseOutline,
+    'size.bubble-min': bubbleMin,
+    'size.bubble-max': bubbleMax,
   };
 }
