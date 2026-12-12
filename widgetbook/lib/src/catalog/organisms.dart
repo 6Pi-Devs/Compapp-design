@@ -6,6 +6,7 @@ import 'package:compapp_design_widgetbook/src/catalog/organisms/item_sheet_use_c
 import 'package:compapp_design_widgetbook/src/catalog/organisms/presence_panel_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/organisms/room_draw_board_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/organisms/room_editor_use_cases.dart';
+import 'package:compapp_design_widgetbook/src/catalog/organisms/task_bubbles_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/organisms/task_composer_use_cases.dart';
 import 'package:widgetbook/widgetbook.dart';
 
@@ -20,4 +21,5 @@ List<WidgetbookComponent> buildOrganisms() => [
   buildItemSheet(),
   buildRoomEditor(),
   buildRoomDrawBoard(),
+  buildTaskBubbles(),
 ];

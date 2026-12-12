@@ -23,6 +23,7 @@
     "ember": { "$type": "color", "$value": "#FF7A45", "$extensions": { "mode": { "dark": "#FF7A45" } }, "$description": "running late or waiting, always with a word or an icon; text on it is on-light" },
     "ember-ink": { "$type": "color", "$value": "#9C2F0A", "$extensions": { "mode": { "dark": "#FFAB87" } }, "$description": "ember text, ring and glyph" },
     "ember-soft": { "$type": "color", "$value": "#FFE1D2", "$extensions": { "mode": { "dark": "#4A1E10" } }, "$description": "fill of something in use; ember-ink keeps 4.5:1 on it in both themes" },
+    "ember-edge": { "$type": "color", "$value": "#FFCDB3", "$extensions": { "mode": { "dark": "#77351D" } }, "$description": "edge of a waiting task bubble, decorative (the fill and the label carry the bubble); ember-soft a quarter of the way to ember at night, and ember-ink keeps 4.5:1 on it in both themes" },
     "mint": { "$type": "color", "$value": "#2FD6A3", "$extensions": { "mode": { "dark": "#2FD6A3" } }, "$description": "free or done, always with a word or an icon; text on it is on-light" },
     "mint-ink": { "$type": "color", "$value": "#0A6149", "$extensions": { "mode": { "dark": "#7BE8C6" } }, "$description": "mint text and glyph" },
     "mint-soft": { "$type": "color", "$value": "#D2F7EA", "$extensions": { "mode": { "dark": "#0E3B2F" } }, "$description": "fill of something free or done; mint-ink keeps 4.5:1 on it in both themes" },
@@ -258,7 +259,9 @@
     "house-shadow-blur": { "$type": "dimension", "$value": "14px", "$description": "blur sigma of the glow under the house loader, the CSS blur(14px)" },
     "house-edge": { "$type": "dimension", "$value": "0.7px", "$description": "white edge of every face and floor of the Glasshouse, at the artboard's scale; it scales with the house" },
     "callout-width": { "$type": "dimension", "$value": "188px", "$description": "least width of the Glass callout of a selected room of the Glasshouse, as on the Dashboard artboard; it grows with its content up to the width of the house" },
-    "house-outline": { "$type": "dimension", "$value": "2.4px", "$description": "iris outline of the floor of the selected room of the Glasshouse, at the artboard's scale; it scales with the house" }
+    "house-outline": { "$type": "dimension", "$value": "2.4px", "$description": "iris outline of the floor of the selected room of the Glasshouse, at the artboard's scale; it scales with the house" },
+    "bubble-min": { "$type": "dimension", "$value": "120px", "$description": "diameter of a task bubble that has just started waiting" },
+    "bubble-max": { "$type": "dimension", "$value": "190px", "$description": "diameter of a task bubble that has waited two weeks or more" }
   },
   "state-layer": {
     "pressed-primary": { "$type": "number", "$value": 0.12, "$description": "ink over a primary fill when pressed" },

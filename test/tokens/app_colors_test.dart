@@ -43,6 +43,7 @@ void main() {
         ember: red,
         emberInk: red,
         emberSoft: red,
+        emberEdge: red,
         mint: red,
         mintInk: red,
         mintSoft: red,

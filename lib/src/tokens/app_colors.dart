@@ -21,6 +21,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.ember,
     required this.emberInk,
     required this.emberSoft,
+    required this.emberEdge,
     required this.mint,
     required this.mintInk,
     required this.mintSoft,
@@ -48,6 +49,7 @@ class AppColors extends ThemeExtension<AppColors> {
     ember: Color(0xFFFF7A45),
     emberInk: Color(0xFF9C2F0A),
     emberSoft: Color(0xFFFFE1D2),
+    emberEdge: Color(0xFFFFCDB3),
     mint: Color(0xFF2FD6A3),
     mintInk: Color(0xFF0A6149),
     mintSoft: Color(0xFFD2F7EA),
@@ -75,6 +77,7 @@ class AppColors extends ThemeExtension<AppColors> {
     ember: Color(0xFFFF7A45),
     emberInk: Color(0xFFFFAB87),
     emberSoft: Color(0xFF4A1E10),
+    emberEdge: Color(0xFF77351D),
     mint: Color(0xFF2FD6A3),
     mintInk: Color(0xFF7BE8C6),
     mintSoft: Color(0xFF0E3B2F),
@@ -132,6 +135,10 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Fill of something in use, such as an occupied room.
   final Color emberSoft;
 
+  /// Edge of a waiting task bubble, over [emberSoft]. Decorative: the fill and
+  /// the label carry the bubble.
+  final Color emberEdge;
+
   /// Free or done, as a fill or a glow with [onLight] text. Always with a word
   /// or an icon.
   final Color mint;
@@ -182,6 +189,7 @@ class AppColors extends ThemeExtension<AppColors> {
     'ember': ember,
     'ember-ink': emberInk,
     'ember-soft': emberSoft,
+    'ember-edge': emberEdge,
     'mint': mint,
     'mint-ink': mintInk,
     'mint-soft': mintSoft,
@@ -221,6 +229,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? ember,
     Color? emberInk,
     Color? emberSoft,
+    Color? emberEdge,
     Color? mint,
     Color? mintInk,
     Color? mintSoft,
@@ -247,6 +256,7 @@ class AppColors extends ThemeExtension<AppColors> {
       ember: ember ?? this.ember,
       emberInk: emberInk ?? this.emberInk,
       emberSoft: emberSoft ?? this.emberSoft,
+      emberEdge: emberEdge ?? this.emberEdge,
       mint: mint ?? this.mint,
       mintInk: mintInk ?? this.mintInk,
       mintSoft: mintSoft ?? this.mintSoft,
@@ -279,6 +289,7 @@ class AppColors extends ThemeExtension<AppColors> {
       ember: mix(ember, other.ember),
       emberInk: mix(emberInk, other.emberInk),
       emberSoft: mix(emberSoft, other.emberSoft),
+      emberEdge: mix(emberEdge, other.emberEdge),
       mint: mix(mint, other.mint),
       mintInk: mix(mintInk, other.mintInk),
       mintSoft: mix(mintSoft, other.mintSoft),
