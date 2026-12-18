@@ -26,6 +26,8 @@ const _leastWidthOf = <String, double>{
   'AppEmptyState': 200,
   'AppSnackbar': 300,
   'AppConfirmDialog': 250,
+  'ShoppingRow': 300,
+  'ShoppingGroupHeader': 300,
   'ActivityList': 300,
   'PresencePanel': 300,
   'CalendarStrip': 300,

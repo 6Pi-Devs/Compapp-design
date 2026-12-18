@@ -3,6 +3,7 @@ import 'dart:ui' show Tristate;
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
+import 'package:compapp_design/src/foundation/spinner.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,9 +50,7 @@ Finder _surface(AppButtonVariant variant) {
 Color? _fill(WidgetTester tester, AppButtonVariant variant) =>
     tester.widget<Material>(_surface(variant)).color;
 
-Finder get _spinner => find.byWidgetPredicate(
-  (widget) => widget.runtimeType.toString() == '_Spinner',
-);
+Finder get _spinner => find.byType(Spinner);
 
 bool _focusInsideButton() =>
     FocusManager.instance.primaryFocus?.context

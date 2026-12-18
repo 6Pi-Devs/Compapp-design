@@ -116,7 +116,8 @@
       "stories": ["Atoms/AppIcon/gallery-default"],
       "notes": [
         "Compapp-design#59 adds the glyphs the Glasshouse artboards use and the set lacked: nudge (a ringing bell, Items), ask (a loudspeaker, ask who is home on the Dashboard) and play (start an item, Items). bell, dryer, check and back (left) were already in the set and keep their v1 drawing. The gallery use case lists every value of AppIcons.",
-        "Compapp-app#328 adds person (a head over a shoulder arc) and lock (a padlock, rounded body with a closed shackle) for the name and password rows of the Account details group, drawn on the 24 grid with the 1.75 stroke from the G2Account artboard paths."
+        "Compapp-app#328 adds person (a head over a shoulder arc) and lock (a padlock, rounded body with a closed shackle) for the name and password rows of the Account details group, drawn on the 24 grid with the 1.75 stroke from the G2Account artboard paths.",
+        "Compapp-app#403 adds trash (an outline can with a lid and two ribs) for removing an entry of the shopping list, on the 24 grid with the 1.75 stroke; it is not mirrored."
       ]
     },
     {
@@ -726,6 +727,35 @@
       ]
     },
     {
+      "id": "app-tick",
+      "level": "atom",
+      "class": "AppTick",
+      "playground": "Atoms/AppTick/playground",
+      "path": "atoms/app_tick.dart",
+      "props": [
+        { "name": "checked", "type": "bool", "required": true },
+        { "name": "onChanged", "type": "ValueChanged<bool>?", "required": true, "default": "null disables the tick" },
+        { "name": "semanticLabel", "type": "String", "required": true, "default": "spoken name of the tick, never empty" },
+        { "name": "busy", "type": "bool", "required": false, "default": "false; true shows a spinner in place of the glyph and ignores every activation" },
+        { "name": "busyLabel", "type": "String?", "required": false, "default": "announced as the value while busy (\"Saving\"); required and not empty while busy" }
+      ],
+      "variants": ["tick"],
+      "states": ["unchecked", "checked", "busy", "disabled"],
+      "semantics": "One checkbox node named by semanticLabel, with a checked state, an enabled state and a tap action; tap, Enter and Space toggle it. The glyph and the spinner add nothing. While busy it keeps its focus, ignores taps, keys and the semantic tap, and has busyLabel as its value in a live region. A 44 circle (target.min drawn) in a 48 hit area",
+      "key": "none (the caller keys it, shopping.tick.<entryId> in ShoppingRow)",
+      "notes": [
+        "The tick of the shopping list (Compapp-app#403). Unchecked it is a ring of colorScheme.outline (ink-muted, 3:1 against Clay, size.border-control) on Clay; checked it is filled with iris (colorScheme.primary) and shows the check glyph in on-iris, so the state never rests on colour alone. Iris and not mint: ticking is the action of the person, not a free or done signal of the home.",
+        "Colour changes run over motion.liquid-cool (300 ms ease, the same iris to clay change as a finished item) and its reduced 150 ms fade; the press is PressFeedback. Disabled is a sunken circle with the check in ink-muted when checked.",
+        "The spinner is the one of AppButton, moved to the internal Spinner of foundation/ now that two atoms draw it. It stands still under reduce motion, so the busy story is frozen."
+      ],
+      "stories": [
+        "Atoms/AppTick/tick-unchecked",
+        "Atoms/AppTick/tick-checked",
+        "Atoms/AppTick/tick-busy",
+        "Atoms/AppTick/tick-disabled"
+      ]
+    },
+    {
       "id": "member-row",
       "level": "molecule",
       "class": "MemberRow",
@@ -1329,6 +1359,60 @@
         "Molecules/AppConfirmDialog/default-long-text",
         "Molecules/AppConfirmDialog/destructive-default",
         "Molecules/AppConfirmDialog/destructive-long-text"
+      ]
+    },
+    {
+      "id": "shopping-row",
+      "level": "molecule",
+      "class": "ShoppingRow",
+      "playground": "Molecules/ShoppingRow/playground",
+      "path": "molecules/shopping_row.dart",
+      "props": [
+        { "name": "entry", "type": "ShoppingEntryView", "required": true, "default": "id, name, quantity (null when none), addedBy (the caption, already worded), ticked and busy" },
+        { "name": "onToggle", "type": "ValueChanged<bool>?", "required": true, "default": "null disables the tick and the swipe" },
+        { "name": "onDelete", "type": "VoidCallback", "required": true, "default": "called by the delete button, the custom semantic action and the swipe" },
+        { "name": "tickLabel", "type": "String", "required": true, "default": "what ticking does (\"Mark as bought\"): the hint of the row's tap and the name of the tick" },
+        { "name": "deleteLabel", "type": "String", "required": true, "default": "name of the delete button and of the row's delete action (\"Remove Milk\")" },
+        { "name": "busyLabel", "type": "String?", "required": false, "default": "announced as the value of the row while entry.busy; required then" }
+      ],
+      "variants": ["row"],
+      "states": ["default", "quantity", "ticked", "busy", "disabled", "long-name"],
+      "semantics": "One node for the whole row: the name, the quantity and the caption as its label, a checked state, a tap that ticks it (tickLabel as its hint) and a custom action named deleteLabel that calls onDelete. The tick, the delete button and the swipe background add no node of their own. The delete button keeps keyboard focus, Enter and Space, so nothing relies on the swipe. While busy the tap is ignored and busyLabel is the value of the node in a live region",
+      "key": "shopping.row.<entryId>, shopping.tick.<entryId>, shopping.delete.<entryId>, shopping.dismiss.<entryId> (the Dismissible)",
+      "notes": [
+        "The row of the shared shopping list (Compapp-app#403), shaped like TaskRow: a Clay row (ClayRowSurface, radius.row 26) alone in a list, flat inside a Clay group; at least size.row of content. The AppTick at the start, the name in font.label (ink) with the quantity after it in font.label ink-muted (on the next line when it does not fit), the caption in font.caption ink-muted, and a round secondary AppButton.icon with the trash glyph at the end.",
+        "Ticked: the name is struck through in ink-muted, which keeps 4.5:1 on Clay in both themes, and the check of the tick is the cue that is not colour. The app moves ticked entries under a ShoppingGroupHeader (\"Bought\").",
+        "A swipe from the end towards the start removes the entry (a Dismissible, endToStart, mirrored in right-to-left). It uncovers clay-sunken with the trash glyph in ink-muted, never the danger colour: removing an entry is undoable from the snackbar of the app. There is no swipe while busy or disabled.",
+        "Dismissible contract: the app removes the entry from the list it builds in the same frame as onDelete; a dismissed row that is built again is an error. The stories drop the row when it is deleted.",
+        "The delete button is excluded from semantics because the custom action of the row offers it to screen readers; keyboard focus does not depend on semantics, so Tab still reaches it after the tick."
+      ],
+      "stories": [
+        "Molecules/ShoppingRow/row-default",
+        "Molecules/ShoppingRow/row-quantity",
+        "Molecules/ShoppingRow/row-ticked",
+        "Molecules/ShoppingRow/row-busy",
+        "Molecules/ShoppingRow/row-disabled",
+        "Molecules/ShoppingRow/row-long-name"
+      ]
+    },
+    {
+      "id": "shopping-group-header",
+      "level": "molecule",
+      "class": "ShoppingGroupHeader",
+      "playground": "Molecules/ShoppingGroupHeader/playground",
+      "path": "molecules/shopping_group_header.dart",
+      "props": [
+        { "name": "title", "type": "String", "required": true, "default": "the name of the group (\"Bought\"), never empty" }
+      ],
+      "variants": ["default"],
+      "states": ["default"],
+      "semantics": "A heading node named by its title. It wraps at large text and is never clamped",
+      "key": "shopping.header",
+      "notes": [
+        "The heading over the ticked entries of the shopping list (Compapp-app#403, decision Q1: they move under a \"Bought\" header at the bottom): font.title (Unbounded 700, 18/24) in ink, which is allowed on Air, with space.md above and space.sm below. It shows no count: the dashboard entry carries the number still to buy."
+      ],
+      "stories": [
+        "Molecules/ShoppingGroupHeader/default-default"
       ]
     },
     {
