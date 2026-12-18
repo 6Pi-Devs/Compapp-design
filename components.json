@@ -963,6 +963,32 @@
       ]
     },
     {
+      "id": "turn-tile",
+      "level": "molecule",
+      "class": "TurnTile",
+      "playground": "Molecules/TurnTile/playground",
+      "path": "molecules/turn_tile.dart",
+      "props": [
+        { "name": "turn", "type": "TurnView", "required": true, "default": "id, title (\"Kitchen\"), an optional assignee line (\"Irene's turn\") and an optional late label (\"Late since Monday\"), all localized by the app, which decides when a turn is late; the late label makes the turn late" },
+        { "name": "semanticLabel", "type": "String", "required": true, "default": "spoken description of the turn and its state" }
+      ],
+      "variants": ["turn"],
+      "states": ["default", "late", "long-name", "unassigned"],
+      "semantics": "One container node named by semanticLabel (\"Kitchen, Irene's turn, today\"), not interactive; the glyph and the visible texts add nothing of their own. A turn is told from an event by the shape of its tile (a rounded square, where an event is a circle) and the tasks glyph, never by color alone; late is said by the clock and the late label, never by color alone. Calm: no danger color, and a late turn never shows who is behind",
+      "key": "turn.<turnId> (also turn.tile.<turnId> on its glyph tile)",
+      "notes": [
+        "The cleaning turn of the day lens of the Calendar (Compapp-app#412). The board has no turn: the tile follows the event tile of EventRibbon (a Clay row, radius.row, alone in a list and flat inside a Clay group, at least 72 tall alone and 64 in a group, the title in font.label over one line in font.caption, ink-muted), with the tasks glyph (22, size.glyph-nav) in a 48 rounded square (size.row-tile, radius.pebble) where an event has a circle.",
+        "On time the square is iris-soft with an iris-deep glyph; late it is ember-soft with an ember-ink glyph, and the late label with an ember-ink clock (size.glyph-md) takes the place of the assignee line, so who is behind is never shown. Without an assignee line the title stands alone.",
+        "It has no action: marking a turn done is out of scope. Large text and light and dark come from the golden scenarios of each state; the title and its line wrap and the tile grows."
+      ],
+      "stories": [
+        "Molecules/TurnTile/turn-default",
+        "Molecules/TurnTile/turn-late",
+        "Molecules/TurnTile/turn-long-name",
+        "Molecules/TurnTile/turn-unassigned"
+      ]
+    },
+    {
       "id": "calendar-legend",
       "level": "molecule",
       "class": "CalendarLegend",
@@ -1464,15 +1490,15 @@
       "playground": "Organisms/CalendarMonth/playground",
       "path": "organisms/calendar_month.dart",
       "props": [
-        { "name": "view", "type": "CalendarMonthView", "required": true, "default": "the seven narrow weekday labels of the header, starting on the first day of the week the app picks, the days as whole weeks in order (each a CalendarMonthDay: its YYYY-MM-DD date, the visible number, its spoken label, whether it is in the month), the ribbons of the weeks (each a CalendarMonthRibbon, finished by the app: the index of its week, its first and last column 0 to 6, its lane, its kind, the join order of the member away for an absence, and whether it goes on before or after the week), which date is today and which is selected, or null, and the title (a CalendarMonthTitle: the name of the month, an optional subtitle such as the year, and the names of the previous and next buttons) or null for none" },
+        { "name": "view", "type": "CalendarMonthView", "required": true, "default": "the seven narrow weekday labels of the header, starting on the first day of the week the app picks, the days as whole weeks in order (each a CalendarMonthDay: its YYYY-MM-DD date, the visible number, its spoken label, whether it is in the month, whether a cleaning turn falls on it), the ribbons of the weeks (each a CalendarMonthRibbon, finished by the app: the index of its week, its first and last column 0 to 6, its lane, its kind, the join order of the member away for an absence, and whether it goes on before or after the week), which date is today and which is selected, or null, and the title (a CalendarMonthTitle: the name of the month, an optional subtitle such as the year, and the names of the previous and next buttons) or null for none" },
         { "name": "onDayTap", "type": "ValueChanged<String>?", "required": true, "default": "called with the YYYY-MM-DD date of the tapped day; null disables the days" },
         { "name": "onPrevious", "type": "VoidCallback?", "required": false, "default": "null: the button of the month before is disabled; called by it, shown only with a title" },
         { "name": "onNext", "type": "VoidCallback?", "required": false, "default": "null: the button of the month after is disabled; called by it, shown only with a title" }
       ],
       "variants": ["month"],
-      "states": ["default", "selected-day", "six-weeks", "sunday-start", "untitled", "crowded"],
-      "semantics": "A container holding, with a title, one heading node (the title and its subtitle read together) and the previous and next buttons named by their labels, then one button per day, in reading order; the weekdays are excluded. A day is a single button node named by the app's spoken label of the day, which must contain the visible number and says how many events the day has and what they are; it has a selected state, and is disabled when onDayTap is null. The ribbons are decorative and say nothing: the grid adds colour only, and the list under the grid carries the names. Today is an iris disc and the selected day the lens (a clay disc ringed in iris, its number heavier), never colour alone: the app says both in the label. Calm: no danger color, never who is behind",
-      "key": "calendar.month (also calendar.title on the heading, calendar.previous and calendar.next on its buttons, calendar.week.<yyyy-mm-dd of its first day> on a week, calendar.day.<yyyy-mm-dd> on the button of a day, calendar.disc.<yyyy-mm-dd> on its disc, and calendar.ribbons.<yyyy-mm-dd of its first day> on the band of a week)",
+      "states": ["default", "selected-day", "six-weeks", "sunday-start", "untitled", "crowded", "turns"],
+      "semantics": "A container holding, with a title, one heading node (the title and its subtitle read together) and the previous and next buttons named by their labels, then one button per day, in reading order; the weekdays are excluded. A day is a single button node named by the app's spoken label of the day, which must contain the visible number and says how many events the day has and what they are, and whose cleaning turn falls on it; it has a selected state, and is disabled when onDayTap is null. The ribbons and the turn marker are decorative and say nothing: the grid adds colour only, and the list under the grid carries the names. Today is an iris disc and the selected day the lens (a clay disc ringed in iris, its number heavier), never colour alone: the app says both in the label. Calm: no danger color, never who is behind",
+      "key": "calendar.month (also calendar.title on the heading, calendar.previous and calendar.next on its buttons, calendar.week.<yyyy-mm-dd of its first day> on a week, calendar.day.<yyyy-mm-dd> on the button of a day, calendar.disc.<yyyy-mm-dd> on its disc, calendar.ribbons.<yyyy-mm-dd of its first day> on the band of a week, and calendar.turn.<yyyy-mm-dd> on the turn marker of a day)",
       "notes": [
         "Glasshouse (#67): a Clay card with radius.tile (32), as the Calendar artboard. Dates are YYYY-MM-DD strings in the home's zone that the grid only compares as strings: the app builds the weeks (whole weeks from the first day of the week it picks, including the days of the months around), the words and the kinds of the events of each day. A const constructor cannot read the length of a list, so CalendarMonth asserts seven weekdays, whole weeks, unique dates in order and a spoken label of each day that contains its number in debug builds.",
         "The disc of a day is size.calendar-day (38), as on the artboard, and grows with its number. It is not the boundary of the button: the whole cell is, at least 48 tall and spilling over its neighbors to 48 wide in a narrow column (44.6 at 320), so the drawn-size floor of 44 does not apply to the disc. Today is iris with the glow of elevation.nav-active; the lens is clay with a 2 px (size.border-emphasis, the artboard's 2.5 rounded to the token) iris ring and the same glow, its number w800 in iris-deep; a selected today stays iris, ringed in ink; both rings are drawn outside the disc, so the number keeps its fill all around it.",
@@ -1480,7 +1506,8 @@
         "An absence is a ribbon in the light of the member away (AppColors.lightAt of its join order), as on the artboard. Any other kind is drawn in the fill of its kind (calendarEventStyle, as CalendarLegend): a ribbon when it covers two days or goes on past the week, a dot (size.calendar-marker, 6) at the centre of its column for a one-day event. A ribbon is inset 4 (spacing.xs, the artboard's 5) from its columns at an end where the event starts or ends, and runs flat to the edge of the week where it goes on, so a range reads as one across a week break; it mirrors in right-to-left. Every ribbon and dot has a 1 px edge of on-light over its colour at decor.ribbon-edge (0.3), so even amber keeps 3:1 against day clay (the lights alone keep it against night clay). Board gap: the artboard paints the overnight guest in ember and the other event as an ink dot; the grid keeps the kind fills of CalendarLegend and EventRibbon so the three agree.",
         "Breaking in #67: CalendarMonthDay.away and CalendarMonthView.events are gone, and CalendarMonth.maxLanes, the pebbles, the +N counts and the v1 ribbon lanes are removed. Breaking in #68: CalendarMonthDay.eventKinds (the dots of #67) is gone; the app passes CalendarMonthView.ribbons instead.",
         "A focused day draws the theme's 2 px ink ring outside its cell (a stadium) and paints after its neighbors, so the ring is not covered by a filled day beside it. A press springs the cell through PressFeedback.",
-        "The title sits on Air over the card, as on the artboard: the month in font.display (ink), the subtitle in font.label at w600 (ink-muted), and two round AppButton.icon in the glass variant with the back and forward arrows, which mirror in right-to-left. They are two of the three glass surfaces of the screen's AppGlassGroup (with the nav bar, the third), so the screen's other floating surfaces must be Clay, and a month with a title must not sit inside a scrolling list; a screen that scrolls the month passes no title and shows the month in its top bar. At large text the title wraps and the buttons keep their size."
+        "The title sits on Air over the card, as on the artboard: the month in font.display (ink), the subtitle in font.label at w600 (ink-muted), and two round AppButton.icon in the glass variant with the back and forward arrows, which mirror in right-to-left. They are two of the three glass surfaces of the screen's AppGlassGroup (with the nav bar, the third), so the screen's other floating surfaces must be Clay, and a month with a title must not sit inside a scrolling list; a screen that scrolls the month passes no title and shows the month in its top bar. At large text the title wraps and the buttons keep their size.",
+        "Turn marker (Compapp-app#412): a day with CalendarMonthDay.hasTurn draws a 6 square (size.calendar-marker, radius.pebble, nearly sharp where the dot of an event is round) in ink with a 1 px clay edge, at the top-end corner of its disc and out of the band, so it never covers a ribbon or a dot and shows on the iris disc of today; it follows the corner when the disc grows with large text and mirrors in right-to-left. It sits inside the day button, which excludes it from semantics: the app says the turn in the spoken label of the day. Tapping a turn and weekly turns are out of scope."
       ],
       "stories": [
         "Organisms/CalendarMonth/month-default",
@@ -1488,7 +1515,8 @@
         "Organisms/CalendarMonth/month-six-weeks",
         "Organisms/CalendarMonth/month-sunday-start",
         "Organisms/CalendarMonth/month-untitled",
-        "Organisms/CalendarMonth/month-crowded"
+        "Organisms/CalendarMonth/month-crowded",
+        "Organisms/CalendarMonth/month-turns"
       ]
     },
     {

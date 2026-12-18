@@ -687,6 +687,28 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       also: {'caption': 'Zed'},
     ),
   ],
+  'TurnTile': [
+    KnobCase(
+      'title',
+      'Zed',
+      (t) => expect(_widget<TurnTile>(t).turn.title, 'Zed'),
+    ),
+    KnobCase(
+      'assigneeLine',
+      'Zed',
+      (t) => expect(_widget<TurnTile>(t).turn.assigneeLine, 'Zed'),
+    ),
+    KnobCase(
+      'lateLabel',
+      'Zed',
+      (t) => expect(_widget<TurnTile>(t).turn.lateLabel, 'Zed'),
+    ),
+    KnobCase(
+      'semanticLabel',
+      'Zed',
+      (t) => expect(_widget<TurnTile>(t).semanticLabel, 'Zed'),
+    ),
+  ],
   'CalendarLegend': [
     KnobCase(
       'entries',
@@ -1568,6 +1590,14 @@ final playgroundKnobCases = <String, List<KnobCase>>{
           joinOrder: 3,
         ),
       ]),
+    ),
+    KnobCase(
+      'turns',
+      'true',
+      (t) => expect(
+        _widget<CalendarMonth>(t).view.days.where((day) => day.hasTurn),
+        hasLength(3),
+      ),
     ),
     KnobCase(
       'firstWeekday',

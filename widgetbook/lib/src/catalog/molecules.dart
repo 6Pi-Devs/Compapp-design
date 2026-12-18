@@ -16,6 +16,7 @@ import 'package:compapp_design_widgetbook/src/catalog/molecules/room_chip_use_ca
 import 'package:compapp_design_widgetbook/src/catalog/molecules/room_tile_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/molecules/sheet_header_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/molecules/task_row_use_cases.dart';
+import 'package:compapp_design_widgetbook/src/catalog/molecules/turn_tile_use_cases.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// One component per molecule in `components.json`, in manifest order.
@@ -26,6 +27,7 @@ List<WidgetbookComponent> buildMolecules() => [
   buildRoomChip(),
   buildTaskRow(),
   buildEventRibbon(),
+  buildTurnTile(),
   buildCalendarLegend(),
   buildAppTopBar(),
   buildAppNavBar(),
