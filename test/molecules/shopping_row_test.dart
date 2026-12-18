@@ -12,6 +12,7 @@ import '../helpers/painted_color.dart';
 const _tickLabel = 'Mark as bought';
 const _deleteLabel = 'Remove Milk';
 const _busyLabel = 'Saving';
+const _rowLabel = 'Milk\n2 litres\nAdded by Ana';
 
 ShoppingEntryView _entry({
   String id = 'milk',
@@ -87,7 +88,7 @@ Finder _deleteKey(String id) => find.byKey(Key('shopping.delete.$id'));
 SemanticsNode _node(WidgetTester tester) =>
     tester.getSemantics(find.text('Milk'));
 
-final _deleteId = CustomSemanticsAction.getIdentifier(
+final int _deleteId = CustomSemanticsAction.getIdentifier(
   const CustomSemanticsAction(label: _deleteLabel),
 );
 
@@ -474,10 +475,10 @@ void main() {
         host(_row(onToggle: toggles.add, onDelete: () => deleted++)),
       );
 
-      final node = _node(tester);
-      final owner = tester.binding.pipelineOwner.semanticsOwner!;
-      owner.performAction(node.id, SemanticsAction.tap);
-      owner.performAction(node.id, SemanticsAction.customAction, _deleteId);
+      final row = find.semantics.byLabel(_rowLabel);
+      tester.semantics
+        ..performAction(row, SemanticsAction.tap)
+        ..performAction(row, SemanticsAction.customAction, args: _deleteId);
 
       expect(toggles, [true]);
       expect(deleted, 1);
@@ -514,9 +515,10 @@ void main() {
       final data = node.getSemanticsData();
       expect(data.value, _busyLabel);
       expect(data.flagsCollection.isLiveRegion, isTrue);
-      tester.binding.pipelineOwner.semanticsOwner!.performAction(
-        node.id,
+      tester.semantics.performAction(
+        find.semantics.byLabel(_rowLabel),
         SemanticsAction.tap,
+        checkForAction: false,
       );
       expect(toggles, isEmpty);
       handle.dispose();
