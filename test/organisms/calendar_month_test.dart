@@ -104,13 +104,14 @@ const List<CalendarMonthRibbon> _ribbons = [
   _visit,
 ];
 
-List<CalendarMonthDay> _days() => [
+List<CalendarMonthDay> _days({Set<String> turns = const {}}) => [
   for (final date in _dates)
     CalendarMonthDay(
       date: date,
       dayNumber: _number(date),
       semanticLabel: _label(date),
       inMonth: date.startsWith('2026-11'),
+      hasTurn: turns.contains(date),
     ),
 ];
 
@@ -588,6 +589,156 @@ void main() {
         expect(size.width, greaterThanOrEqualTo(AppSizes.minTarget));
         expect(size.height, greaterThanOrEqualTo(AppSizes.minTarget));
       }
+    });
+  });
+
+  group('turns', () {
+    /// A turn on today (iris disc), on the 5th (the boiler check dot) and on
+    /// the 4th (two absence ribbons).
+    const turns = {_today, '2026-11-04', '2026-11-05'};
+
+    Finder marker(String date) => find.byKey(Key('calendar.turn.$date'));
+
+    BoxDecoration markerDecoration(WidgetTester tester, String date) =>
+        tester
+                .widget<DecoratedBox>(
+                  find.descendant(
+                    of: marker(date),
+                    matching: find.byType(DecoratedBox),
+                  ),
+                )
+                .decoration
+            as BoxDecoration;
+
+    CalendarMonth withTurns() => _month(
+      view: _view(
+        ribbons: _ribbons,
+        days: _days(turns: turns),
+      ),
+    );
+
+    _widgets('draws a marker only on a day with a turn', (tester) async {
+      await tester.pumpWidget(host(withTurns()));
+
+      for (final date in _dates) {
+        expect(
+          marker(date),
+          turns.contains(date) ? findsOneWidget : findsNothing,
+          reason: date,
+        );
+      }
+    });
+
+    for (final (name, theme) in themes) {
+      _widgets('the marker is a small ink square edged in clay, at the '
+          'top-end corner of the disc ($name)', (tester) async {
+        await tester.pumpWidget(host(withTurns(), theme: theme));
+        final scheme = theme.colorScheme;
+
+        for (final date in turns) {
+          final decoration = markerDecoration(tester, date);
+          expect(decoration.color, scheme.onSurface, reason: date);
+          expect(decoration.shape, BoxShape.rectangle, reason: date);
+          expect(
+            decoration.borderRadius,
+            AppRadius.pebble(AppSizes.calendarMarker),
+          );
+          expect(
+            decoration.border,
+            Border.all(color: scheme.surfaceContainerLowest),
+          );
+          final rect = tester.getRect(marker(date));
+          final disc = tester.getRect(_disc(date));
+          expect(rect.size, const Size.square(AppSizes.calendarMarker));
+          expect(rect.topRight, disc.topRight, reason: date);
+        }
+        expectContrast(
+          {
+            'on clay': (scheme.onSurface, scheme.surfaceContainerLowest),
+            'edge on today': (scheme.surfaceContainerLowest, scheme.primary),
+          },
+          minimum: 3,
+          reason: name,
+        );
+      });
+    }
+
+    _widgets('the marker stays above the band, beside the ribbons of its day', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(withTurns()));
+
+      for (final date in ['2026-11-04', '2026-11-05']) {
+        expect(
+          tester.getRect(marker(date)).bottom,
+          lessThanOrEqualTo(tester.getRect(_band('2026-11-02')).top),
+          reason: date,
+        );
+      }
+      expect(
+        _painter(tester, '2026-11-02').marks.where((mark) => mark.start == 2),
+        hasLength(2),
+        reason: 'the ribbons of the 4th are still drawn',
+      );
+    });
+
+    _widgets('adds no semantics node and keeps the label of the day', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(withTurns()));
+
+      expect(semanticsLabels(tester), [for (final d in _dates) _label(d)]);
+      handle.dispose();
+    });
+
+    _widgets('keeps the button of a day at least the least target and the '
+        'disc its size', (tester) async {
+      await tester.pumpWidget(host(withTurns()));
+
+      for (final date in turns) {
+        final size = tester.getSize(_day(date));
+        expect(size.width, greaterThanOrEqualTo(AppSizes.minTarget));
+        expect(size.height, greaterThanOrEqualTo(AppSizes.minTarget));
+        expect(
+          tester.getSize(_disc(date)),
+          const Size.square(AppSizes.calendarDay),
+        );
+      }
+    });
+
+    _widgets('mirrors in right to left: the marker at the top left', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(withTurns(), direction: TextDirection.rtl));
+
+      for (final date in turns) {
+        expect(
+          tester.getRect(marker(date)).topLeft,
+          tester.getRect(_disc(date)).topLeft,
+          reason: date,
+        );
+      }
+    });
+
+    group('at large text', () {
+      setUpAll(loadBundledFonts);
+
+      _widgets('the marker follows the corner of a disc that grows', (
+        tester,
+      ) async {
+        await tester.pumpWidget(host(withTurns(), textScale: 2));
+
+        expect(tester.takeException(), isNull);
+        for (final date in turns) {
+          final disc = tester.getRect(_disc(date));
+          expect(
+            tester.getRect(marker(date)).topRight,
+            disc.topRight,
+            reason: date,
+          );
+        }
+      });
     });
   });
 

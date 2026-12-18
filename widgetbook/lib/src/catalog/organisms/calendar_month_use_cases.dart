@@ -34,7 +34,8 @@ enum _MonthState {
   sixWeeks('six-weeks'),
   sundayStart('sunday-start'),
   untitled('untitled'),
-  crowded('crowded');
+  crowded('crowded'),
+  turns('turns');
 
   new(this.id);
 
@@ -47,12 +48,18 @@ final _today = DateTime.utc(2026, 12, 4);
 /// The selected day of the selected story: Saturday 12 December 2026.
 final _selected = DateTime.utc(2026, 12, 12);
 
+/// The days of the month with a cleaning turn in the turns story: today on
+/// its iris disc, Saturday 12 under two ribbons and Wednesday 16 over the dot
+/// of the boiler check.
+const _turnDays = {4, 12, 16};
+
 /// One use case per state: December with its title, today and a few events
 /// of every kind, the same with the lens on a day with two events, November
 /// in six weeks (absences across week breaks), December with weeks that
 /// start on Sunday, December without its title, and a crowded December
 /// (overlapping absences, one-day absences, more absences than lanes and one
-/// across a week). Nothing moves, so no motion is frozen.
+/// across a week), and December with cleaning turns beside its ribbons and
+/// dots. Nothing moves, so no motion is frozen.
 WidgetbookComponent buildCalendarMonth() {
   return WidgetbookComponent(
     name: 'CalendarMonth',
@@ -77,6 +84,7 @@ WidgetbookComponent buildCalendarMonth() {
                 ),
                 _MonthState.untitled => _view(context, titled: false),
                 _MonthState.crowded => _view(context, crowded: true),
+                _MonthState.turns => _view(context, turnDays: _turnDays),
               },
               onDayTap: _ignore,
               onPrevious: _nothing,
@@ -371,8 +379,9 @@ List<CalendarMonthRibbon> _ribbons(List<String> dates, List<_Event> events) {
 
 /// The whole weeks of [month] from [weekStart] with the first [events] of its
 /// samples (or of the crowded sample when [crowded]), under its title unless
-/// not [titled]: each day says whether it is today, how many events it has
-/// and what they are in its spoken label, and the ribbons are placed per
+/// not [titled], with a cleaning turn on the [turnDays] of the month: each
+/// day says whether it is today, how many events it has, what they are and
+/// whose turn falls on it in its spoken label, and the ribbons are placed per
 /// week, as the app builds them.
 CalendarMonthView _view(
   BuildContext context, {
@@ -386,6 +395,7 @@ CalendarMonthView _view(
   String? firstWeekday,
   bool hasToday = true,
   bool crowded = false,
+  Set<int> turnDays = const {},
 }) {
   final first = DateTime.utc(2026, month.number);
   final last = DateTime.utc(2026, month.number + 1, 0);
@@ -423,11 +433,13 @@ CalendarMonthView _view(
       1 => context.sample(en: '1 event', es: '1 evento'),
       final n => context.sample(en: '$n events', es: '$n eventos'),
     };
+    final hasTurn = day.month == month.number && turnDays.contains(day.day);
     days.add(
       CalendarMonthDay(
         date: date,
         dayNumber: number,
         inMonth: day.month == month.number,
+        hasTurn: hasTurn,
         semanticLabel: [
           [
             if (date == todayDate) context.sample(en: 'Today', es: 'Hoy'),
@@ -435,6 +447,11 @@ CalendarMonthView _view(
             count,
           ].join(', '),
           for (final event in covering) event.title,
+          if (hasTurn)
+            context.sample(
+              en: "Cleaning turn, kitchen, Irene's turn",
+              es: 'Turno de limpieza, cocina, turno de Irene',
+            ),
         ].join('. '),
       ),
     );
@@ -456,7 +473,8 @@ CalendarMonthView _view(
 /// Every prop of [CalendarMonth] as a knob: the month and the first day of
 /// the week, which day is today and which is selected (as a day of the month,
 /// 0 for none), whether the pool is the crowded sample (December only), how
-/// many events of the pool it shows, the first label
+/// many events of the pool it shows, whether some days have a cleaning
+/// turn, the first label
 /// of the header, whether the days take taps, and the title: whether it is
 /// shown, its texts and whether its buttons take taps.
 WidgetbookUseCase _playground() {
@@ -511,6 +529,10 @@ WidgetbookUseCase _playground() {
             divisions: pool,
           )
           .clamp(0, pool);
+      final turns = context.knobs.boolean(
+        label: 'turns',
+        description: 'A cleaning turn on the 4th, the 12th and the 16th',
+      );
       final firstWeekday = context.textKnob(
         'firstWeekday',
         _narrowWeekdays(context)[weekStart.weekday - 1],
@@ -557,6 +579,7 @@ WidgetbookUseCase _playground() {
               selected: dayOf(selectedDay),
               events: events,
               crowded: crowded && month == _Month.december,
+              turnDays: turns ? _turnDays : const {},
               firstWeekday: firstWeekday.isEmpty ? null : firstWeekday,
               titled: titled,
               title: _title(
