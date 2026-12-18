@@ -78,6 +78,7 @@ export 'src/models/task_view.dart';
 export 'src/models/top_bar_action.dart';
 export 'src/molecules/activity_row.dart';
 export 'src/molecules/app_confirm_dialog.dart';
+export 'src/molecules/app_counter.dart';
 export 'src/molecules/app_empty_state.dart';
 export 'src/molecules/app_nav_bar.dart';
 export 'src/molecules/app_snackbar.dart';

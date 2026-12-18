@@ -1146,6 +1146,36 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<AppNavBar>(t).destinations[0].semanticLabel, 'Zed'),
     ),
   ],
+  'AppCounter': [
+    KnobCase('min', '1', (t) => expect(_widget<AppCounter>(t).min, 1)),
+    KnobCase('max', '4', (t) => expect(_widget<AppCounter>(t).max, 4)),
+    KnobCase('value', '4', (t) => expect(_widget<AppCounter>(t).value, 4)),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<AppCounter>(t).onChanged, isNull),
+    ),
+    KnobCase(
+      'semanticLabel',
+      'Zed',
+      (t) => expect(_widget<AppCounter>(t).semanticLabel, 'Zed'),
+    ),
+    KnobCase(
+      'valueLabel',
+      'Zed',
+      (t) => expect(_widget<AppCounter>(t).valueLabel, 'Zed'),
+    ),
+    KnobCase(
+      'decrementLabel',
+      'Zed',
+      (t) => expect(_widget<AppCounter>(t).decrementLabel, 'Zed'),
+    ),
+    KnobCase(
+      'incrementLabel',
+      'Zed',
+      (t) => expect(_widget<AppCounter>(t).incrementLabel, 'Zed'),
+    ),
+  ],
   'SheetHeader': [
     KnobCase(
       'title',
