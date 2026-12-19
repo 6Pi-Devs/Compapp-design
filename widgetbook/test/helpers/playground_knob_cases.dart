@@ -2320,4 +2320,63 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<ShoppingGroupHeader>(t).title, 'Zed'),
     ),
   ],
+  'ShoppingListSkeleton': [
+    KnobCase(
+      'label',
+      'Zed',
+      (t) => expect(_widget<ShoppingListSkeleton>(t).label, 'Zed'),
+    ),
+    KnobCase(
+      'rows',
+      '7',
+      (t) => expect(_widget<ShoppingListSkeleton>(t).rows, 7),
+    ),
+  ],
+  'ShoppingAddField': [
+    KnobCase(
+      'nameLabel',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).nameLabel, 'Zed'),
+    ),
+    KnobCase(
+      'nameHint',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).nameHint, 'Zed'),
+    ),
+    KnobCase(
+      'quantityLabel',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).quantityLabel, 'Zed'),
+    ),
+    KnobCase(
+      'quantityHint',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).quantityHint, 'Zed'),
+    ),
+    KnobCase(
+      'addLabel',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).addLabel, 'Zed'),
+    ),
+    KnobCase(
+      'helperText',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).helperText, 'Zed'),
+    ),
+    KnobCase(
+      'submitting',
+      'true',
+      (t) => expect(_widget<ShoppingAddField>(t).submitting, isTrue),
+    ),
+    KnobCase(
+      'loadingLabel',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).loadingLabel, 'Zed'),
+    ),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<ShoppingAddField>(t).enabled, isFalse),
+    ),
+  ],
 };

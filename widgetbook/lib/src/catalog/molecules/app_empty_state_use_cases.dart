@@ -10,35 +10,61 @@ import 'package:widgetbook/widgetbook.dart';
 
 /// One use case per illustration: with the action, without it, and the Clay
 /// its Glass becomes with reduce transparency, each over the four Air lights.
+/// The shopping list adds the same three over the items scene, in its own
+/// words (`items-shopping-*`).
 WidgetbookComponent buildAppEmptyState() {
   return WidgetbookComponent(
     name: 'AppEmptyState',
     useCases: [
       _playground(),
       for (final illustration in AppEmptyIllustration.values)
-        for (final (state, withAction, look) in const [
-          ('with-action', true, GlassLook.glass),
-          ('without-action', false, GlassLook.glass),
-          ('reduce-transparency', true, GlassLook.reduceTransparency),
-        ])
-          WidgetbookUseCase(
-            name: '${illustration.name}-$state',
-            builder: (context) => _onAir(
-              look.wrap(
-                AppEmptyState(
-                  title: _title(context, illustration),
-                  body: _body(context, illustration),
-                  actionLabel: withAction
-                      ? _action(context, illustration)
-                      : null,
-                  onAction: withAction ? _noop : null,
-                  illustration: illustration,
-                ),
-              ),
-            ),
-          ),
+        ..._stories(
+          illustration.name,
+          illustration,
+          title: (context) => _title(context, illustration),
+          body: (context) => _body(context, illustration),
+          action: (context) => _action(context, illustration),
+        ),
+      ..._stories(
+        'items-shopping',
+        AppEmptyIllustration.items,
+        title: _shoppingTitle,
+        body: _shoppingBody,
+        action: _shoppingAction,
+      ),
     ],
   );
+}
+
+/// The three use cases of one scene and one set of words.
+List<WidgetbookUseCase> _stories(
+  String prefix,
+  AppEmptyIllustration illustration, {
+  required String Function(BuildContext context) title,
+  required String Function(BuildContext context) body,
+  required String Function(BuildContext context) action,
+}) {
+  return [
+    for (final (state, withAction, look) in const [
+      ('with-action', true, GlassLook.glass),
+      ('without-action', false, GlassLook.glass),
+      ('reduce-transparency', true, GlassLook.reduceTransparency),
+    ])
+      WidgetbookUseCase(
+        name: '$prefix-$state',
+        builder: (context) => _onAir(
+          look.wrap(
+            AppEmptyState(
+              title: title(context),
+              body: body(context),
+              actionLabel: withAction ? action(context) : null,
+              onAction: withAction ? _noop : null,
+              illustration: illustration,
+            ),
+          ),
+        ),
+      ),
+  ];
 }
 
 void _noop() {}
@@ -128,6 +154,21 @@ String _action(BuildContext context, AppEmptyIllustration illustration) =>
         es: 'Añadir una habitación',
       ),
     };
+
+String _shoppingTitle(BuildContext context) =>
+    context.sample(en: 'Nothing to buy yet', es: 'Aún no hay nada que comprar');
+
+String _shoppingBody(BuildContext context) => context.sample(
+  en:
+      'Add what the home needs so everyone sees it, then tick it off when it '
+      'is bought.',
+  es:
+      'Añade lo que la casa necesita para que todos lo vean y marca lo que ya '
+      'se compró.',
+);
+
+String _shoppingAction(BuildContext context) =>
+    context.sample(en: 'Add the first entry', es: 'Añadir la primera entrada');
 
 /// Every prop of [AppEmptyState] as a knob. An empty `actionLabel` leaves the
 /// action out, and `actionEnabled` off passes a null `onAction`.

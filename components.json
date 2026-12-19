@@ -1179,12 +1179,16 @@
         "Static: the marching dashes and the float of the artboard are left out, so the illustration costs nothing per frame (no ticker, its own RepaintBoundary). It is size.illustration-width by size.illustration-height (300 by 150) and scales down to fit a narrower panel; each scene is fitted in that box and keeps its proportions.",
         "Only items has an artboard; tasks, calendar, activity and rooms follow its rules. The app picks the scene; the default, rooms, is the closest to the v1 plan motif it replaces, so a screen that passes none still shows a home.",
         "The panel takes the width it is given and adds no margin of its own: the screen places it (16 from the edges on the artboard). The v1 dashed motif (80 by 60) is gone, and its tokens size.empty-motif-width and -height with it (Compapp-design#75).",
-        "Goldens render en only, as every catalog golden; the Spanish copy is in the stories for the catalog's locale addon."
+        "Goldens render en only, as every catalog golden; the Spanish copy is in the stories for the catalog's locale addon.",
+        "The empty shopping list (Compapp-app#403) is the items scene with the words of the list, shown by the three items-shopping stories (\"Nothing to buy yet\", the body that says to add what the home needs and tick it off when bought, the action \"Add the first entry\"): no new component, the app passes its own title, body and action. They stand in the page of the shopping list the way the Items · empty artboard stands in the Items tab: a Glass panel over Air (Clay under reduce transparency), whose action the app decides (it may put the focus in the add field)."
       ],
       "stories": [
         "Molecules/AppEmptyState/items-with-action",
         "Molecules/AppEmptyState/items-without-action",
         "Molecules/AppEmptyState/items-reduce-transparency",
+        "Molecules/AppEmptyState/items-shopping-with-action",
+        "Molecules/AppEmptyState/items-shopping-without-action",
+        "Molecules/AppEmptyState/items-shopping-reduce-transparency",
         "Molecules/AppEmptyState/tasks-with-action",
         "Molecules/AppEmptyState/tasks-without-action",
         "Molecules/AppEmptyState/tasks-reduce-transparency",
@@ -1439,6 +1443,30 @@
       ],
       "stories": [
         "Molecules/ShoppingGroupHeader/default-default"
+      ]
+    },
+    {
+      "id": "shopping-list-skeleton",
+      "level": "molecule",
+      "class": "ShoppingListSkeleton",
+      "playground": "Molecules/ShoppingListSkeleton/playground",
+      "path": "molecules/shopping_list_skeleton.dart",
+      "props": [
+        { "name": "label", "type": "String", "required": true, "default": "what a screen reader says for the whole skeleton (\"Loading the list\"), never empty" },
+        { "name": "rows", "type": "int", "required": false, "default": "4; how many entry rows it draws, none or more" }
+      ],
+      "variants": ["list"],
+      "states": ["shimmer", "reduced"],
+      "semantics": "One node named by label, in a live region so the loading is announced once. The blocks are decorative and add no node",
+      "key": "shopping.skeleton",
+      "notes": [
+        "What the shopping page shows while its list loads (Compapp-app#403), made of AppSkeleton blocks: the blocks of the add field (the name field and the quantity field side by side, 3 to 2, size.control-lg tall in radius.row, and the button pill under them at the end), then rows Clay rows (ClayRowSurface) shaped like a ShoppingRow: at least size.row of content, a round block of size.min-drawn for the tick and two pill lines, the name at 55% of the room and the caption at 35%. The layout matches the loaded page so nothing jumps when the content arrives.",
+        "Motion: the shimmer of AppSkeleton (motion.shimmer), frozen at its first frame in the shimmer story (TickerMode off) and a fixed fill with no ticker under reduce motion, which the reduced story shows through AppAccessibilityScope. The empty list is not a skeleton: the page shows AppEmptyState with the items scene.",
+        "It is a molecule because it composes atoms only (AppSkeleton) over the internal Clay row surface; it does not import ShoppingAddField, so the blocks only stand for it. The number of rows is the page's choice: it never counts what is loading."
+      ],
+      "stories": [
+        "Molecules/ShoppingListSkeleton/list-shimmer",
+        "Molecules/ShoppingListSkeleton/list-reduced"
       ]
     },
     {
@@ -1906,6 +1934,45 @@
         "Organisms/TaskBubbles/five-reduced-motion",
         "Organisms/TaskBubbles/five-long-names",
         "Organisms/TaskBubbles/three-spanish"
+      ]
+    },
+    {
+      "id": "shopping-add-field",
+      "level": "organism",
+      "class": "ShoppingAddField",
+      "playground": "Organisms/ShoppingAddField/playground",
+      "path": "organisms/shopping_add_field.dart",
+      "props": [
+        { "name": "onSubmit", "type": "ValueChanged<ShoppingSubmission>", "required": true, "default": "called by the button, or the keyboard's done key on either field, with a ShoppingSubmission (the name and the quantity without the spaces around them, the quantity null when blank); only while the name has more than spaces, it is enabled and it is not submitting" },
+        { "name": "nameLabel", "type": "String", "required": true, "default": "visible label of the name field (\"Add to the list\"), never empty" },
+        { "name": "nameHint", "type": "String?", "required": false, "default": "placeholder of the name field" },
+        { "name": "quantityLabel", "type": "String", "required": true, "default": "visible label of the quantity field (\"Quantity\"), never empty" },
+        { "name": "quantityHint", "type": "String?", "required": false, "default": "placeholder of the quantity field" },
+        { "name": "addLabel", "type": "String", "required": true, "default": "visible label of the button (\"Add\"), never empty" },
+        { "name": "helperText", "type": "String?", "required": false, "default": "a line under the fields, for why enabled is false (\"The list is full\"); null or empty leaves it out" },
+        { "name": "submitting", "type": "bool", "required": false, "default": "false; true makes the button wait and the fields read-only" },
+        { "name": "loadingLabel", "type": "String?", "required": false, "default": "spoken value of the button while it waits (\"Adding\")" },
+        { "name": "enabled", "type": "bool", "required": false, "default": "true; false disables both fields and the button" },
+        { "name": "nameController", "type": "TextEditingController?", "required": false, "default": "the caller's controller of the name field, cleared after an add and disposed by the caller; null makes its own" },
+        { "name": "quantityController", "type": "TextEditingController?", "required": false, "default": "the same for the quantity field" }
+      ],
+      "variants": ["field"],
+      "states": ["empty", "typing", "with-quantity", "submitting", "disabled"],
+      "semantics": "A form container. Each field is an AppTextField named by its visible label together with its hint, with the done key as its action. The button is an AppButton named by its label, disabled until the name has more than spaces; while submitting it stays the same focusable button, ignores every activation and adds loadingLabel as its value in a live region, and the fields are read-only. Disabled: both fields and the button are disabled nodes and helperText is read after them. No colour carries a state alone",
+      "key": "shopping.add (also shopping.add.name, shopping.add.quantity, shopping.add.helper and shopping.add.submit)",
+      "notes": [
+        "The inline add field of the shopping list (Compapp-app#403, decision Q4). It paints no surface of its own: the fields are Clay (AppTextField) and the button the primary pill, all on the Air of the page, so Clay is never stacked and no Glass is used. The labels are the visible labels of AppTextField in ink on Air, and the helper line is font.caption in ink-muted, both allowed on Air.",
+        "Contract: the organism owns its fields. What is typed is read from them when the button or the done key adds, never from a prop, so a key the app has not heard is not lost. Right after onSubmit both fields are cleared and the name field takes focus, ready for the next entry (a list is filled in a run); the app answers by adding the entry to its list, and shows it busy there. There is no echo and no query: the app does not hear the text as it is typed. A caller that must start from a text or keep a draft passes its own nameController and quantityController: they are cleared the same way and the caller disposes them. The stories use them to show a filled field.",
+        "The fields sit side by side, the name wider (3 to 2). From text scale 1.3 (ShoppingAddField.stackTextScale) the quantity goes under the name, so neither is squeezed at large text; nothing is clamped and the button, a primary pill at the end of the form, wraps its label. It mirrors in right-to-left, the name at the right and the button at the left.",
+        "The limit of the list (100 entries) is the app's: it passes enabled false and a helperText that says so. The component knows no number. While the app waits for the backend (submitting) the fields are read-only so a slow request cannot be doubled; an app that shows the new entry busy in its list does not need it.",
+        "The focus ring of a field is drawn size.focus-ring outside it, so the screen leaves that much room around the form. The done key adds from either field; the name field offers sentence capitalisation. The spinner of the waiting button stands still under reduce motion, so the submitting story is frozen."
+      ],
+      "stories": [
+        "Organisms/ShoppingAddField/field-empty",
+        "Organisms/ShoppingAddField/field-typing",
+        "Organisms/ShoppingAddField/field-with-quantity",
+        "Organisms/ShoppingAddField/field-submitting",
+        "Organisms/ShoppingAddField/field-disabled"
       ]
     },
     {
