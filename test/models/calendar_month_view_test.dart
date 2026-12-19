@@ -6,11 +6,13 @@ CalendarMonthDay _day({
   String dayNumber = '2',
   String label = 'Monday 2 November',
   bool inMonth = true,
+  bool hasTurn = false,
 }) => CalendarMonthDay(
   date: date,
   dayNumber: dayNumber,
   semanticLabel: label,
   inMonth: inMonth,
+  hasTurn: hasTurn,
 );
 
 CalendarMonthRibbon _ribbon({
@@ -67,6 +69,17 @@ void main() {
       expect(_day().inMonth, isTrue);
     });
 
+    test('has no turn by default', () {
+      expect(
+        const CalendarMonthDay(
+          date: 'd',
+          dayNumber: '1',
+          semanticLabel: '1',
+        ).hasTurn,
+        isFalse,
+      );
+    });
+
     test('two days with the same data are equal and hash alike', () {
       expect(_day(), _day());
       expect(_day().hashCode, _day().hashCode);
@@ -78,6 +91,7 @@ void main() {
         _day(dayNumber: '3'),
         _day(label: 'Other'),
         _day(inMonth: false),
+        _day(hasTurn: true),
       ]) {
         expect(other, isNot(_day()));
       }

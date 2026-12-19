@@ -1,5 +1,6 @@
 import 'package:compapp_design_widgetbook/src/catalog/molecules/activity_row_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/molecules/app_confirm_dialog_use_cases.dart';
+import 'package:compapp_design_widgetbook/src/catalog/molecules/app_counter_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/molecules/app_empty_state_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/molecules/app_nav_bar_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/molecules/app_snackbar_use_cases.dart';
@@ -17,6 +18,7 @@ import 'package:compapp_design_widgetbook/src/catalog/molecules/sheet_header_use
 import 'package:compapp_design_widgetbook/src/catalog/molecules/shopping_group_header_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/molecules/shopping_row_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/molecules/task_row_use_cases.dart';
+import 'package:compapp_design_widgetbook/src/catalog/molecules/turn_tile_use_cases.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// One component per molecule in `components.json`, in manifest order.
@@ -27,6 +29,7 @@ List<WidgetbookComponent> buildMolecules() => [
   buildRoomChip(),
   buildTaskRow(),
   buildEventRibbon(),
+  buildTurnTile(),
   buildCalendarLegend(),
   buildAppTopBar(),
   buildAppNavBar(),
@@ -40,4 +43,5 @@ List<WidgetbookComponent> buildMolecules() => [
   buildAppConfirmDialog(),
   buildShoppingRow(),
   buildShoppingGroupHeader(),
+  buildAppCounter(),
 ];
