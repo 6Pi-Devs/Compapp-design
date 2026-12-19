@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:compapp_design/src/atoms/app_badge.dart';
+import 'package:compapp_design/src/atoms/app_button.dart';
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/atoms/app_liquid_fill.dart';
 import 'package:compapp_design/src/atoms/app_pebble.dart';
@@ -84,6 +86,15 @@ enum ItemBeaconSize { regular, large }
 /// (it is also a semantic long press action), such as choosing for how long
 /// to start a free item.
 ///
+/// [onWatch] adds a bell to a tile held by someone else, so a member can ask
+/// to be told when the item is free. It is a round button of its own, beside
+/// the holder's orb and never inside the tile's button: off is an outlined
+/// bell, [watching] a filled iris button with a check, and [watchBusy] a
+/// spinner while the bell's own action runs (the tile stays active).
+/// [watchPlusLabel] hangs a "Plus" badge under it. Only the large tracked tile
+/// of an item in use by someone else draws it; every other beacon ignores
+/// these props.
+///
 /// The beacon is one button named by [semanticLabel] ("Washer, in use by
 /// Carlos, 34 minutes"; "Start Washer. Hold to choose for how long."), which
 /// replaces the visible texts for assistive technology, so the ring, the
@@ -110,12 +121,30 @@ class ItemBeacon extends StatelessWidget {
     this.overdueLabel,
     this.tracked = true,
     this.floating = false,
+    this.onWatch,
+    this.watching = false,
+    this.watchBusy = false,
+    this.watchSemanticLabel,
+    this.watchBusySemanticLabel,
+    this.watchPlusLabel,
     super.key,
   }) : assert(semanticLabel != '', 'The beacon needs a spoken label'),
        assert(
          !busy || (busySemanticLabel != null && busySemanticLabel != ''),
          'A busy beacon needs a spoken label for its busy state',
-       );
+       ),
+       assert(
+         onWatch == null ||
+             (watchSemanticLabel != null && watchSemanticLabel != ''),
+         'The bell needs a spoken label',
+       ),
+       assert(
+         onWatch == null ||
+             !watchBusy ||
+             (watchBusySemanticLabel != null && watchBusySemanticLabel != ''),
+         'A busy bell needs a spoken label for its busy state',
+       ),
+       assert(watchPlusLabel != '', 'The Plus badge needs a label');
 
   final ItemView item;
 
@@ -176,6 +205,38 @@ class ItemBeacon extends StatelessWidget {
   /// grid, where it is Glass. False (the default) is Clay, for a row that
   /// scrolls: Glass never sits inside a scrolling list.
   final bool floating;
+
+  /// Tile of an item in use by someone else only: the bell that asks to be
+  /// told when it is free. Null draws no bell.
+  final VoidCallback? onWatch;
+
+  /// Whether the member already asked: false is an outlined bell, true a
+  /// filled iris button with a check. It is also the toggled state of the
+  /// bell's semantics.
+  final bool watching;
+
+  /// The bell's own action is running: a spinner replaces its glyph and its
+  /// activation is ignored. The tile stays active, unlike [busy].
+  final bool watchBusy;
+
+  /// Names the bell ("Tell me when it is free", "Stop telling me"). Required
+  /// (and not empty) with [onWatch]. If the bell carries a Plus badge, the app
+  /// says so here: the badge adds nothing of its own.
+  final String? watchSemanticLabel;
+
+  /// Announced as the value of the bell while [watchBusy], for example
+  /// "Updating". Required (and not empty) while [onWatch] is set and
+  /// [watchBusy].
+  final String? watchBusySemanticLabel;
+
+  /// The word of the badge under the bell ("Plus"). Null draws no badge.
+  final String? watchPlusLabel;
+
+  bool get _showsWatch =>
+      size == ItemBeaconSize.large &&
+      tracked &&
+      status == ItemStatus.others &&
+      onWatch != null;
 
   static void _ignore() {}
 
@@ -478,6 +539,9 @@ class _LiquidTileState extends State<_LiquidTile>
     };
 
     final actionLabel = beacon.actionLabel;
+    final watch = beacon._showsWatch;
+    final plusLabel = watch ? beacon.watchPlusLabel : null;
+    final orbInset = holder == null ? 0.0 : AppSizes.orbSm + AppSpacing.sm;
     final content = IntrinsicHeight(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -494,6 +558,7 @@ class _LiquidTileState extends State<_LiquidTile>
               ),
             ],
           ),
+          if (plusLabel != null) _WatchBadgeSlot(plusLabel, inset: orbInset),
           const SizedBox(height: AppSpacing.sm),
           Text(
             beacon.item.name,
@@ -530,58 +595,84 @@ class _LiquidTileState extends State<_LiquidTile>
       ),
     );
 
-    return IgnorePointer(
-      ignoring: beacon.busy,
-      child: PressFeedback(
-        enabled: !beacon.busy,
-        child: _Wiggle(
-          active: overdue,
-          child: AnimatedBuilder(
-            animation: _cool,
-            builder: (context, child) => DecoratedBox(
-              decoration: switch ((mine, overdue)) {
-                (_, true) => BoxDecoration(
-                  color: colors.emberSoft,
-                  borderRadius: _radius,
-                  border: Border.all(
-                    color: colors.ember,
-                    width: AppSizes.borderControl,
-                  ),
-                ),
-                (true, _) => const BoxDecoration(
-                  borderRadius: _radius,
-                  boxShadow: AppShadows.navActive,
-                ).copyWith(color: scheme.primary),
-                _ when _cool.value > 0 => BoxDecoration.lerp(
-                  ClayDecoration.of(context, borderRadius: _radius),
-                  BoxDecoration(
-                    color: scheme.primary,
-                    borderRadius: _radius,
-                    boxShadow: AppShadows.navActive,
-                  ),
-                  _cool.value,
-                )!,
-                _ => ClayDecoration.of(context, borderRadius: _radius),
-              },
-              child: Stack(
-                children: [
-                  if (liquid ?? _drainColor case final color?
-                      when level != null || liquid == null)
-                    Positioned.fill(
-                      child: AppLiquidFill(
-                        key: const ValueKey('liquid'),
-                        level: liquid == null ? _drainLevel : level!,
-                        color: color,
-                        running: liquid != null,
-                        staggerIndex: beacon.item.id.hashCode,
-                      ),
-                    ),
-                  button,
-                ],
+    final tile = PressFeedback(
+      enabled: !beacon.busy,
+      child: AnimatedBuilder(
+        animation: _cool,
+        builder: (context, child) => DecoratedBox(
+          decoration: switch ((mine, overdue)) {
+            (_, true) => BoxDecoration(
+              color: colors.emberSoft,
+              borderRadius: _radius,
+              border: Border.all(
+                color: colors.ember,
+                width: AppSizes.borderControl,
               ),
             ),
+            (true, _) => const BoxDecoration(
+              borderRadius: _radius,
+              boxShadow: AppShadows.navActive,
+            ).copyWith(color: scheme.primary),
+            _ when _cool.value > 0 => BoxDecoration.lerp(
+              ClayDecoration.of(context, borderRadius: _radius),
+              BoxDecoration(
+                color: scheme.primary,
+                borderRadius: _radius,
+                boxShadow: AppShadows.navActive,
+              ),
+              _cool.value,
+            )!,
+            _ => ClayDecoration.of(context, borderRadius: _radius),
+          },
+          child: Stack(
+            children: [
+              if (liquid ?? _drainColor case final color?
+                  when level != null || liquid == null)
+                Positioned.fill(
+                  child: AppLiquidFill(
+                    key: const ValueKey('liquid'),
+                    level: liquid == null ? _drainLevel : level!,
+                    color: color,
+                    running: liquid != null,
+                    staggerIndex: beacon.item.id.hashCode,
+                  ),
+                ),
+              button,
+            ],
           ),
         ),
+      ),
+    );
+
+    // The bell is a button of its own beside the tile's, not inside it: the
+    // tile button excludes the semantics of its child, and a press on the bell
+    // must not scale the tile.
+    return IgnorePointer(
+      ignoring: beacon.busy,
+      child: _Wiggle(
+        active: overdue,
+        child: watch
+            ? Stack(
+                fit: StackFit.passthrough,
+                clipBehavior: Clip.none,
+                children: [
+                  tile,
+                  PositionedDirectional(
+                    top:
+                        _padding +
+                        (AppSizes.beaconLg - AppSizes.floatButton) / 2,
+                    end: _padding + orbInset,
+                    child: _WatchButton(beacon),
+                  ),
+                  if (plusLabel != null)
+                    PositionedDirectional(
+                      top: _padding + AppSizes.beaconLg,
+                      end: _padding + orbInset,
+                      child: _WatchBadge(plusLabel, beacon: beacon),
+                    ),
+                ],
+              )
+            : tile,
       ),
     );
   }
@@ -785,6 +876,94 @@ class _Pill extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The bell of a tile held by someone else: a round 48 [AppButton.icon], an
+/// outlined bell, or a filled iris check once the member watches the item. One
+/// node, named by the spoken label and toggled by [ItemBeacon.watching], so it
+/// is its own button and the tile's is untouched.
+class _WatchButton extends StatelessWidget {
+  const new(this.beacon);
+
+  final ItemBeacon beacon;
+
+  @override
+  Widget build(BuildContext context) {
+    final watching = beacon.watching;
+    return MergeSemantics(
+      child: Semantics(
+        toggled: watching,
+        // The button ignores the pointer while it loads, so without this a
+        // tap on the busy bell would fall through to the tile under it.
+        child: AbsorbPointer(
+          absorbing: beacon.watchBusy,
+          child: AppButton.icon(
+            key: Key('item.beacon.${beacon.item.id}.watch'),
+            icon: watching ? AppIcons.check : AppIcons.bell,
+            semanticLabel: beacon.watchSemanticLabel!,
+            // A busy beacon stays focusable but inert, like its tile.
+            onPressed: beacon.busy ? ItemBeacon._ignore : beacon.onWatch,
+            variant: watching
+                ? AppButtonVariant.primary
+                : AppButtonVariant.secondary,
+            loading: beacon.watchBusy,
+            loadingSemanticLabel: beacon.watchBusySemanticLabel,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The Plus badge that hangs under the bell. It is drawn over the tile, so a
+/// tap on it is the bell's, and it adds nothing for assistive technology: the
+/// bell's spoken label carries it.
+class _WatchBadge extends StatelessWidget {
+  const new(this.label, {required this.beacon});
+
+  final String label;
+  final ItemBeacon beacon;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: beacon.watchBusy || beacon.busy ? null : beacon.onWatch,
+        child: AppBadge.label(
+          label,
+          key: Key('item.beacon.${beacon.item.id}.plus'),
+        ),
+      ),
+    );
+  }
+}
+
+/// The room the Plus badge takes in the tile, so the name below it is never
+/// covered at any text size: the badge itself, invisible, under the top row
+/// and above the orb's inset.
+class _WatchBadgeSlot extends StatelessWidget {
+  const new(this.label, {required this.inset});
+
+  final String label;
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(end: inset),
+        child: Visibility(
+          visible: false,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: AppBadge.label(label),
         ),
       ),
     );

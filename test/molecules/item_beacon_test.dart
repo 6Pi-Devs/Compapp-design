@@ -804,4 +804,42 @@ void main() {
       }
     });
   });
+
+  group('watch', () {
+    testWidgets('the chip of a room ignores the bell and its badge', (
+      tester,
+    ) async {
+      for (final status in ItemStatus.values) {
+        await tester.pumpWidget(
+          host(
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ItemBeacon(
+                item: const ItemView(
+                  id: 'washer',
+                  name: 'Washer',
+                  icon: AppIcons.washer,
+                ),
+                status: status,
+                statusLabel: '34 min',
+                semanticLabel: _spokenInUse,
+                onTap: () {},
+                onWatch: () {},
+                watchSemanticLabel: 'Tell me when it is free',
+                watchPlusLabel: 'Plus',
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          find.byKey(const Key('item.beacon.washer.watch')),
+          findsNothing,
+          reason: status.name,
+        );
+        expect(find.byType(AppButton), findsNothing, reason: status.name);
+        expect(find.text('Plus'), findsNothing, reason: status.name);
+      }
+    });
+  });
 }
