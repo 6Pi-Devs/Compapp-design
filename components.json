@@ -1019,6 +1019,62 @@
       ]
     },
     {
+      "id": "feature-row",
+      "level": "molecule",
+      "class": "FeatureRow",
+      "playground": "Molecules/FeatureRow/playground",
+      "path": "molecules/feature_row.dart",
+      "props": [
+        { "name": "icon", "type": "AppIcons", "required": true, "default": "the glyph in the round tile" },
+        { "name": "title", "type": "String", "required": true, "default": "what the feature is, bold (\"Unlimited homes\")" },
+        { "name": "description", "type": "String", "required": true, "default": "one or two lines under the title, muted (\"Manage every home you share from one account\")" }
+      ],
+      "variants": ["row"],
+      "states": ["default", "long-text"],
+      "semantics": "One node that reads the title and the description together, not interactive; the glyph adds nothing of its own. Nothing is told by color alone: the title and the description say it",
+      "key": "none",
+      "notes": [
+        "A line of the feature list of the Compapp Plus screen (Compapp-app#422). The board has no such row: it follows the glyph tiles of the Account details group, a 40 round tile (size.feature-tile, radius.orb) in iris-soft with an ink glyph (size.glyph-nav, 22), beside a title in font.label (15/20, w700, ink) over a description in font.caption (13/18, ink-muted).",
+        "It paints no surface, so it sits on Clay or on a card the screen owns, in a column the screen spaces. It is at least as tall as its tile, and the title and the description wrap and grow with large text; the description is never cut, so it is meant for a line or two at the normal scale."
+      ],
+      "stories": [
+        "Molecules/FeatureRow/row-default",
+        "Molecules/FeatureRow/row-long-text"
+      ]
+    },
+    {
+      "id": "plan-selector",
+      "level": "molecule",
+      "class": "PlanSelector",
+      "playground": "Molecules/PlanSelector/playground",
+      "path": "molecules/plan_selector.dart",
+      "props": [
+        { "name": "options", "type": "List<PlanOptionView>", "required": true, "default": "two or three options, each a PlanOptionView: a stable id, the title (\"Yearly\"), the price as the store formats it (\"39,99 €\"), the period it covers (\"per year\") and an optional badge (\"Best value\"), all localized by the app" },
+        { "name": "selectedId", "type": "String?", "required": true, "default": "the id of the selected option, or null when none is" },
+        { "name": "onSelected", "type": "ValueChanged<String>?", "required": true, "default": "called with the id of the option the person taps, never with the selected one; null disables the selector" },
+        { "name": "semanticLabel", "type": "String", "required": true, "default": "name of the group for assistive technology (\"Choose a plan\")" }
+      ],
+      "variants": ["two", "three"],
+      "states": ["first-selected", "last-selected", "disabled"],
+      "semantics": "A radio group named by semanticLabel with one button for each option, named \"title, price period\", with a selected state and in a mutually exclusive group, each focusable and activated by tap, Enter and Space; the badge is the hint of its option. The glyph, the badge and the visible texts add nothing of their own. The selected card has an iris outline, an iris-soft fill and a check, so the choice is never color alone. Choosing the selected option does nothing. A null onSelected disables the cards: they take no tap and no focus, and report not enabled while keeping their labels and which one is selected",
+      "key": "plan.selector (also plan.option.<planId> on a card and plan.check.<planId> on the check of the selected one)",
+      "notes": [
+        "The plan choice of the Compapp Plus screen (Compapp-app#422). The board has no such control: the cards follow the Clay rules and the type tile (radius.tile, 32, Clay with the hairline, a press that springs through PressFeedback), side by side and of equal width and height, at least size.plan-option (96) tall, the whole card the tap target (48 at least).",
+        "Each card has the title in font.caption at w600 (ink-muted), the price in font.plan-price (Unbounded 700, 22/28, ink), the period in font.caption (ink-muted) and, with a badge, an AppBadge.label in the primary tone under the period, so the prices of the cards line up. The selected card has an iris outline of size.border-emphasis (2), an iris-soft fill and a check (a primary disc with an on-iris check) in its top-end corner, whose space every card keeps so the title does not move when the choice does. High contrast keeps the Clay hairline of the unselected cards in outline.",
+        "Layout: a row of equal columns up to text scale 1.5; from there the cards stack at the full width (PlanSelector.stackTextScale), because a price in the display face no longer fits a column. Three options side by side suit short prices on a narrow phone. The group asserts two or three options, unique ids and a selected id that is one of them, in debug builds.",
+        "The badge is read as the hint of its option, after \"title, price period\"."
+      ],
+      "stories": [
+        "Molecules/PlanSelector/two-first-selected",
+        "Molecules/PlanSelector/two-last-selected",
+        "Molecules/PlanSelector/two-disabled",
+        "Molecules/PlanSelector/two-long-text",
+        "Molecules/PlanSelector/three-first-selected",
+        "Molecules/PlanSelector/three-last-selected",
+        "Molecules/PlanSelector/three-disabled"
+      ]
+    },
+    {
       "id": "calendar-legend",
       "level": "molecule",
       "class": "CalendarLegend",

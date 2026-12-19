@@ -69,7 +69,8 @@
     "code": { "$type": "typography", "$value": { "fontFamily": "Unbounded", "fontWeight": 700, "fontSize": "26px", "lineHeight": "32px", "letterSpacing": "3px" }, "$description": "a code the person reads out or types, such as the personal code of the code card" },
     "code-input": { "$type": "typography", "$value": { "fontFamily": "Figtree", "fontWeight": 700, "fontSize": "28px", "lineHeight": "32px" }, "$description": "the characters of the code input, one per cell; Figtree because six Unbounded digits do not fit the cells of a 360 px phone at text scale 2.0" },
     "caption": { "$type": "typography", "$value": { "fontFamily": "Figtree", "fontWeight": 500, "fontSize": "13px", "lineHeight": "18px" } },
-    "loader-label": { "$type": "typography", "$value": { "fontFamily": "Unbounded", "fontWeight": 600, "fontSize": "15px", "lineHeight": "22px" }, "$description": "the short line under the house loader, such as \"Loading your home…\", Unbounded 600 at 15 as on the Dashboard · loading artboard" }
+    "loader-label": { "$type": "typography", "$value": { "fontFamily": "Unbounded", "fontWeight": 600, "fontSize": "15px", "lineHeight": "22px" }, "$description": "the short line under the house loader, such as \"Loading your home…\", Unbounded 600 at 15 as on the Dashboard · loading artboard" },
+    "plan-price": { "$type": "typography", "$value": { "fontFamily": "Unbounded", "fontWeight": 700, "fontSize": "22px", "lineHeight": "28px" }, "$description": "the price of an option of the plan selector, such as \"4,99 €\", in the display face" }
   },
   "space": {
     "xs": { "$type": "dimension", "$value": "4px" },
@@ -246,6 +247,8 @@
     "code-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the round glyph tile beside the title of the code card" },
     "type-tile": { "$type": "dimension", "$value": "92px", "$description": "least height of a type tile of a tap-first picker; it grows with its text" },
     "type-tile-glyph": { "$type": "dimension", "$value": "40px", "$description": "side of the round glyph plate of a type tile" },
+    "feature-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the round glyph tile of a feature row" },
+    "plan-option": { "$type": "dimension", "$value": "96px", "$description": "least height of an option card of the plan selector; it grows with its text" },
     "presence-switch": { "$type": "dimension", "$value": "60px", "$description": "height of the Glass presence switch, it grows with its text, and side of the round knock button beside it" },
     "nav-tab": { "$type": "dimension", "$value": "56px", "$description": "height of a tab of the floating nav bar and of its active pill" },
     "nav-inset": { "$type": "dimension", "$value": "6px", "$description": "padding of the Glass of the floating nav bar around its tabs" },
