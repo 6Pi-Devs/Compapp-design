@@ -17,6 +17,9 @@ import 'package:compapp_design_widgetbook/src/catalog/molecules/presence_switch_
 import 'package:compapp_design_widgetbook/src/catalog/molecules/room_chip_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/molecules/room_tile_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/molecules/sheet_header_use_cases.dart';
+import 'package:compapp_design_widgetbook/src/catalog/molecules/shopping_group_header_use_cases.dart';
+import 'package:compapp_design_widgetbook/src/catalog/molecules/shopping_list_skeleton_use_cases.dart';
+import 'package:compapp_design_widgetbook/src/catalog/molecules/shopping_row_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/molecules/task_row_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/molecules/turn_tile_use_cases.dart';
 import 'package:widgetbook/widgetbook.dart';
@@ -43,5 +46,8 @@ List<WidgetbookComponent> buildMolecules() => [
   buildKnockButton(),
   buildCodeCard(),
   buildAppConfirmDialog(),
+  buildShoppingRow(),
+  buildShoppingGroupHeader(),
+  buildShoppingListSkeleton(),
   buildAppCounter(),
 ];

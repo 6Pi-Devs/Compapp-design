@@ -5,7 +5,7 @@ import 'package:path_parsing/path_parsing.dart';
 
 void main() {
   test('defines the glyphs of the canvas boards, alert included', () {
-    expect(AppIcons.values, hasLength(38));
+    expect(AppIcons.values, hasLength(39));
     expect(AppIcons.values.map((icon) => icon.name), contains('alert'));
   });
 
@@ -43,6 +43,13 @@ void main() {
     expect(
       _boundsOf(AppIcons.lock),
       _rectCloseTo(const Rect.fromLTRB(5.5, 4.5, 18.5, 20)),
+    );
+  });
+
+  test('trash spans the grid like the other outline glyphs', () {
+    expect(
+      _boundsOf(AppIcons.trash),
+      _rectCloseTo(const Rect.fromLTRB(4.5, 3.5, 19.5, 20)),
     );
   });
 
