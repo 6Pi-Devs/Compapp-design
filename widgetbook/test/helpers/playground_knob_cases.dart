@@ -709,6 +709,65 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<TurnTile>(t).semanticLabel, 'Zed'),
     ),
   ],
+  'FeatureRow': [
+    KnobCase(
+      'icon',
+      'oven',
+      (t) => expect(_widget<FeatureRow>(t).icon, AppIcons.oven),
+    ),
+    KnobCase(
+      'title',
+      'Zed',
+      (t) => expect(_widget<FeatureRow>(t).title, 'Zed'),
+    ),
+    KnobCase(
+      'description',
+      'Zed',
+      (t) => expect(_widget<FeatureRow>(t).description, 'Zed'),
+    ),
+  ],
+  'PlanSelector': [
+    KnobCase(
+      'options',
+      '3',
+      (t) => expect(_widget<PlanSelector>(t).options, hasLength(3)),
+    ),
+    KnobCase(
+      'firstTitle',
+      'Zed',
+      (t) => expect(_widget<PlanSelector>(t).options.first.title, 'Zed'),
+    ),
+    KnobCase(
+      'firstPrice',
+      'Zed',
+      (t) => expect(_widget<PlanSelector>(t).options.first.price, 'Zed'),
+    ),
+    KnobCase(
+      'firstPeriod',
+      'Zed',
+      (t) => expect(_widget<PlanSelector>(t).options.first.period, 'Zed'),
+    ),
+    KnobCase(
+      'badge',
+      'Zed',
+      (t) => expect(_widget<PlanSelector>(t).options[1].badge, 'Zed'),
+    ),
+    KnobCase(
+      'selectedId',
+      'monthly',
+      (t) => expect(_widget<PlanSelector>(t).selectedId, 'monthly'),
+    ),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<PlanSelector>(t).onSelected, isNull),
+    ),
+    KnobCase(
+      'semanticLabel',
+      'Zed',
+      (t) => expect(_widget<PlanSelector>(t).semanticLabel, 'Zed'),
+    ),
+  ],
   'CalendarLegend': [
     KnobCase(
       'entries',

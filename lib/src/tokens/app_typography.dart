@@ -298,6 +298,18 @@ abstract final class AppTypography {
     fontFeatures: _tabular,
   );
 
+  /// The price of an option of the plan selector, such as "4,99 €": Unbounded
+  /// 700 at 22.
+  static const TextStyle planPrice = TextStyle(
+    fontFamily: displayFamily,
+    package: package,
+    fontWeight: FontWeight.w700,
+    fontSize: 22,
+    height: 28 / 22,
+    letterSpacing: 0,
+    fontFeatures: _tabular,
+  );
+
   /// Every style by its JSON name, compared against the JSON by the parity
   /// test.
   static const Map<String, TextStyle> values = {
@@ -325,6 +337,7 @@ abstract final class AppTypography {
     'code-input': codeInput,
     'caption': caption,
     'loader-label': loaderLabel,
+    'plan-price': planPrice,
   };
 
   /// numeral to `displayLarge`, display to `displayMedium`, headline to
