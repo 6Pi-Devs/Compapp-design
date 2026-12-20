@@ -215,6 +215,13 @@ abstract final class AppSizes {
   /// Side of the round glyph plate of a type tile (`size.type-tile-glyph`).
   static const double typeTileGlyph = 40;
 
+  /// Side of the round glyph tile of a feature row (`size.feature-tile`).
+  static const double featureTile = 40;
+
+  /// Least height of an option card of the plan selector
+  /// (`size.plan-option`). It grows with its text.
+  static const double planOption = 96;
+
   /// Height of the Glass presence switch, which grows with its text, and side
   /// of the round knock button beside it (`size.presence-switch`).
   static const double presenceSwitch = 60;
@@ -341,6 +348,8 @@ abstract final class AppSizes {
     'size.code-tile': codeTile,
     'size.type-tile': typeTile,
     'size.type-tile-glyph': typeTileGlyph,
+    'size.feature-tile': featureTile,
+    'size.plan-option': planOption,
     'size.presence-switch': presenceSwitch,
     'size.nav-tab': navTab,
     'size.nav-inset': navInset,
