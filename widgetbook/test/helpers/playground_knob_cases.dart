@@ -540,6 +540,36 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'true',
       (t) => expect(_widget<ItemBeacon>(t).floating, isTrue),
     ),
+    KnobCase(
+      'watchEnabled',
+      'true',
+      (t) => expect(_widget<ItemBeacon>(t).onWatch, isNotNull),
+    ),
+    KnobCase(
+      'watching',
+      'true',
+      (t) => expect(_widget<ItemBeacon>(t).watching, isTrue),
+    ),
+    KnobCase(
+      'watchBusy',
+      'true',
+      (t) => expect(_widget<ItemBeacon>(t).watchBusy, isTrue),
+    ),
+    KnobCase(
+      'watchSemanticLabel',
+      'Zed',
+      (t) => expect(_widget<ItemBeacon>(t).watchSemanticLabel, 'Zed'),
+    ),
+    KnobCase(
+      'watchBusySemanticLabel',
+      'Zed',
+      (t) => expect(_widget<ItemBeacon>(t).watchBusySemanticLabel, 'Zed'),
+    ),
+    KnobCase(
+      'watchPlusLabel',
+      'Zed',
+      (t) => expect(_widget<ItemBeacon>(t).watchPlusLabel, 'Zed'),
+    ),
   ],
   'RoomTile': [
     KnobCase(

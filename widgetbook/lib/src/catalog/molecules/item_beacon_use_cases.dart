@@ -16,7 +16,9 @@ const double _tileWidth = 160;
 /// washer busy while in use, Marta's dryer overdue and an untracked dishwasher
 /// (a Glass row over the Air lights), as the regular chip
 /// of a room (a check or a lock before the status) and as the liquid timer
-/// tile of the grid. The rings
+/// tile of the grid, plus the watch bell of a tile held by someone else (off,
+/// watching, busy, with the Plus badge, and watching with the badge on an
+/// overdue tile). The rings
 /// breathe and the liquid waves unless frozen, so the chips are frozen and
 /// the tiles have their tickers off: the wave stands at phase 0 and the level
 /// shows without the rise, so the goldens are deterministic.
@@ -27,6 +29,7 @@ WidgetbookComponent buildItemBeacon() {
       _playground(),
       ..._sizeUseCases('beacon', ItemBeaconSize.regular),
       ..._sizeUseCases('beacon-large', ItemBeaconSize.large),
+      ..._watchUseCases(),
     ],
   );
 }
@@ -69,6 +72,70 @@ List<WidgetbookUseCase> _sizeUseCases(String prefix, ItemBeaconSize size) {
       ),
   ];
 }
+
+/// The bell of a large tile held by someone else, one use case per state.
+List<WidgetbookUseCase> _watchUseCases() {
+  final states = <String, Widget Function(BuildContext)>{
+    'beacon-large-others-watch-off': (context) =>
+        _others(context, ItemBeaconSize.large, watch: const _Watch()),
+    'beacon-large-others-watching': (context) => _others(
+      context,
+      ItemBeaconSize.large,
+      watch: const _Watch(watching: true),
+    ),
+    'beacon-large-others-watch-busy': (context) =>
+        _others(context, ItemBeaconSize.large, watch: const _Watch(busy: true)),
+    'beacon-large-others-watch-plus': (context) =>
+        _others(context, ItemBeaconSize.large, watch: const _Watch(plus: true)),
+    'beacon-large-overdue-watching-plus': (context) => _overdue(
+      context,
+      ItemBeaconSize.large,
+      watch: const _Watch(watching: true, plus: true),
+    ),
+  };
+  return [
+    for (final MapEntry(key: name, value: beacon) in states.entries)
+      WidgetbookUseCase(
+        name: name,
+        builder: (context) => useCaseFrame(
+          child: TickerMode(
+            enabled: false,
+            child: SizedBox(width: _tileWidth, child: beacon(context)),
+          ),
+        ),
+      ),
+  ];
+}
+
+/// The bell of a story: off or [watching], [busy] while its own action runs,
+/// and [plus] for the Plus badge.
+class _Watch {
+  const new({this.watching = false, this.busy = false, this.plus = false});
+
+  final bool watching;
+  final bool busy;
+  final bool plus;
+}
+
+String _watchLabel(
+  BuildContext context, {
+  required bool watching,
+  required bool plus,
+}) {
+  final label = watching
+      ? context.sample(
+          en: 'Stop telling me when it is free',
+          es: 'Dejar de avisarme cuando esté libre',
+        )
+      : context.sample(
+          en: 'Tell me when it is free',
+          es: 'Avísame cuando esté libre',
+        );
+  return plus ? '$label, ${_plusLabel(context)}' : label;
+}
+
+String _plusLabel(BuildContext context) =>
+    context.sample(en: 'Plus', es: 'Plus');
 
 String _busyLabel(BuildContext context) =>
     context.sample(en: 'Updating', es: 'Actualizando');
@@ -125,7 +192,12 @@ Widget _mine(BuildContext context, ItemBeaconSize size, {bool busy = false}) {
   );
 }
 
-Widget _others(BuildContext context, ItemBeaconSize size, {bool busy = false}) {
+Widget _others(
+  BuildContext context,
+  ItemBeaconSize size, {
+  bool busy = false,
+  _Watch? watch,
+}) {
   final large = size == ItemBeaconSize.large;
   return ItemBeacon(
     item: ItemView(
@@ -151,10 +223,20 @@ Widget _others(BuildContext context, ItemBeaconSize size, {bool busy = false}) {
     level: 0.5,
     holder: _carlos,
     actionLabel: context.sample(en: 'Nudge', es: 'Avisar'),
+    onWatch: watch == null ? null : () {},
+    watching: watch?.watching ?? false,
+    watchBusy: watch?.busy ?? false,
+    watchSemanticLabel: watch == null
+        ? null
+        : _watchLabel(context, watching: watch.watching, plus: watch.plus),
+    watchBusySemanticLabel: watch != null && watch.busy
+        ? _busyLabel(context)
+        : null,
+    watchPlusLabel: watch != null && watch.plus ? _plusLabel(context) : null,
   );
 }
 
-Widget _overdue(BuildContext context, ItemBeaconSize size) {
+Widget _overdue(BuildContext context, ItemBeaconSize size, {_Watch? watch}) {
   final large = size == ItemBeaconSize.large;
   return ItemBeacon(
     item: ItemView(
@@ -179,6 +261,16 @@ Widget _overdue(BuildContext context, ItemBeaconSize size) {
       en: 'Should have finished by now',
       es: 'Ya debería haber terminado',
     ),
+    onWatch: watch == null ? null : () {},
+    watching: watch?.watching ?? false,
+    watchBusy: watch?.busy ?? false,
+    watchSemanticLabel: watch == null
+        ? null
+        : _watchLabel(context, watching: watch.watching, plus: watch.plus),
+    watchBusySemanticLabel: watch != null && watch.busy
+        ? _busyLabel(context)
+        : null,
+    watchPlusLabel: watch != null && watch.plus ? _plusLabel(context) : null,
   );
 }
 
@@ -229,7 +321,8 @@ const MemberView _carlos = MemberView(
 /// has it, the status line, the spoken label, whether a long press is wired,
 /// the busy state with its announced label, the size, and the props of the
 /// tile (caption, numeral, liquid level, holder, pill, overdue words, and
-/// the untracked row and its material).
+/// the untracked row and its material), and the watch bell of a tile held by
+/// someone else (enabled, watching, busy, its spoken labels and the Plus word).
 /// The callbacks are plumbing: the story owns them, and a long press is an
 /// "enabled" switch because null means no secondary action. A used chip or a
 /// busy one breathes and a tile's liquid waves unless the system reduces
@@ -334,6 +427,44 @@ WidgetbookUseCase _playground() {
         description: 'Tile only: set on a running item that is overdue',
       );
 
+      final watchEnabled = context.knobs.boolean(
+        label: 'watchEnabled',
+        description:
+            'onWatch is set: the bell of a large tracked tile held by someone '
+            'else. Null draws none',
+      );
+      final watching = context.knobs.boolean(
+        label: 'watching',
+        description: 'The bell is on: a filled check instead of the bell',
+      );
+      final watchBusy = context.knobs.boolean(
+        label: 'watchBusy',
+        description: "The bell's own action is running; the tile stays active",
+      );
+      final sampleWatchLabel = _watchLabel(
+        context,
+        watching: false,
+        plus: false,
+      );
+      final typedWatchLabel = context.textKnob(
+        'watchSemanticLabel',
+        sampleWatchLabel,
+        description:
+            'Must not be empty with the bell: empty falls back to the sample',
+      );
+      final typedWatchBusyLabel = context.textKnob(
+        'watchBusySemanticLabel',
+        sampleBusyLabel,
+        description:
+            'Must not be empty while the bell is busy: empty falls back to '
+            'the sample',
+      );
+      final watchPlusLabel = context.textKnobOrNull(
+        'watchPlusLabel',
+        null,
+        description: 'The word of the badge under the bell, null draws none',
+      );
+
       final beacon = ItemBeacon(
         item: ItemView(id: 'playground', name: name, icon: icon),
         status: status,
@@ -354,6 +485,16 @@ WidgetbookUseCase _playground() {
         overdueLabel: overdueLabel,
         tracked: tracked,
         floating: floating,
+        onWatch: watchEnabled ? () {} : null,
+        watching: watching,
+        watchBusy: watchBusy,
+        watchSemanticLabel: typedWatchLabel.isEmpty
+            ? sampleWatchLabel
+            : typedWatchLabel,
+        watchBusySemanticLabel: typedWatchBusyLabel.isEmpty
+            ? sampleBusyLabel
+            : typedWatchBusyLabel,
+        watchPlusLabel: watchPlusLabel == '' ? null : watchPlusLabel,
       );
       return useCaseFrame(
         child: size == ItemBeaconSize.large
