@@ -4,6 +4,7 @@ import 'package:compapp_design/src/atoms/app_glass_group.dart';
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/atoms/app_pebble.dart';
 import 'package:compapp_design/src/foundation/glass_group_registry.dart';
+import 'package:compapp_design/src/foundation/title_action.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/member_view.dart';
 import 'package:compapp_design/src/models/top_bar_action.dart';
@@ -239,7 +240,7 @@ class AppTopBar extends StatelessWidget {
       child: switch (variant) {
         AppTopBarVariant.home ||
         AppTopBarVariant.tab => _withButtons(context, scheme, heading, inset),
-        AppTopBarVariant.pushed => _pushed(heading, inset),
+        AppTopBarVariant.pushed => _pushed(context, heading, inset),
       },
     );
   }
@@ -447,7 +448,7 @@ class AppTopBar extends StatelessWidget {
     );
   }
 
-  Widget _pushed(Widget heading, double inset) {
+  Widget _pushed(BuildContext context, Widget heading, double inset) {
     final actionLabel = this.actionLabel;
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -473,23 +474,28 @@ class AppTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: _gap),
-          Expanded(child: heading),
-          if (actionLabel != null && actionLabel.isNotEmpty) ...[
-            const SizedBox(width: AppSpacing.sm),
-            Flexible(
-              child: TextButton(
-                key: const Key('topBar.action'),
-                onPressed: onAction,
-                style: const ButtonStyle(
-                  textStyle: WidgetStatePropertyAll(AppTypography.labelSm),
-                ),
-                child: Semantics(
-                  sortKey: const OrdinalSortKey(2),
-                  child: Text(actionLabel, textAlign: TextAlign.center),
-                ),
-              ),
-            ),
-          ],
+          Expanded(
+            child: actionLabel != null && actionLabel.isNotEmpty
+                ? TitleAction(
+                    spacing: AppSpacing.sm,
+                    textDirection: Directionality.of(context),
+                    title: heading,
+                    action: TextButton(
+                      key: const Key('topBar.action'),
+                      onPressed: onAction,
+                      style: const ButtonStyle(
+                        textStyle: WidgetStatePropertyAll(
+                          AppTypography.labelSm,
+                        ),
+                      ),
+                      child: Semantics(
+                        sortKey: const OrdinalSortKey(2),
+                        child: Text(actionLabel, textAlign: TextAlign.center),
+                      ),
+                    ),
+                  )
+                : heading,
+          ),
         ],
       ),
     );

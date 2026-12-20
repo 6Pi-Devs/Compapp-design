@@ -95,6 +95,31 @@ void main() {
       });
     });
 
+    testWidgets('tolerates the anti-aliasing drift of Windows renders', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await seed(await _png(0), _ciGolden);
+
+        final passed = await comparator(isLinux: false)
+            .compare(await _png(_side, rows: 2), Uri.parse(_ciGolden));
+
+        expect(passed, isTrue);
+      });
+    });
+
+    testWidgets('fails a diff above the tolerance', (tester) async {
+      await tester.runAsync(() async {
+        await seed(await _png(0), _ciGolden);
+
+        await expectLater(
+          comparator(isLinux: false)
+              .compare(await _png(_side, rows: 4), Uri.parse(_ciGolden)),
+          throwsA(anything),
+        );
+      });
+    });
+
     testWidgets('fails a gross diff', (tester) async {
       await tester.runAsync(() async {
         await seed(await _png(0), _ciGolden);

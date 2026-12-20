@@ -5,7 +5,7 @@ import 'package:path_parsing/path_parsing.dart';
 
 void main() {
   test('defines the glyphs of the canvas boards, alert included', () {
-    expect(AppIcons.values, hasLength(37));
+    expect(AppIcons.values, hasLength(38));
     expect(AppIcons.values.map((icon) => icon.name), contains('alert'));
   });
 
@@ -59,7 +59,8 @@ void main() {
       writeSvgPathDataToPath(icon.pathData, builder);
 
       final bounds = builder.path.getBounds();
-      expect(bounds.isEmpty, isFalse);
+      // A straight stroke (the minus) has no area but still has a length.
+      expect(bounds.longestSide, greaterThan(0));
       expect(
         bounds,
         _within(

@@ -963,6 +963,88 @@
       ]
     },
     {
+      "id": "turn-tile",
+      "level": "molecule",
+      "class": "TurnTile",
+      "playground": "Molecules/TurnTile/playground",
+      "path": "molecules/turn_tile.dart",
+      "props": [
+        { "name": "turn", "type": "TurnView", "required": true, "default": "id, title (\"Kitchen\"), an optional assignee line (\"Irene's turn\") and an optional late label (\"Late since Monday\"), all localized by the app, which decides when a turn is late; the late label makes the turn late" },
+        { "name": "semanticLabel", "type": "String", "required": true, "default": "spoken description of the turn and its state" }
+      ],
+      "variants": ["turn"],
+      "states": ["default", "late", "long-name", "unassigned"],
+      "semantics": "One container node named by semanticLabel (\"Kitchen, Irene's turn, today\"), not interactive; the glyph and the visible texts add nothing of their own. A turn is told from an event by the shape of its tile (a rounded square, where an event is a circle) and the tasks glyph, never by color alone; late is said by the clock and the late label, never by color alone. Calm: no danger color, and a late turn never shows who is behind",
+      "key": "turn.<turnId> (also turn.tile.<turnId> on its glyph tile)",
+      "notes": [
+        "The cleaning turn of the day lens of the Calendar (Compapp-app#412). The board has no turn: the tile follows the event tile of EventRibbon (a Clay row, radius.row, alone in a list and flat inside a Clay group, at least 72 tall alone and 64 in a group, the title in font.label over one line in font.caption, ink-muted), with the tasks glyph (22, size.glyph-nav) in a 48 rounded square (size.row-tile, radius.pebble) where an event has a circle.",
+        "On time the square is iris-soft with an iris-deep glyph; late it is ember-soft with an ember-ink glyph, and the late label with an ember-ink clock (size.glyph-md) takes the place of the assignee line, so who is behind is never shown. Without an assignee line the title stands alone.",
+        "It has no action: marking a turn done is out of scope. Large text and light and dark come from the golden scenarios of each state; the title and its line wrap and the tile grows."
+      ],
+      "stories": [
+        "Molecules/TurnTile/turn-default",
+        "Molecules/TurnTile/turn-late",
+        "Molecules/TurnTile/turn-long-name",
+        "Molecules/TurnTile/turn-unassigned"
+      ]
+    },
+    {
+      "id": "feature-row",
+      "level": "molecule",
+      "class": "FeatureRow",
+      "playground": "Molecules/FeatureRow/playground",
+      "path": "molecules/feature_row.dart",
+      "props": [
+        { "name": "icon", "type": "AppIcons", "required": true, "default": "the glyph in the round tile" },
+        { "name": "title", "type": "String", "required": true, "default": "what the feature is, bold (\"Unlimited homes\")" },
+        { "name": "description", "type": "String", "required": true, "default": "one or two lines under the title, muted (\"Manage every home you share from one account\")" }
+      ],
+      "variants": ["row"],
+      "states": ["default", "long-text"],
+      "semantics": "One node that reads the title and the description together, not interactive; the glyph adds nothing of its own. Nothing is told by color alone: the title and the description say it",
+      "key": "none",
+      "notes": [
+        "A line of the feature list of the Compapp Plus screen (Compapp-app#422). The board has no such row: it follows the glyph tiles of the Account details group, a 40 round tile (size.feature-tile, radius.orb) in iris-soft with an ink glyph (size.glyph-nav, 22), beside a title in font.label (15/20, w700, ink) over a description in font.caption (13/18, ink-muted).",
+        "It paints no surface, so it sits on Clay or on a card the screen owns, in a column the screen spaces. It is at least as tall as its tile, and the title and the description wrap and grow with large text; the description is never cut, so it is meant for a line or two at the normal scale."
+      ],
+      "stories": [
+        "Molecules/FeatureRow/row-default",
+        "Molecules/FeatureRow/row-long-text"
+      ]
+    },
+    {
+      "id": "plan-selector",
+      "level": "molecule",
+      "class": "PlanSelector",
+      "playground": "Molecules/PlanSelector/playground",
+      "path": "molecules/plan_selector.dart",
+      "props": [
+        { "name": "options", "type": "List<PlanOptionView>", "required": true, "default": "two or three options, each a PlanOptionView: a stable id, the title (\"Yearly\"), the price as the store formats it (\"39,99 €\"), the period it covers (\"per year\") and an optional badge (\"Best value\"), all localized by the app" },
+        { "name": "selectedId", "type": "String?", "required": true, "default": "the id of the selected option, or null when none is" },
+        { "name": "onSelected", "type": "ValueChanged<String>?", "required": true, "default": "called with the id of the option the person taps, never with the selected one; null disables the selector" },
+        { "name": "semanticLabel", "type": "String", "required": true, "default": "name of the group for assistive technology (\"Choose a plan\")" }
+      ],
+      "variants": ["two", "three"],
+      "states": ["first-selected", "last-selected", "disabled"],
+      "semantics": "A radio group named by semanticLabel with one button for each option, named \"title, price period\", with a selected state and in a mutually exclusive group, each focusable and activated by tap, Enter and Space; the badge is the hint of its option. The glyph, the badge and the visible texts add nothing of their own. The selected card has an iris outline, an iris-soft fill and a check, so the choice is never color alone. Choosing the selected option does nothing. A null onSelected disables the cards: they take no tap and no focus, and report not enabled while keeping their labels and which one is selected",
+      "key": "plan.selector (also plan.option.<planId> on a card and plan.check.<planId> on the check of the selected one)",
+      "notes": [
+        "The plan choice of the Compapp Plus screen (Compapp-app#422). The board has no such control: the cards follow the Clay rules and the type tile (radius.tile, 32, Clay with the hairline, a press that springs through PressFeedback), side by side and of equal width and height, at least size.plan-option (96) tall, the whole card the tap target (48 at least).",
+        "Each card has the title in font.caption at w600 (ink-muted), the price in font.plan-price (Unbounded 700, 22/28, ink), the period in font.caption (ink-muted) and, with a badge, an AppBadge.label in the primary tone under the period, so the prices of the cards line up. The selected card has an iris outline of size.border-emphasis (2), an iris-soft fill and a check (a primary disc with an on-iris check) in its top-end corner, whose space every card keeps so the title does not move when the choice does. High contrast keeps the Clay hairline of the unselected cards in outline.",
+        "Layout: a row of equal columns up to text scale 1.5; from there the cards stack at the full width (PlanSelector.stackTextScale), because a price in the display face no longer fits a column. Three options side by side suit short prices on a narrow phone. The group asserts two or three options, unique ids and a selected id that is one of them, in debug builds.",
+        "The badge is read as the hint of its option, after \"title, price period\"."
+      ],
+      "stories": [
+        "Molecules/PlanSelector/two-first-selected",
+        "Molecules/PlanSelector/two-last-selected",
+        "Molecules/PlanSelector/two-disabled",
+        "Molecules/PlanSelector/two-long-text",
+        "Molecules/PlanSelector/three-first-selected",
+        "Molecules/PlanSelector/three-last-selected",
+        "Molecules/PlanSelector/three-disabled"
+      ]
+    },
+    {
       "id": "calendar-legend",
       "level": "molecule",
       "class": "CalendarLegend",
@@ -1016,7 +1098,7 @@
       "notes": [
         "Glasshouse (Compapp-design#61, the Dashboard, Tasks, Items, Calendar and Account artboards): the bar sits on Air with no hairline. The bell, the back button and the tab actions are AppButton.icon, Glass (iris for a primary action), 48 round; the account is an AppPebble s48. The round Glass buttons of one bar share an AppGlassGroup of their own, so they count towards the bar's three surfaces and not the screen's (the issue's 'the header buttons share the backdrop group'). Reduce transparency or high contrast: Clay.",
         "Board gap: the greeting of the home bar stays font.title where the Dashboard artboard draws a 23 px title: AppHomeShell keeps the bar on screen at every text scale, and a larger greeting at 2.0 pushes its buttons off a 568 phone. The tab and pushed titles are font.display (30/36), as the artboards. The caption over the greeting is new and optional, so the app keeps its current title and subtitle until it passes the home's name and a greeting.",
-        "The pushed bar puts the title beside the back button, as the Account artboard, instead of under it; the optional text action stays at the end of the row."
+        "The pushed bar puts the title beside the back button, as the Account artboard, instead of under it; the optional text action stays at the end of the row. The action takes the width of its label and the title the rest (TitleAction in foundation/), so a title that fits beside it stays on one line, as \"Invitations\" beside \"Invite\" on a 390 phone; when both do not fit, the action keeps at most 40% of the width (and at least its longest word) and the title wraps at word boundaries."
       ],
       "stories": [
         "Molecules/AppTopBar/home-default",
@@ -1025,6 +1107,7 @@
         "Molecules/AppTopBar/home-caption-disabled",
         "Molecules/AppTopBar/pushed-default",
         "Molecules/AppTopBar/pushed-long-text",
+        "Molecules/AppTopBar/pushed-short-title-action",
         "Molecules/AppTopBar/tab-default",
         "Molecules/AppTopBar/tab-long-text"
       ]
@@ -1331,6 +1414,40 @@
       ]
     },
     {
+      "id": "app-counter",
+      "level": "molecule",
+      "class": "AppCounter",
+      "playground": "Molecules/AppCounter/playground",
+      "path": "molecules/app_counter.dart",
+      "props": [
+        { "name": "value", "type": "int", "required": true, "default": "the shown number, controlled by the caller; asserted to lie in min to max" },
+        { "name": "min", "type": "int", "required": false, "default": "0; the minus button is disabled at it" },
+        { "name": "max", "type": "int", "required": true, "default": "the plus button is disabled at it; asserted to be at least min" },
+        { "name": "onChanged", "type": "ValueChanged<int>?", "required": true, "default": "called with value - 1 or value + 1; null disables the whole counter" },
+        { "name": "semanticLabel", "type": "String", "required": true, "default": "spoken name of the group (\"Bedrooms\"), never empty" },
+        { "name": "valueLabel", "type": "String", "required": true, "default": "spoken value of the group (\"2 bedrooms\"), never empty" },
+        { "name": "decrementLabel", "type": "String", "required": true, "default": "spoken name of the minus button, never empty" },
+        { "name": "incrementLabel", "type": "String", "required": true, "default": "spoken name of the plus button, never empty" }
+      ],
+      "variants": ["default"],
+      "states": ["min", "mid", "max", "disabled"],
+      "semantics": "A group named by semanticLabel whose value is valueLabel, with increase and decrease actions that call onChanged with the value one above or below (absent at max and min, and when onChanged is null, when the group reports not enabled). The minus and plus buttons keep their own nodes, round 48 secondary AppButton.icon buttons named by decrementLabel and incrementLabel with a 48 hit area, so they stay tappable; the drawn number adds nothing, so the value is read once. At min the minus button is disabled and at max the plus button is, with the disabled look of the secondary AppButton; the value is always a drawn number, so no state is told by color alone. A null onChanged disables both buttons. The layout mirrors in right-to-left text, with the minus button on the start side",
+      "key": "counter.<part> (decrement, increment, value)",
+      "notes": [
+        "Board (G2 Onboarding setup, the bedrooms and bathrooms rows): minus and plus are 48 round secondary icon buttons with the value between them in the Unbounded numeral style. The component is a bare row with no surface of its own and lives inside a Clay card; the row label on the screen is the screen's, not the component's, and the stories show it beside the counter only for context.",
+        "The value is the plain integer in the title numeral style (Unbounded 700, 18/24), which scales with the text scale and is never clamped, centered in a box at least 36 wide, 4 (space.xs) from each button, so the buttons do not move between one and two digits.",
+        "valueLabel is the spoken value, passed in whole by the app (\"2 bedrooms\", already pluralised), because the package owns no localization. increasedValue and decreasedValue of the group are the plain next and previous numbers.",
+        "The disabled button uses the existing disabled convention of the secondary AppButton (the border falls to the sunken tone and the glyph dims), and the semantics report it as disabled. The counter adds no other cue: the number stays drawn and the other button still works, so the end of the range is plain to see and to hear.",
+        "No long-press repeat and no haptics: a tap steps by one."
+      ],
+      "stories": [
+        "Molecules/AppCounter/default-min",
+        "Molecules/AppCounter/default-mid",
+        "Molecules/AppCounter/default-max",
+        "Molecules/AppCounter/default-disabled"
+      ]
+    },
+    {
       "id": "activity-list",
       "level": "organism",
       "class": "ActivityList",
@@ -1429,15 +1546,15 @@
       "playground": "Organisms/CalendarMonth/playground",
       "path": "organisms/calendar_month.dart",
       "props": [
-        { "name": "view", "type": "CalendarMonthView", "required": true, "default": "the seven narrow weekday labels of the header, starting on the first day of the week the app picks, the days as whole weeks in order (each a CalendarMonthDay: its YYYY-MM-DD date, the visible number, its spoken label, whether it is in the month), the ribbons of the weeks (each a CalendarMonthRibbon, finished by the app: the index of its week, its first and last column 0 to 6, its lane, its kind, the join order of the member away for an absence, and whether it goes on before or after the week), which date is today and which is selected, or null, and the title (a CalendarMonthTitle: the name of the month, an optional subtitle such as the year, and the names of the previous and next buttons) or null for none" },
+        { "name": "view", "type": "CalendarMonthView", "required": true, "default": "the seven narrow weekday labels of the header, starting on the first day of the week the app picks, the days as whole weeks in order (each a CalendarMonthDay: its YYYY-MM-DD date, the visible number, its spoken label, whether it is in the month, whether a cleaning turn falls on it), the ribbons of the weeks (each a CalendarMonthRibbon, finished by the app: the index of its week, its first and last column 0 to 6, its lane, its kind, the join order of the member away for an absence, and whether it goes on before or after the week), which date is today and which is selected, or null, and the title (a CalendarMonthTitle: the name of the month, an optional subtitle such as the year, and the names of the previous and next buttons) or null for none" },
         { "name": "onDayTap", "type": "ValueChanged<String>?", "required": true, "default": "called with the YYYY-MM-DD date of the tapped day; null disables the days" },
         { "name": "onPrevious", "type": "VoidCallback?", "required": false, "default": "null: the button of the month before is disabled; called by it, shown only with a title" },
         { "name": "onNext", "type": "VoidCallback?", "required": false, "default": "null: the button of the month after is disabled; called by it, shown only with a title" }
       ],
       "variants": ["month"],
-      "states": ["default", "selected-day", "six-weeks", "sunday-start", "untitled", "crowded"],
-      "semantics": "A container holding, with a title, one heading node (the title and its subtitle read together) and the previous and next buttons named by their labels, then one button per day, in reading order; the weekdays are excluded. A day is a single button node named by the app's spoken label of the day, which must contain the visible number and says how many events the day has and what they are; it has a selected state, and is disabled when onDayTap is null. The ribbons are decorative and say nothing: the grid adds colour only, and the list under the grid carries the names. Today is an iris disc and the selected day the lens (a clay disc ringed in iris, its number heavier), never colour alone: the app says both in the label. Calm: no danger color, never who is behind",
-      "key": "calendar.month (also calendar.title on the heading, calendar.previous and calendar.next on its buttons, calendar.week.<yyyy-mm-dd of its first day> on a week, calendar.day.<yyyy-mm-dd> on the button of a day, calendar.disc.<yyyy-mm-dd> on its disc, and calendar.ribbons.<yyyy-mm-dd of its first day> on the band of a week)",
+      "states": ["default", "selected-day", "six-weeks", "sunday-start", "untitled", "crowded", "turns"],
+      "semantics": "A container holding, with a title, one heading node (the title and its subtitle read together) and the previous and next buttons named by their labels, then one button per day, in reading order; the weekdays are excluded. A day is a single button node named by the app's spoken label of the day, which must contain the visible number and says how many events the day has and what they are, and whose cleaning turn falls on it; it has a selected state, and is disabled when onDayTap is null. The ribbons and the turn marker are decorative and say nothing: the grid adds colour only, and the list under the grid carries the names. Today is an iris disc and the selected day the lens (a clay disc ringed in iris, its number heavier), never colour alone: the app says both in the label. Calm: no danger color, never who is behind",
+      "key": "calendar.month (also calendar.title on the heading, calendar.previous and calendar.next on its buttons, calendar.week.<yyyy-mm-dd of its first day> on a week, calendar.day.<yyyy-mm-dd> on the button of a day, calendar.disc.<yyyy-mm-dd> on its disc, calendar.ribbons.<yyyy-mm-dd of its first day> on the band of a week, and calendar.turn.<yyyy-mm-dd> on the turn marker of a day)",
       "notes": [
         "Glasshouse (#67): a Clay card with radius.tile (32), as the Calendar artboard. Dates are YYYY-MM-DD strings in the home's zone that the grid only compares as strings: the app builds the weeks (whole weeks from the first day of the week it picks, including the days of the months around), the words and the kinds of the events of each day. A const constructor cannot read the length of a list, so CalendarMonth asserts seven weekdays, whole weeks, unique dates in order and a spoken label of each day that contains its number in debug builds.",
         "The disc of a day is size.calendar-day (38), as on the artboard, and grows with its number. It is not the boundary of the button: the whole cell is, at least 48 tall and spilling over its neighbors to 48 wide in a narrow column (44.6 at 320), so the drawn-size floor of 44 does not apply to the disc. Today is iris with the glow of elevation.nav-active; the lens is clay with a 2 px (size.border-emphasis, the artboard's 2.5 rounded to the token) iris ring and the same glow, its number w800 in iris-deep; a selected today stays iris, ringed in ink; both rings are drawn outside the disc, so the number keeps its fill all around it.",
@@ -1445,7 +1562,8 @@
         "An absence is a ribbon in the light of the member away (AppColors.lightAt of its join order), as on the artboard. Any other kind is drawn in the fill of its kind (calendarEventStyle, as CalendarLegend): a ribbon when it covers two days or goes on past the week, a dot (size.calendar-marker, 6) at the centre of its column for a one-day event. A ribbon is inset 4 (spacing.xs, the artboard's 5) from its columns at an end where the event starts or ends, and runs flat to the edge of the week where it goes on, so a range reads as one across a week break; it mirrors in right-to-left. Every ribbon and dot has a 1 px edge of on-light over its colour at decor.ribbon-edge (0.3), so even amber keeps 3:1 against day clay (the lights alone keep it against night clay). Board gap: the artboard paints the overnight guest in ember and the other event as an ink dot; the grid keeps the kind fills of CalendarLegend and EventRibbon so the three agree.",
         "Breaking in #67: CalendarMonthDay.away and CalendarMonthView.events are gone, and CalendarMonth.maxLanes, the pebbles, the +N counts and the v1 ribbon lanes are removed. Breaking in #68: CalendarMonthDay.eventKinds (the dots of #67) is gone; the app passes CalendarMonthView.ribbons instead.",
         "A focused day draws the theme's 2 px ink ring outside its cell (a stadium) and paints after its neighbors, so the ring is not covered by a filled day beside it. A press springs the cell through PressFeedback.",
-        "The title sits on Air over the card, as on the artboard: the month in font.display (ink), the subtitle in font.label at w600 (ink-muted), and two round AppButton.icon in the glass variant with the back and forward arrows, which mirror in right-to-left. They are two of the three glass surfaces of the screen's AppGlassGroup (with the nav bar, the third), so the screen's other floating surfaces must be Clay, and a month with a title must not sit inside a scrolling list; a screen that scrolls the month passes no title and shows the month in its top bar. At large text the title wraps and the buttons keep their size."
+        "The title sits on Air over the card, as on the artboard: the month in font.display (ink), the subtitle in font.label at w600 (ink-muted), and two round AppButton.icon in the glass variant with the back and forward arrows, which mirror in right-to-left. They are two of the three glass surfaces of the screen's AppGlassGroup (with the nav bar, the third), so the screen's other floating surfaces must be Clay, and a month with a title must not sit inside a scrolling list; a screen that scrolls the month passes no title and shows the month in its top bar. At large text the title wraps and the buttons keep their size.",
+        "Turn marker (Compapp-app#412): a day with CalendarMonthDay.hasTurn draws a 6 square (size.calendar-marker, radius.pebble, nearly sharp where the dot of an event is round) in ink with a 1 px clay edge, at the top-end corner of its disc and out of the band, so it never covers a ribbon or a dot and shows on the iris disc of today; it follows the corner when the disc grows with large text and mirrors in right-to-left. It sits inside the day button, which excludes it from semantics: the app says the turn in the spoken label of the day. Tapping a turn and weekly turns are out of scope."
       ],
       "stories": [
         "Organisms/CalendarMonth/month-default",
@@ -1453,7 +1571,8 @@
         "Organisms/CalendarMonth/month-six-weeks",
         "Organisms/CalendarMonth/month-sunday-start",
         "Organisms/CalendarMonth/month-untitled",
-        "Organisms/CalendarMonth/month-crowded"
+        "Organisms/CalendarMonth/month-crowded",
+        "Organisms/CalendarMonth/month-turns"
       ]
     },
     {

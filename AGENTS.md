@@ -100,7 +100,7 @@ lib/
     tokens/               AppColors, AppSpacing, AppRadius, AppShadows, AppMotion (with AppSpring, ReducedMotion), AppMaterials, AppSizes, AppStateLayers, AppOpacity, AppProgress, AppDecor, AppTypography (AppPalette is internal)
     theme/                CompappTheme.light / dark, with the internal ControlThemes and SurfaceThemes
     models/               view models and shared enums (MemberView, RoomView, AppIcons)
-    foundation/           internal building blocks shared by components, not components (EqualPair, HeaderBody, DashedBorder, AccessibilityPreferences, SpringMotion, PressFeedback, GlassSurface, GlassTierBuilder, GlassTierOverride, GlassLens, ClayDecoration, ClayRowSurface, ClayGroupScope, LightDecoration, AirLights, AirPool, AirMeshPainter, AirShaderPainter, AirShaderLoader, LiquidFillPainter, IsometricProjection, IsometricBox, WireframeHouse, HouseOutlinePainter, GlasshousePlan, GlasshousePlacement, GlasshouseFurniture, FurniturePiece, GlasshouseScene, GlasshouseSceneBox, GlasshouseWindow, GlasshousePalette, GlasshouseStaticPicture, GlasshouseStaticPainter, GlasshouseLife, GlasshouseLifeMotion, GlasshouseOutlineMotion, GlasshouseLifePainter, GlasshouseLifePalette, GlasshouseInitials, GlyphPath, EmptyIllustration, IllustrationBox, IllustrationMark, IllustrationTone, EmptyIllustrationPalette, EmptyIllustrationPainter, CirclePacking, CirclePackingItem, PackedCircle)
+    foundation/           internal building blocks shared by components, not components (EqualPair, TitleAction, HeaderBody, DashedBorder, AccessibilityPreferences, SpringMotion, PressFeedback, GlassSurface, GlassTierBuilder, GlassTierOverride, GlassLens, ClayDecoration, ClayRowSurface, ClayGroupScope, LightDecoration, AirLights, AirPool, AirMeshPainter, AirShaderPainter, AirShaderLoader, LiquidFillPainter, IsometricProjection, IsometricBox, WireframeHouse, HouseOutlinePainter, GlasshousePlan, GlasshousePlacement, GlasshouseFurniture, FurniturePiece, GlasshouseScene, GlasshouseSceneBox, GlasshouseWindow, GlasshousePalette, GlasshouseStaticPicture, GlasshouseStaticPainter, GlasshouseLife, GlasshouseLifeMotion, GlasshouseOutlineMotion, GlasshouseLifePainter, GlasshouseLifePalette, GlasshouseInitials, GlyphPath, EmptyIllustration, IllustrationBox, IllustrationMark, IllustrationTone, EmptyIllustrationPalette, EmptyIllustrationPainter, CirclePacking, CirclePackingItem, PackedCircle)
     accessibility/        AppAccessibilityScope: public, the app feeds the accessibility settings Flutter does not report
     atoms/                single-purpose controls (AppButton, AppPebble, AppChip)
     molecules/            atoms composed into a unit (MemberRow, RoomTile)
@@ -139,7 +139,7 @@ Imports under `lib/` are `package:compapp_design/...`. Tests may import `test/he
 
 ### Foundation
 
-`lib/src/foundation/` holds the building blocks that more than one component needs and that are not components themselves: a render object (`RenderEqualPair`, with its widget `EqualPair`; `RenderHeaderBody`, with `HeaderBody`, a header over a body that scrolls together when the header is too tall), a border (`DashedBorder`), a dash routine (`paintDashedOutline`, `paintDashedPath`). It exists so a layout or a drawing is written once instead of copied into each component that needs it. Atoms, molecules, organisms and templates may import it, and it imports only tokens, models, its own files and what every level may import (Flutter, the Dart SDK), never a component.
+`lib/src/foundation/` holds the building blocks that more than one component needs and that are not components themselves: a render object (`RenderEqualPair`, with its widget `EqualPair`; `RenderTitleAction`, with `TitleAction`, a title and an action side by side where the action takes the width of its label; `RenderHeaderBody`, with `HeaderBody`, a header over a body that scrolls together when the header is too tall), a border (`DashedBorder`), a dash routine (`paintDashedOutline`, `paintDashedPath`). It exists so a layout or a drawing is written once instead of copied into each component that needs it. Atoms, molecules, organisms and templates may import it, and it imports only tokens, models, its own files and what every level may import (Flutter, the Dart SDK), never a component.
 
 It is internal: the barrel does not export it, so an app cannot reach it, and it is not in `components.json` (it has no widget to catalog, no story and no golden of its own). `test/manifest_test.dart` skips it on purpose and fails if `components.json` lists a file in it or any `export` under `lib/` points into it. What it draws is covered by the tests of the components that use it and by its own tests in `test/foundation/`. A foundation file may be a test seam, a widget that only tests put in a tree and the barrel does not export (`GlassTierOverride`). A piece moves here when a second component needs the same code, not before, and the pieces of one family move together.
 
@@ -287,7 +287,7 @@ Goldens use [`alchemist`](https://pub.dev/packages/alchemist), configured in `wi
 **Linux, meaning CI, is the only reference platform for CI goldens.** Windows and macOS rasterize curves slightly differently, so a golden rendered there fails on Linux CI. `CiGoldenComparator` (`widgetbook/test/helpers/`) enforces it:
 
 - On Linux the match is exact.
-- On any other OS a local run uses a tolerant comparison (`nonLinuxGoldenTolerance`, 1% of the pixels) and prints a line saying the strict check runs on Linux CI. It catches gross breaks, not anti-aliasing.
+- On any other OS a local run uses a tolerant comparison (`nonLinuxGoldenTolerance`, 3% of the pixels) and prints a line saying the strict check runs on Linux CI. It catches gross breaks, not anti-aliasing.
 - On any other OS, writing a CI golden throws, so `--update-goldens` cannot produce a golden that fails CI. `--dart-define=ALLOW_NON_LINUX_GOLDENS=true` lifts the guard for local experiments: never commit what it writes.
 
 To add or update a golden (a new atom, or an intentional visual change):
@@ -357,6 +357,7 @@ To add or update a golden (a new atom, or an intentional visual change):
 | other `TextTheme` slots | No token: Material's geometry in Figtree (`ThemeData.fontFamily`), except `labelSmall`, which is `font.nav-label` (Material's 11 px is under the 12 px floor of reading text) |
 | `font.code` | `AppTypography.code` (Unbounded 700, 26/32, 3 px tracking): the code of `CodeCard`. No `TextTheme` slot |
 | `font.loader-label` | `AppTypography.loaderLabel` (Unbounded 600, 15/22): the short line under `AppHouseLoader`. No `TextTheme` slot |
+| `font.plan-price` | `AppTypography.planPrice` (Unbounded 700, 22/28): the price of an option of `PlanSelector`. No `TextTheme` slot |
 | `font.code-input` | `AppTypography.codeInput` (Figtree 700, 28/32): one character per cell of `AppCodeInput`. Figtree, because six Unbounded digits do not fit the cells of a 360 px phone at text scale 2.0. No `TextTheme` slot |
 | `space.xs` to `xxl` | `AppSpacing.xs`, `sm`, `md`, `lg`, `xl`, `xxl` (4, 8, 16, 24, 32, 48) |
 | `radius.pill` | `AppRadius.pill` (9999, a stadium): everything tappable, buttons, chips, switches, the nav plate, ribbons, badges, the freshness bar |
@@ -418,6 +419,7 @@ To add or update a golden (a new atom, or an intentional visual change):
 | `size.activity-tile` | `AppSizes.activityTile` (40): glyph tile of `ActivityRow` |
 | `size.code-tile` | `AppSizes.codeTile` (40): the round glyph tile beside the title of `CodeCard` |
 | `size.type-tile`, `type-tile-glyph` | `AppSizes.typeTile` (92, grows with its text): least height of `AppTypeTile`; `typeTileGlyph` (40): its round iris-soft glyph plate |
+| `size.feature-tile`, `plan-option` | `AppSizes.featureTile` (40): the round glyph tile of a `FeatureRow`; `planOption` (96, grows with its text): least height of an option card of `PlanSelector` |
 | `size.presence-switch` | `AppSizes.presenceSwitch` (60): height of the Glass `PresenceSwitch` (it grows with its text) and side of the round `KnockButton` beside it |
 | `size.nav-tab`, `nav-inset`, `float-button` | `AppSizes.navTab` (56): a tab of the floating nav bar and its active pill; `navInset` (6): the padding of the Glass of the nav bar around its tabs; `floatButton` (48): a floating round button (back, add) |
 | `size.knock-ring` | `AppSizes.knockRing` (24): the ring `KnockButton` shows in place of its glyph while it waits |
