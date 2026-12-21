@@ -148,5 +148,42 @@ void main() {
         );
       });
     }
+
+    for (final direction in TextDirection.values) {
+      testWidgets('dark theme grows without overflow at 2.0 ($direction)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          host(
+            AreaOverview(
+              view: _view(
+                title: 'Zonas de la casa y cuándo se limpiaron',
+                unassigned: _area('none'),
+              ),
+            ),
+            theme: CompappTheme.dark,
+            textScale: 2,
+            direction: direction,
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(
+          find.text('Zonas de la casa y cuándo se limpiaron'),
+          findsOneWidget,
+        );
+        for (final id in ['kitchen', 'bath', AreaOverview.unassignedId]) {
+          expect(_row(id), findsOneWidget);
+        }
+        expect(find.text('Title kitchen'), findsOneWidget);
+        expect(find.text('Cleaned none'), findsOneWidget);
+        expect(
+          tester.getRect(_row(AreaOverview.unassignedId)).bottom,
+          lessThanOrEqualTo(
+            tester.getRect(find.byKey(const Key('area.card'))).bottom,
+          ),
+        );
+      });
+    }
   });
 }

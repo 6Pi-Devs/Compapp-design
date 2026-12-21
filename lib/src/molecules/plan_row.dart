@@ -80,6 +80,9 @@ class PlanRow extends StatelessWidget {
       ),
     );
 
+    // Assistive technology gets one checkable node whose tap ticks it. On
+    // screen only the tick is the target, so the row paints no touch feedback
+    // of its own.
     return MergeSemantics(
       child: Semantics(
         checked: ticked,

@@ -90,16 +90,21 @@ void main() {
       expect(tester.getSize(_rowKey('kitchen')).height, AppSizes.row);
     });
 
-    testWidgets('a ticked entry keeps its text in ink, not struck through', (
-      tester,
-    ) async {
-      await tester.pumpWidget(host(_row(entry: _entry(ticked: true))));
+    for (final (name, theme) in themes) {
+      testWidgets('a ticked entry keeps its text in ink, not struck through '
+          '($name)', (tester) async {
+        await tester.pumpWidget(
+          host(_row(entry: _entry(ticked: true)), theme: theme),
+        );
 
-      final style = tester.widget<Text>(find.text('Clean the kitchen')).style!;
-      expect(style.decoration, isNot(TextDecoration.lineThrough));
-      expect(style.color, CompappTheme.light.colorScheme.onSurface);
-      expect(tester.widget<AppTick>(_tickKey('kitchen')).checked, isTrue);
-    });
+        final style = tester
+            .widget<Text>(find.text('Clean the kitchen'))
+            .style!;
+        expect(style.decoration, isNot(TextDecoration.lineThrough));
+        expect(style.color, theme.colorScheme.onSurface);
+        expect(tester.widget<AppTick>(_tickKey('kitchen')).checked, isTrue);
+      });
+    }
   });
 
   group('tick', () {

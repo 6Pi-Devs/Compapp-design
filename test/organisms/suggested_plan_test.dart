@@ -181,28 +181,52 @@ void main() {
   group('large text', () {
     setUpAll(loadBundledFonts);
 
-    for (final direction in TextDirection.values) {
-      testWidgets('grows without overflow at 2.0 ($direction)', (tester) async {
-        await tester.pumpWidget(
-          host(
-            SingleChildScrollView(
-              child: _plan(
-                view: _view(
-                  title: 'Plan sugerido para empezar con la casa',
-                  entries: [
-                    _entry('la cocina, el horno y la nevera también'),
-                    _entry('bath'),
-                  ],
-                ),
-              ),
-            ),
-            textScale: 2,
-            direction: direction,
-          ),
-        );
+    const title = 'Plan sugerido para empezar con la casa';
+    const longId = 'la cocina, el horno y la nevera también';
 
-        expect(tester.takeException(), isNull);
-      });
+    Widget longPlan() => SingleChildScrollView(
+      child: _plan(
+        view: _view(title: title, entries: [_entry(longId), _entry('bath')]),
+      ),
+    );
+
+    void expectInside(WidgetTester tester, Finder finder) {
+      final viewport = tester.view.physicalSize / tester.view.devicePixelRatio;
+      final rect = tester.getRect(finder);
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(viewport.width));
+      expect(rect.top, greaterThanOrEqualTo(0));
+      expect(rect.bottom, lessThanOrEqualTo(viewport.height));
+    }
+
+    for (final (name, theme) in [
+      ('light', CompappTheme.light),
+      ('dark', CompappTheme.dark),
+    ]) {
+      for (final direction in TextDirection.values) {
+        testWidgets('grows without overflow at 2.0 ($name, $direction)', (
+          tester,
+        ) async {
+          tester.view
+            ..physicalSize = const Size(800, 2000)
+            ..devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            host(longPlan(), theme: theme, textScale: 2, direction: direction),
+          );
+
+          expect(tester.takeException(), isNull);
+          expect(find.text(title), findsOneWidget);
+          expect(_row(longId), findsOneWidget);
+          expect(_row('bath'), findsOneWidget);
+          expectInside(tester, find.text('1 of 2 selected'));
+          expectInside(tester, find.byKey(_create));
+          expect(
+            tester.getRect(find.text('1 of 2 selected')).bottom,
+            lessThanOrEqualTo(tester.getRect(find.byKey(_create)).top),
+          );
+        });
+      }
     }
   });
 }
