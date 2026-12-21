@@ -21,6 +21,10 @@ abstract final class AppRadius {
   /// [row] and [tile] steps, as on the Items · empty artboard.
   static const double typeTile = 28;
 
+  /// A selectable tile of a multi-choice picker (`radius.selectable-tile`),
+  /// just under the [row] step.
+  static const double selectableTile = 24;
+
   /// Fraction of the side used as the corner radius of an orb: a circle.
   static const double orbFraction = 0.5;
 
@@ -34,6 +38,7 @@ abstract final class AppRadius {
     'tile': tile,
     'sheet': sheet,
     'type-tile': typeTile,
+    'selectable-tile': selectableTile,
     'orb': orbFraction,
     'pebble': pebbleFraction,
   };

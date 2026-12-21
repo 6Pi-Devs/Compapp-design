@@ -86,6 +86,7 @@
     "tile": { "$type": "dimension", "$value": "32px", "$description": "a tile or a card, the middle container step" },
     "sheet": { "$type": "dimension", "$value": "36px", "$description": "a sheet or a dialog, the largest container step" },
     "type-tile": { "$type": "dimension", "$value": "28px", "$description": "a type tile of a tap-first picker, as on the Items · empty artboard: a square button, between the row and tile steps" },
+    "selectable-tile": { "$type": "dimension", "$value": "24px", "$description": "a selectable tile of a multi-choice picker: a card the person ticks, just under the row step" },
     "orb": { "$type": "number", "$value": 0.5, "$description": "fraction of the side: a circle, for a member orb or a glyph tile" },
     "pebble": { "$type": "number", "$value": 0.3, "$description": "fraction of the pebble size" }
   },
@@ -247,6 +248,8 @@
     "code-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the round glyph tile beside the title of the code card" },
     "type-tile": { "$type": "dimension", "$value": "92px", "$description": "least height of a type tile of a tap-first picker; it grows with its text" },
     "type-tile-glyph": { "$type": "dimension", "$value": "40px", "$description": "side of the round glyph plate of a type tile" },
+    "selectable-badge": { "$type": "dimension", "$value": "22px", "$description": "side of the round check badge in the corner of a selectable tile" },
+    "step-segment": { "$type": "dimension", "$value": "6px", "$description": "height of one segment of the step progress bar and the gap between segments; its corner radius is half of it" },
     "feature-tile": { "$type": "dimension", "$value": "40px", "$description": "side of the round glyph tile of a feature row" },
     "plan-option": { "$type": "dimension", "$value": "96px", "$description": "least height of an option card of the plan selector; it grows with its text" },
     "presence-switch": { "$type": "dimension", "$value": "60px", "$description": "height of the Glass presence switch, it grows with its text, and side of the round knock button beside it" },
