@@ -287,7 +287,7 @@ Goldens use [`alchemist`](https://pub.dev/packages/alchemist), configured in `wi
 **Linux, meaning CI, is the only reference platform for CI goldens.** Windows and macOS rasterize curves slightly differently, so a golden rendered there fails on Linux CI. `CiGoldenComparator` (`widgetbook/test/helpers/`) enforces it:
 
 - On Linux the match is exact.
-- On any other OS a local run uses a tolerant comparison (`nonLinuxGoldenTolerance`, 3% of the pixels) and prints a line saying the strict check runs on Linux CI. It catches gross breaks, not anti-aliasing.
+- On any other OS a local run uses a tolerant comparison (`nonLinuxGoldenTolerance`, 3.5% of the pixels) and prints a line saying the strict check runs on Linux CI. It catches gross breaks, not anti-aliasing.
 - On any other OS, writing a CI golden throws, so `--update-goldens` cannot produce a golden that fails CI. `--dart-define=ALLOW_NON_LINUX_GOLDENS=true` lifts the guard for local experiments: never commit what it writes.
 
 To add or update a golden (a new atom, or an intentional visual change):

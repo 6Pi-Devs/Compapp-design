@@ -8,9 +8,10 @@ const _ciGoldenPrefix = 'goldens/ci/';
 /// Share of pixels that may differ from a CI golden on an operating system
 /// other than Linux. Linux CI is the only reference platform and rasterizes
 /// curves slightly differently from Windows and macOS (a Windows render of
-/// `AppTypeTile` drifts by about 1.6%), so this absorbs anti-aliasing there and
+/// `AppTypeTile` drifts by about 1.6%, and the blurred focus ring of the glass
+/// `AppButton` by about 3.2% on macOS), so this absorbs anti-aliasing there and
 /// still catches a gross break.
-const nonLinuxGoldenTolerance = 0.03;
+const nonLinuxGoldenTolerance = 0.035;
 
 /// The comparator of every golden test.
 ///
@@ -66,7 +67,7 @@ class CiGoldenComparator extends LocalFileComparator {
       log(
         'Golden "$golden" differs by '
         '${(result.diffPercent * 100).toStringAsFixed(2)}%, within the '
-        '${(nonLinuxGoldenTolerance * 100).toStringAsFixed(0)}% allowed off '
+        '${(nonLinuxGoldenTolerance * 100).toStringAsFixed(1)}% allowed off '
         'Linux. The strict check runs on Linux CI.',
       );
       result.dispose();
