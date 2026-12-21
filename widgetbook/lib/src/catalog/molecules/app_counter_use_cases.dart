@@ -50,6 +50,7 @@ WidgetbookUseCase _fixed(String state, int value, {bool enabled = true}) {
           onChanged: enabled ? (_) {} : null,
           semanticLabel: _rowLabel(context),
           valueLabel: _spoken(context, value),
+          valueLabelOf: (number) => _spoken(context, number),
           decrementLabel: context.sample(
             en: 'Fewer bedrooms',
             es: 'Menos habitaciones',
@@ -154,8 +155,9 @@ WidgetbookUseCase _playground() {
           'valueLabel',
           sampleValue,
           description:
-              'The spoken value. {} stands for the current number. Must not '
-              'be empty',
+              'The spoken value. {} stands for the number: the current one, '
+              'and the next and previous ones it announces. Must not be '
+              'empty',
         ),
         sampleValue,
       );
@@ -192,6 +194,8 @@ WidgetbookUseCase _playground() {
                 onChanged: enabled ? onChanged : null,
                 semanticLabel: semanticLabel,
                 valueLabel: valueLabel.replaceAll('{}', '$shown'),
+                valueLabelOf: (number) =>
+                    valueLabel.replaceAll('{}', '$number'),
                 decrementLabel: decrementLabel,
                 incrementLabel: incrementLabel,
               );

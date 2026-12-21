@@ -26,6 +26,10 @@ import 'package:material_ui/material_ui.dart';
 /// one above or below, and are absent at the ends. The buttons keep their own
 /// nodes, named [decrementLabel] and [incrementLabel], and the drawn number
 /// adds nothing, so the value is not read twice.
+///
+/// After an increase or a decrease, assistive technology announces the new
+/// value. [valueLabelOf] gives it the same wording as [valueLabel] ("3
+/// bedrooms"); without it the announcement is the bare number.
 class AppCounter extends StatelessWidget {
   const new({
     required this.value,
@@ -35,6 +39,7 @@ class AppCounter extends StatelessWidget {
     required this.valueLabel,
     required this.decrementLabel,
     required this.incrementLabel,
+    this.valueLabelOf,
     this.min = 0,
     super.key,
   }) : assert(min <= max, 'min must not be above max'),
@@ -55,6 +60,10 @@ class AppCounter extends StatelessWidget {
   final String decrementLabel;
   final String incrementLabel;
 
+  /// The spoken value for any number in [min] to [max], in the wording of
+  /// [valueLabel]. Null announces the bare number.
+  final String Function(int value)? valueLabelOf;
+
   static const double _valueMinWidth = AppSpacing.xl + AppSpacing.xs;
 
   VoidCallback? _step(int delta) {
@@ -68,14 +77,15 @@ class AppCounter extends StatelessWidget {
   Widget build(BuildContext context) {
     final decrease = _step(-1);
     final increase = _step(1);
+    final spoken = valueLabelOf ?? (number) => '$number';
 
     return Semantics(
       container: true,
       enabled: onChanged != null,
       label: semanticLabel,
       value: valueLabel,
-      increasedValue: increase == null ? null : '${value + 1}',
-      decreasedValue: decrease == null ? null : '${value - 1}',
+      increasedValue: increase == null ? null : spoken(value + 1),
+      decreasedValue: decrease == null ? null : spoken(value - 1),
       onIncrease: increase,
       onDecrease: decrease,
       child: Row(

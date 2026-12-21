@@ -18,6 +18,7 @@ ActivityEntry _entry(
   String message = 'asked you to free the oven',
   String? meta = 'Oven · 4 min ago',
   AppIcons icon = AppIcons.oven,
+  bool unread = false,
 }) => ActivityEntry(
   view: ActivityView(
     id: id,
@@ -25,7 +26,7 @@ ActivityEntry _entry(
     text: [ActivityText('$actor ', strong: true), ActivityText(message)],
     meta: meta,
   ),
-  semanticLabel: '$actor $message',
+  semanticLabel: '${unread ? 'Unread. ' : ''}$actor $message',
 );
 
 ActivityListView _view({
@@ -33,7 +34,6 @@ ActivityListView _view({
   List<ActivityEntry>? earlier,
   String unreadTitle = 'New',
   String unreadLabel = 'New, 2 unread',
-  String unreadPrefix = 'Unread',
   int? unreadCount,
   String earlierTitle = 'Earlier',
   String markAll = 'Mark all as read',
@@ -43,9 +43,10 @@ ActivityListView _view({
   unread:
       unread ??
       [
-        _entry('oven'),
+        _entry('oven', unread: true),
         _entry(
           'calendar',
+          unread: true,
           message: 'added “Sara stays over”',
           meta: 'Calendar · 1 h ago',
           icon: AppIcons.calendar,
@@ -68,7 +69,6 @@ ActivityListView _view({
       ],
   unreadTitle: unreadTitle,
   unreadSemanticLabel: unreadLabel,
-  unreadPrefix: unreadPrefix,
   unreadCount: unreadCount,
   earlierTitle: earlierTitle,
   markAllReadLabel: markAll,
@@ -383,7 +383,6 @@ void main() {
       earlier: [for (var i = 0; i < 160; i++) _entry('old$i', actor: 'Old $i')],
       unreadTitle: 'New',
       unreadSemanticLabel: 'New, 40 unread',
-      unreadPrefix: 'Unread',
       earlierTitle: 'Earlier',
       markAllReadLabel: 'Mark all as read',
       emptyTitle: 'Empty',
@@ -1023,31 +1022,44 @@ void main() {
 
       expect(tester.takeException(), isAssertionError);
       expect(_view(unread: _many(3), unreadCount: 3).unreadCount, 3);
-      expect(() => _view(unreadPrefix: ''), throwsAssertionError);
     });
 
-    test('the view equals one with the same count and prefix only', () {
+    test('the view equals one with the same count only', () {
       expect(_view(unreadCount: 9), _view(unreadCount: 9));
       expect(_view(unreadCount: 9), isNot(_view(unreadCount: 8)));
-      expect(_view(), isNot(_view(unreadPrefix: 'Not read')));
       expect(_view(unreadCount: 9).hashCode, _view(unreadCount: 9).hashCode);
     });
 
-    _widgets('the list puts the prefix before unread entries only', (
+    _widgets('the list says the label of each entry as the app wrote it', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
-        host(_list(view: _view(unreadPrefix: 'Sin leer'))),
+        host(
+          _list(
+            view: _view(
+              unread: const [
+                ActivityEntry(
+                  view: ActivityView(
+                    id: 'oven',
+                    icon: AppIcons.oven,
+                    text: [ActivityText('Carlos pidió liberar el horno')],
+                  ),
+                  semanticLabel: 'Carlos pidió liberar el horno, sin leer',
+                ),
+              ],
+            ),
+          ),
+        ),
       );
 
       final spoken = semanticsLabels(tester);
-      expect(spoken, contains('Sin leer. Carlos asked you to free the oven'));
+      expect(spoken, contains('Carlos pidió liberar el horno, sin leer'));
       expect(spoken, contains('Room draw: you got Bedroom 1'));
       expect(
-        spoken.where((label) => label.startsWith('Sin leer')),
-        hasLength(2),
-        reason: 'the earlier entry says nothing about unread',
+        spoken.where((label) => label.contains('Unread')),
+        isEmpty,
+        reason: 'the list adds no word to what the entries say',
       );
       handle.dispose();
     });

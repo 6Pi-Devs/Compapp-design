@@ -6,12 +6,14 @@ PlanOptionView _view({
   String title = 'A',
   String price = '1',
   String period = 'month',
+  String semanticLabel = 'A, 1 per month',
   String? badge,
 }) => PlanOptionView(
   id: id,
   title: title,
   price: price,
   period: period,
+  semanticLabel: semanticLabel,
   badge: badge,
 );
 
@@ -27,6 +29,7 @@ void main() {
       _view(title: 'B'),
       _view(price: '2'),
       _view(period: 'year'),
+      _view(semanticLabel: 'A, 1 each month'),
       _view(badge: 'Best value'),
     ]) {
       expect(other, isNot(_view()));
@@ -38,6 +41,7 @@ void main() {
     expect(() => _view(title: ''), throwsAssertionError);
     expect(() => _view(price: ''), throwsAssertionError);
     expect(() => _view(period: ''), throwsAssertionError);
+    expect(() => _view(semanticLabel: ''), throwsAssertionError);
     expect(() => _view(badge: ''), throwsAssertionError);
   });
 }

@@ -7,9 +7,9 @@ import 'package:flutter/foundation.dart';
 /// Whether the entry is unread is not a field: it is the list the entry sits
 /// in (`ActivityListView.unread` or `ActivityListView.earlier`), so an entry
 /// can never be both. The label is the app's whole spoken description of the
-/// entry, the visible text in the same words. It does not say whether the
-/// entry is unread: the list puts `ActivityListView.unreadPrefix` before the
-/// label of the entries in its unread list.
+/// entry, the visible text in the same words, and the list says it as it is:
+/// an entry in `ActivityListView.unread` says so in its label ("Unread.
+/// Carlos finished your washer"), one in `ActivityListView.earlier` does not.
 @immutable
 class ActivityEntry {
   const new({required this.view, required this.semanticLabel})

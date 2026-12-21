@@ -16,6 +16,7 @@ AppCounter _counter({
   int max = 6,
   ValueChanged<int>? onChanged,
   bool enabled = true,
+  bool spokenNeighbours = true,
 }) => AppCounter(
   value: value,
   min: min,
@@ -25,6 +26,7 @@ AppCounter _counter({
   valueLabel: '$value bedrooms',
   decrementLabel: 'Fewer bedrooms',
   incrementLabel: 'More bedrooms',
+  valueLabelOf: spokenNeighbours ? (number) => '$number bedrooms' : null,
 );
 
 Finder get _minus => find.byKey(const Key('counter.decrement'));
@@ -206,8 +208,8 @@ void main() {
       final group = tester.getSemantics(_groupFinder).getSemanticsData();
       expect(group.label, _group);
       expect(group.value, '2 bedrooms');
-      expect(group.increasedValue, '3');
-      expect(group.decreasedValue, '1');
+      expect(group.increasedValue, '3 bedrooms');
+      expect(group.decreasedValue, '1 bedrooms');
       expect(group.flagsCollection.isEnabled, Tristate.isTrue);
       expect(
         tester.getSemantics(find.bySemanticsLabel('Fewer bedrooms')),
@@ -233,6 +235,61 @@ void main() {
           hasFocusAction: true,
         ),
       );
+      handle.dispose();
+    });
+
+    testWidgets('increased and decreased values use the wording of the value', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(_counter(value: 4)));
+
+      final group = tester.getSemantics(_groupFinder).getSemanticsData();
+      expect(group.value, '4 bedrooms');
+      expect(group.increasedValue, '5 bedrooms');
+      expect(group.decreasedValue, '3 bedrooms');
+      handle.dispose();
+    });
+
+    testWidgets('without valueLabelOf they announce the bare number', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(_counter(spokenNeighbours: false)));
+
+      final group = tester.getSemantics(_groupFinder).getSemanticsData();
+      expect(group.increasedValue, '3');
+      expect(group.decreasedValue, '1');
+      handle.dispose();
+    });
+
+    testWidgets('valueLabelOf is not asked for a value outside min to max', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final asked = <int>[];
+      await tester.pumpWidget(
+        host(
+          AppCounter(
+            value: 0,
+            max: 1,
+            onChanged: (_) {},
+            semanticLabel: _group,
+            valueLabel: '0 bedrooms',
+            decrementLabel: 'Fewer bedrooms',
+            incrementLabel: 'More bedrooms',
+            valueLabelOf: (number) {
+              asked.add(number);
+              return '$number bedrooms';
+            },
+          ),
+        ),
+      );
+
+      final group = tester.getSemantics(_groupFinder).getSemanticsData();
+      expect(group.increasedValue, '1 bedrooms');
+      expect(group.decreasedValue, isEmpty);
+      expect(asked, [1]);
       handle.dispose();
     });
 

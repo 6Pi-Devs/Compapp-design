@@ -26,8 +26,9 @@ import 'package:material_ui/material_ui.dart';
 /// and take no tap and no focus, and the semantics say they are not enabled.
 ///
 /// For assistive technology it is a radio group named by [semanticLabel]
-/// with one button for each option, named "title, price period", selected or
-/// not and in a mutually exclusive group; the badge is its hint. The
+/// with one button for each option, named by its
+/// [PlanOptionView.semanticLabel], selected or not and in a mutually
+/// exclusive group; the badge is its hint. The
 /// glyph, the badge and the visible texts add nothing of their own.
 ///
 /// From text scale [stackTextScale] (1.5) the cards stack, one under the
@@ -173,7 +174,7 @@ class _OptionCard extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: Semantics(
-            label: '${option.title}, ${option.price} ${option.period}',
+            label: option.semanticLabel,
             hint: badge,
             selected: selected,
             inMutuallyExclusiveGroup: true,

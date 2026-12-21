@@ -13,12 +13,14 @@ import 'package:flutter/foundation.dart';
 /// [unreadSemanticLabel] is what
 /// the first heading says, with that same number in words ("New, 2 unread"):
 /// the app must use [unreadCount] in it, so the badge and the heading cannot
-/// disagree. [unreadPrefix] is the word the list puts before the spoken
-/// label of every unread entry ("Unread"), so an earlier entry can never say
-/// it. [markAllReadLabel] is the
-/// visible label of the action that shows beside the first heading while
-/// something is unread. [emptyTitle] and [emptyBody] are what the list says
-/// when both lists are empty, which must never blame anyone.
+/// disagree. [markAllReadLabel] is the visible label of the action that shows
+/// beside the first heading while something is unread. [emptyTitle] and
+/// [emptyBody] are what the list says when both lists are empty, which must
+/// never blame anyone.
+///
+/// The spoken label of each entry is the app's whole sentence: the list joins
+/// nothing to it, so the entries of [unread] say they are unread in the words
+/// and order of the app's language, and the entries of [earlier] never do.
 ///
 /// The ids of the entries are the keys of the rows, so they must be unique
 /// across both lists. The design system keeps no dates and no paging: the app
@@ -30,14 +32,12 @@ class ActivityListView {
     required this.earlier,
     required this.unreadTitle,
     required this.unreadSemanticLabel,
-    required this.unreadPrefix,
     required this.earlierTitle,
     required this.markAllReadLabel,
     required this.emptyTitle,
     required this.emptyBody,
     int? unreadCount,
   }) : _declaredUnreadCount = unreadCount,
-       assert(unreadPrefix != '', 'The unread entries need a spoken prefix'),
        assert(unreadTitle != '', 'The first heading needs a title'),
        assert(unreadSemanticLabel != '', 'The first heading needs a label'),
        assert(earlierTitle != '', 'The second heading needs a title'),
@@ -49,7 +49,6 @@ class ActivityListView {
   final List<ActivityEntry> earlier;
   final String unreadTitle;
   final String unreadSemanticLabel;
-  final String unreadPrefix;
   final int? _declaredUnreadCount;
 
   /// The number the badge shows: what the app said, or the entries listed.
@@ -69,7 +68,6 @@ class ActivityListView {
       listEquals(other.earlier, earlier) &&
       other.unreadTitle == unreadTitle &&
       other.unreadSemanticLabel == unreadSemanticLabel &&
-      other.unreadPrefix == unreadPrefix &&
       other.unreadCount == unreadCount &&
       other.earlierTitle == earlierTitle &&
       other.markAllReadLabel == markAllReadLabel &&
@@ -82,7 +80,6 @@ class ActivityListView {
     Object.hashAll(earlier),
     unreadTitle,
     unreadSemanticLabel,
-    unreadPrefix,
     unreadCount,
     earlierTitle,
     markAllReadLabel,
