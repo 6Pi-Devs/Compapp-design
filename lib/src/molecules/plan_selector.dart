@@ -2,6 +2,7 @@ import 'package:compapp_design/src/atoms/app_badge.dart';
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
+import 'package:compapp_design/src/foundation/text_scale.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/plan_option_view.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
@@ -62,13 +63,13 @@ class PlanSelector extends StatelessWidget {
   static const int maxOptions = 3;
 
   /// From this text scale up the cards stack instead of sitting side by side.
-  static const double stackTextScale = 1.5;
+  static const double stackTextScale = TextScale.extraLarge;
 
-  bool _stacks(BuildContext context) {
-    final probe = AppTypography.planPrice.fontSize!;
-    return MediaQuery.textScalerOf(context).scale(probe) / probe >=
-        stackTextScale;
-  }
+  bool _stacks(BuildContext context) => TextScale.atLeast(
+    context,
+    stackTextScale,
+    probe: AppTypography.planPrice.fontSize!,
+  );
 
   @override
   Widget build(BuildContext context) {

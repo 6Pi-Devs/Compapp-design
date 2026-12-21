@@ -2131,19 +2131,46 @@ void main() {
   });
 
   group('the focus ring of the earlier heading', () {
+    void highlight(FocusHighlightStrategy strategy) {
+      FocusManager.instance.highlightStrategy = strategy;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+    }
+
+    FocusNode headingNode(WidgetTester tester) => tester
+        .widget<Focus>(
+          find
+              .ancestor(of: _earlierHeading, matching: find.byType(Focus))
+              .first,
+        )
+        .focusNode!;
+
+    _widgets('shows no ring when focus came from touch', (tester) async {
+      highlight(FocusHighlightStrategy.alwaysTouch);
+      await tester.pumpWidget(host(_list()));
+      final node = headingNode(tester);
+      final unfocused = await paintedPixels(tester, hostBoundaryKey);
+
+      node.requestFocus();
+      await tester.pump();
+
+      expect(node.hasPrimaryFocus, isTrue);
+      expect(
+        await paintedPixels(tester, hostBoundaryKey),
+        unfocused,
+        reason: 'nothing is drawn for a touch focus',
+      );
+    });
+
     for (final (name, theme) in themes) {
-      _widgets('shows only while it has focus, in the ink color ($name)', (
-        tester,
-      ) async {
+      _widgets('shows only while it has keyboard focus, in the ink color '
+          '($name)', (tester) async {
+        highlight(FocusHighlightStrategy.alwaysTraditional);
         final scheme = theme.colorScheme;
         await tester.pumpWidget(host(_list(), theme: theme));
-        final node = tester
-            .widget<Focus>(
-              find
-                  .ancestor(of: _earlierHeading, matching: find.byType(Focus))
-                  .first,
-            )
-            .focusNode!;
+        final node = headingNode(tester);
         final boundary = tester.getTopLeft(find.byKey(hostBoundaryKey));
         final heading = tester.getRect(_earlierHeading).shift(-boundary);
         final size = tester.getSize(_earlierHeading);

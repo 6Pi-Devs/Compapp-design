@@ -516,6 +516,7 @@ void main() {
       await tester.pumpWidget(barHost(_header(titleFocusNode: focused)));
 
       expect(ring, findsOneWidget);
+      focused.primary = false;
     });
 
     testWidgets('a header that is gone stops listening to the node and to '
@@ -587,6 +588,13 @@ void main() {
 
 /// A node that always reports focus, as a story's focused look does.
 class _AlwaysFocused extends FocusNode {
+  /// Whether it claims the primary focus too. Cleared before the node is
+  /// detached, which asserts it does not hold it.
+  bool primary = true;
+
   @override
   bool get hasFocus => true;
+
+  @override
+  bool get hasPrimaryFocus => primary;
 }

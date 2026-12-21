@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show SemanticsInputType, SemanticsValidationResult;
 
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
+import 'package:compapp_design/src/foundation/focus_halo.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
@@ -446,54 +447,35 @@ class _Cell extends StatelessWidget {
         : scheme.outline;
     final radius = BorderRadius.circular(AppRadius.row);
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        if (active)
-          Positioned(
-            left: -AppSizes.focusRing,
-            top: -AppSizes.focusRing,
-            right: -AppSizes.focusRing,
-            bottom: -AppSizes.focusRing,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: hasError
-                    ? scheme.errorContainer
-                    : scheme.primaryContainer,
-                borderRadius: BorderRadius.circular(
-                  AppRadius.row + AppSizes.focusRing,
+    return FocusHalo(
+      focused: active,
+      color: hasError ? scheme.errorContainer : scheme.primaryContainer,
+      radius: AppRadius.row,
+      child: SizedBox.expand(
+        // Clay, sunken while the cell waits for its character, with the
+        // boundary of the control in place of the Clay hairline.
+        child: DecoratedBox(
+          decoration:
+              ClayDecoration.of(
+                context,
+                borderRadius: radius,
+                sunken: character.isEmpty && !active,
+              ).copyWith(
+                border: Border.all(
+                  color: borderColor,
+                  width: emphasized
+                      ? AppSizes.borderEmphasis
+                      : AppSizes.hairline,
                 ),
               ),
-            ),
-          ),
-        Positioned.fill(
-          // Clay, sunken while the cell waits for its character, with the
-          // boundary of the control in place of the Clay hairline.
-          child: DecoratedBox(
-            decoration:
-                ClayDecoration.of(
-                  context,
-                  borderRadius: radius,
-                  sunken: character.isEmpty && !active,
-                ).copyWith(
-                  border: Border.all(
-                    color: borderColor,
-                    width: emphasized
-                        ? AppSizes.borderEmphasis
-                        : AppSizes.hairline,
-                  ),
-                ),
-            child: Center(
-              child: Text(
-                character,
-                style: AppTypography.codeInput.copyWith(
-                  color: scheme.onSurface,
-                ),
-              ),
+          child: Center(
+            child: Text(
+              character,
+              style: AppTypography.codeInput.copyWith(color: scheme.onSurface),
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }

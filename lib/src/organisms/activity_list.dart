@@ -2,6 +2,7 @@ import 'package:compapp_design/src/atoms/app_badge.dart';
 import 'package:compapp_design/src/atoms/app_button.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/clay_group_scope.dart';
+import 'package:compapp_design/src/foundation/focus_ring.dart';
 import 'package:compapp_design/src/models/activity_entry.dart';
 import 'package:compapp_design/src/models/activity_list_view.dart';
 import 'package:compapp_design/src/models/app_empty_illustration.dart';
@@ -443,7 +444,11 @@ Widget _header(BuildContext context, _GroupData data, _FocusHandoff handoff) {
       else
         Focus(
           focusNode: handoff.earlierFocus,
-          child: _FocusRing(node: handoff.earlierFocus, child: heading),
+          child: FocusRing(
+            node: handoff.earlierFocus,
+            radius: const Radius.circular(AppSizes.borderEmphasis / 2),
+            child: heading,
+          ),
         ),
       if (markAllReadLabel != null)
         AppButton(
@@ -554,54 +559,4 @@ class _Group extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Draws a ring around [child] while [node] has focus, in the ink color and the
-/// emphasis width of the other focus rings, and nothing otherwise: the layout
-/// and the unfocused pixels are the child's own.
-class _FocusRing extends StatelessWidget {
-  const new({required this.node, required this.child});
-
-  final FocusNode node;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurface;
-    return ListenableBuilder(
-      listenable: node,
-      child: child,
-      builder: (context, child) => CustomPaint(
-        foregroundPainter: _RingPainter(show: node.hasFocus, color: color),
-        child: child,
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  const new({required this.show, required this.color});
-
-  final bool show;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (!show) return;
-    const width = AppSizes.borderEmphasis;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        (Offset.zero & size).inflate(width / 2),
-        const Radius.circular(AppSizes.borderEmphasis),
-      ),
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter oldDelegate) =>
-      oldDelegate.show != show || oldDelegate.color != color;
 }

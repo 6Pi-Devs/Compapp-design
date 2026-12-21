@@ -1027,33 +1027,35 @@ void main() {
       },
     );
 
-    testWidgets('the buttons share the row up to 1.3x and drop below above', (
+    testWidgets('the buttons share the row below 1.3x and drop below from it', (
       tester,
     ) async {
-      await tester.pumpWidget(barHost(_home(), textScale: 1.3));
+      await tester.pumpWidget(barHost(_home(), textScale: 1.29));
       expect(
         tester.getRect(_key('activity')).top,
         lessThan(tester.getRect(_key('title')).bottom),
-        reason: 'beside the title at 1.3x',
+        reason: 'beside the title at 1.29x',
       );
 
-      for (final direction in TextDirection.values) {
-        await tester.pumpWidget(
-          barHost(_home(), textScale: 1.5, direction: direction),
-        );
+      for (final scale in [1.3, 1.31, 1.5]) {
+        for (final direction in TextDirection.values) {
+          await tester.pumpWidget(
+            barHost(_home(), textScale: scale, direction: direction),
+          );
 
-        expect(
-          tester.getRect(_key('activity')).top,
-          greaterThanOrEqualTo(
-            tester.getRect(find.text('2 home · 1 away')).bottom,
-          ),
-          reason: 'below the title at 1.5x, $direction',
-        );
-        final bar = tester.getRect(find.byType(AppTopBar));
-        expect(
-          bar.contains(tester.getRect(_key('account')).bottomRight),
-          isTrue,
-        );
+          expect(
+            tester.getRect(_key('activity')).top,
+            greaterThanOrEqualTo(
+              tester.getRect(find.text('2 home · 1 away')).bottom,
+            ),
+            reason: 'below the title at ${scale}x, $direction',
+          );
+          final bar = tester.getRect(find.byType(AppTopBar));
+          expect(
+            bar.contains(tester.getRect(_key('account')).bottomRight),
+            isTrue,
+          );
+        }
       }
     });
 
@@ -1216,7 +1218,7 @@ void main() {
     });
 
     testWidgets('reads the title, the subtitle, then the buttons, and puts '
-        'them under the title above 1.3', (tester) async {
+        'them under the title from 1.3', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(barHost(tab()));
       final group = tester.getSemantics(_key('title')).parent!;
