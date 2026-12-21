@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/atoms/app_pebble.dart';
 import 'package:compapp_design/src/foundation/dashed_border.dart';
+import 'package:compapp_design/src/foundation/focus_ring.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/member_status.dart';
 import 'package:compapp_design/src/models/member_view.dart';
@@ -326,7 +327,6 @@ class _TappableTile extends StatefulWidget {
 class _TappableTileState extends State<_TappableTile> {
   final _focus = FocusNode(debugLabel: 'RoomTile');
   bool _hasFocus = false;
-  bool _showRing = false;
   bool _pressed = false;
   int _beaconPointers = 0;
 
@@ -334,32 +334,21 @@ class _TappableTileState extends State<_TappableTile> {
   void initState() {
     super.initState();
     _focus.addListener(_update);
-    FocusManager.instance.addHighlightModeListener(_onHighlightMode);
   }
 
   @override
   void dispose() {
-    FocusManager.instance.removeHighlightModeListener(_onHighlightMode);
     _focus
       ..removeListener(_update)
       ..dispose();
     super.dispose();
   }
 
-  void _onHighlightMode(FocusHighlightMode mode) => _update();
-
-  /// The ring is for the tile that holds the primary focus, not for one whose
-  /// beacon does, and only while the person is using a keyboard.
+  /// The tile is focused while it holds the primary focus, not while one of
+  /// its beacons does.
   void _update() {
     final hasFocus = _focus.hasPrimaryFocus;
-    final showRing =
-        hasFocus &&
-        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
-    if (hasFocus == _hasFocus && showRing == _showRing) return;
-    setState(() {
-      _hasFocus = hasFocus;
-      _showRing = showRing;
-    });
+    if (hasFocus != _hasFocus) setState(() => _hasFocus = hasFocus);
   }
 
   /// A pointer is down inside a beacon: the press is the beacon's, and the
@@ -410,13 +399,13 @@ class _TappableTileState extends State<_TappableTile> {
               onTapDown: (_) => _setPressed(true),
               onTapUp: (_) => _setPressed(false),
               onTapCancel: () => _setPressed(false),
-              child: CustomPaint(
-                foregroundPainter: _TileStatePainter(
-                  ring: _showRing,
-                  pressed: _pressed,
-                  ink: ink,
+              child: FocusRing(
+                node: _focus,
+                radius: const Radius.circular(AppRadius.tile),
+                child: CustomPaint(
+                  foregroundPainter: _PressPainter(pressed: _pressed, ink: ink),
+                  child: widget.child,
                 ),
-                child: widget.child,
               ),
             ),
           ),
@@ -456,11 +445,10 @@ class _BeaconGuard extends StatelessWidget {
   }
 }
 
-/// The press layer inside the wall and the focus ring outside it.
-class _TileStatePainter extends CustomPainter {
-  const new({required this.ring, required this.pressed, required this.ink});
+/// The press layer inside the wall.
+class _PressPainter extends CustomPainter {
+  const new({required this.pressed, required this.ink});
 
-  final bool ring;
   final bool pressed;
   final Color ink;
 
@@ -468,27 +456,14 @@ class _TileStatePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final wall = RRect.fromRectAndRadius(Offset.zero & size, _radius);
-    if (pressed) {
-      canvas.drawRRect(
-        wall,
-        Paint()..color = ink.withValues(alpha: AppStateLayers.pressedSecondary),
-      );
-    }
-    if (ring) {
-      // A stroke is centered on its path: the wall inflated by half the width
-      // puts all of the ring outside the wall.
-      canvas.drawRRect(
-        wall.inflate(AppSizes.borderEmphasis / 2),
-        Paint()
-          ..color = ink
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = AppSizes.borderEmphasis,
-      );
-    }
+    if (!pressed) return;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, _radius),
+      Paint()..color = ink.withValues(alpha: AppStateLayers.pressedSecondary),
+    );
   }
 
   @override
-  bool shouldRepaint(_TileStatePainter old) =>
-      old.ring != ring || old.pressed != pressed || old.ink != ink;
+  bool shouldRepaint(_PressPainter old) =>
+      old.pressed != pressed || old.ink != ink;
 }

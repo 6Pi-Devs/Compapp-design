@@ -4,6 +4,7 @@ import 'package:compapp_design/src/atoms/app_badge.dart';
 import 'package:compapp_design/src/atoms/app_button.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/equal_pair.dart';
+import 'package:compapp_design/src/foundation/focus_ring.dart';
 import 'package:compapp_design/src/models/room_draw_room.dart';
 import 'package:compapp_design/src/models/room_draw_status.dart';
 import 'package:compapp_design/src/models/room_draw_view.dart';
@@ -270,7 +271,7 @@ class _RoomDrawBoardState extends State<RoomDrawBoard> {
 /// is announced), and the fallback target of focus: it takes the house ring
 /// (2 px of ink outside the shape) while it holds the primary focus and the
 /// person is using a keyboard.
-class _Status extends StatefulWidget {
+class _Status extends StatelessWidget {
   const new({
     required this.node,
     required this.label,
@@ -283,94 +284,27 @@ class _Status extends StatefulWidget {
   final bool pending;
 
   @override
-  State<_Status> createState() => _StatusState();
-}
-
-class _StatusState extends State<_Status> {
-  bool _ring = false;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.node.addListener(_update);
-    FocusManager.instance.addHighlightModeListener(_onMode);
-  }
-
-  @override
-  void didUpdateWidget(_Status oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.node != widget.node) {
-      oldWidget.node.removeListener(_update);
-      widget.node.addListener(_update);
-      _update();
-    }
-  }
-
-  @override
-  void dispose() {
-    FocusManager.instance.removeHighlightModeListener(_onMode);
-    widget.node.removeListener(_update);
-    super.dispose();
-  }
-
-  void _onMode(FocusHighlightMode mode) => _update();
-
-  void _update() {
-    final ring = widget.node.hasPrimaryFocus && _traditional();
-    if (ring != _ring) setState(() => _ring = ring);
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Focus(
-      focusNode: widget.node,
+      focusNode: node,
       skipTraversal: true,
       includeSemantics: false,
-      child: CustomPaint(
-        foregroundPainter: _RingPainter(
-          ring: _ring,
-          ink: Theme.of(context).colorScheme.onSurface,
-        ),
+      child: FocusRing(
+        node: node,
+        radius: const Radius.circular(AppRadius.pill),
         // A live region, so a screen reader says the new word when the draw
         // goes from pending to applied.
         child: Semantics(
           liveRegion: true,
           container: true,
           child: AppBadge.label(
-            widget.label,
-            tone: widget.pending ? AppBadgeTone.busy : AppBadgeTone.soft,
+            label,
+            tone: pending ? AppBadgeTone.busy : AppBadgeTone.soft,
           ),
         ),
       ),
     );
   }
-}
-
-class _RingPainter extends CustomPainter {
-  const new({required this.ring, required this.ink});
-
-  final bool ring;
-  final Color ink;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (!ring) return;
-    // A stroke is centered on its path: the badge inflated by half the width
-    // puts all of the ring outside it.
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Offset.zero & size,
-        const Radius.circular(AppRadius.pill),
-      ).inflate(AppSizes.borderEmphasis / 2),
-      Paint()
-        ..color = ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = AppSizes.borderEmphasis,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.ring != ring || old.ink != ink;
 }
 
 /// Lays the tiles out in rows of at most two columns of equal width. In a

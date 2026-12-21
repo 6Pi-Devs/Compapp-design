@@ -1058,9 +1058,11 @@ void main() {
 
     testWidgets('collapses from a text scale of 1.5', (tester) async {
       _tall(tester);
-      await pump(tester, textScale: 1.4);
+      await pump(tester, textScale: 1.49);
       expectCollapsed(collapsed: false);
       await pump(tester, textScale: Glasshouse.collapseTextScale);
+      expectCollapsed(collapsed: true);
+      await pump(tester, textScale: 1.51);
       expectCollapsed(collapsed: true);
     });
 

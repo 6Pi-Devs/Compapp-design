@@ -8,6 +8,7 @@ import 'package:compapp_design/src/foundation/circle_packing_item.dart';
 import 'package:compapp_design/src/foundation/packed_circle.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:compapp_design/src/foundation/spring_motion.dart';
+import 'package:compapp_design/src/foundation/text_scale.dart';
 import 'package:compapp_design/src/models/task_bubble_view.dart';
 import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_motion.dart';
@@ -80,7 +81,7 @@ class TaskBubbles extends StatefulWidget {
   static const int fullSizeDays = 14;
 
   /// From this text scale up the bubbles give way to the plain list.
-  static const double collapseTextScale = 1.5;
+  static const double collapseTextScale = TextScale.extraLarge;
 
   /// The diameter of a bubble that has waited [daysWaiting] days.
   static double diameterOf(int daysWaiting) => lerpDouble(
@@ -339,12 +340,13 @@ class _TaskBubblesState extends State<TaskBubbles>
     WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
   }
 
-  bool _cannotFitIn(BuildContext context) {
-    final probe = AppTypography.labelSm.fontSize!;
-    return MediaQuery.textScalerOf(context).scale(probe) / probe >=
-            TaskBubbles.collapseTextScale ||
-        _tooWide;
-  }
+  bool _cannotFitIn(BuildContext context) =>
+      TextScale.atLeast(
+        context,
+        TaskBubbles.collapseTextScale,
+        probe: AppTypography.labelSm.fontSize!,
+      ) ||
+      _tooWide;
 
   void _report(bool cannotFit) {
     _cannotFit = cannotFit;
