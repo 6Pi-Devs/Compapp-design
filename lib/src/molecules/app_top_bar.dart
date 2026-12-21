@@ -4,6 +4,7 @@ import 'package:compapp_design/src/atoms/app_glass_group.dart';
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/atoms/app_pebble.dart';
 import 'package:compapp_design/src/foundation/glass_group_registry.dart';
+import 'package:compapp_design/src/foundation/text_scale.dart';
 import 'package:compapp_design/src/foundation/title_action.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/member_view.dart';
@@ -73,7 +74,7 @@ enum AppTopBarVariant { home, pushed, tab }
 /// padding, as Material's `AppBar` does, so it needs no `SafeArea` above it.
 ///
 /// Text grows with the system text scale and never shrinks, so a long title
-/// wraps onto more lines and the bar grows with it. Above a scale of 1.3 the
+/// wraps onto more lines and the bar grows with it. From a scale of 1.3 the
 /// buttons of the home and tab bars move to a row of their own under the
 /// title, so the title keeps the whole width instead of breaking inside its
 /// words. The count badge of the bell grows to the side of the glyph, never
@@ -204,9 +205,9 @@ class AppTopBar extends StatelessWidget {
 
   static const double _gap = AppSpacing.sm + AppSpacing.xs;
 
-  /// Text scale above which the home and tab bars put their buttons under the
-  /// title.
-  static const double _stackActionsTextScale = 1.3;
+  TextStyle get _titleStyle => variant == AppTopBarVariant.home
+      ? AppTypography.title
+      : AppTypography.display;
 
   /// Where the badge starts, measured from the start of the bell: the end
   /// edge of its glyph, so the badge sits beside the glyph and never covers
@@ -226,11 +227,7 @@ class AppTopBar extends StatelessWidget {
       child: Text(
         title,
         key: const Key('topBar.title'),
-        style:
-            (variant == AppTopBarVariant.home
-                    ? AppTypography.title
-                    : AppTypography.display)
-                .copyWith(color: scheme.onSurface),
+        style: _titleStyle.copyWith(color: scheme.onSurface),
       ),
     );
 
@@ -253,8 +250,11 @@ class AppTopBar extends StatelessWidget {
   ) {
     final caption = this.caption;
     final subtitle = this.subtitle;
-    final stacked =
-        MediaQuery.textScalerOf(context).scale(1) > _stackActionsTextScale;
+    final stacked = TextScale.atLeast(
+      context,
+      TextScale.large,
+      probe: _titleStyle.fontSize!,
+    );
     final muted = TextStyle(color: scheme.onSurfaceVariant);
 
     final titles = Column(
