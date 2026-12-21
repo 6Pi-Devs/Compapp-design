@@ -18,6 +18,7 @@ import 'package:compapp_design/src/foundation/glasshouse_scene.dart';
 import 'package:compapp_design/src/foundation/glasshouse_static_painter.dart';
 import 'package:compapp_design/src/foundation/glasshouse_static_picture.dart';
 import 'package:compapp_design/src/foundation/spring_motion.dart';
+import 'package:compapp_design/src/foundation/text_scale.dart';
 import 'package:compapp_design/src/models/glasshouse_room.dart';
 import 'package:compapp_design/src/models/glasshouse_view.dart';
 import 'package:compapp_design/src/models/member_view.dart';
@@ -133,21 +134,22 @@ class Glasshouse extends StatelessWidget {
   final bool collapsed;
 
   /// From this text scale up the house collapses to the chips and the orbs.
-  static const double collapseTextScale = 1.5;
+  static const double collapseTextScale = TextScale.extraLarge;
 
   /// Below this screen height, in logical pixels, the house collapses to the
   /// chips and the orbs.
   static const double collapseHeight = 600;
 
   /// Whether [view] shows the collapsed layout in [context].
-  bool collapsesIn(BuildContext context) {
-    final probe = AppTypography.labelSm.fontSize!;
-    return collapsed ||
-        view.rooms.length > GlasshousePlan.maxDrawnRooms ||
-        MediaQuery.textScalerOf(context).scale(probe) / probe >=
-            collapseTextScale ||
-        MediaQuery.sizeOf(context).height < collapseHeight;
-  }
+  bool collapsesIn(BuildContext context) =>
+      collapsed ||
+      view.rooms.length > GlasshousePlan.maxDrawnRooms ||
+      TextScale.atLeast(
+        context,
+        collapseTextScale,
+        probe: AppTypography.labelSm.fontSize!,
+      ) ||
+      MediaQuery.sizeOf(context).height < collapseHeight;
 
   @override
   Widget build(BuildContext context) {

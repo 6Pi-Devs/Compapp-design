@@ -1,5 +1,6 @@
 import 'package:compapp_design/src/atoms/app_button.dart';
 import 'package:compapp_design/src/atoms/app_text_field.dart';
+import 'package:compapp_design/src/foundation/text_scale.dart';
 import 'package:compapp_design/src/models/shopping_submission.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
@@ -94,7 +95,7 @@ class ShoppingAddField extends StatefulWidget {
   final TextEditingController? quantityController;
 
   /// The text scale from which the quantity field goes under the name.
-  static const double stackTextScale = 1.3;
+  static const double stackTextScale = TextScale.large;
 
   static const double _gap = AppSpacing.sm + AppSpacing.xs;
 
@@ -180,10 +181,11 @@ class _ShoppingAddFieldState extends State<ShoppingAddField> {
 
   @override
   Widget build(BuildContext context) {
-    final probe = AppTypography.label.fontSize!;
-    final stacked =
-        MediaQuery.textScalerOf(context).scale(probe) / probe >=
-        ShoppingAddField.stackTextScale;
+    final stacked = TextScale.atLeast(
+      context,
+      ShoppingAddField.stackTextScale,
+      probe: AppTypography.label.fontSize!,
+    );
     final helper = widget.helperText;
 
     final name = AppTextField(

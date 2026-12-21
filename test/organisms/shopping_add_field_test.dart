@@ -688,6 +688,15 @@ void main() {
       expect(tester.getSize(_name).width, hostWidth);
     });
 
+    _widgets('the quantity is under the name just above 1.3', (tester) async {
+      await tester.pumpWidget(host(_field(), textScale: 1.31));
+
+      expect(
+        tester.getTopLeft(_quantity).dy,
+        greaterThan(tester.getBottomLeft(_name).dy - 1),
+      );
+    });
+
     _widgets('stacked, the fields keep their text and focus', (tester) async {
       await tester.pumpWidget(host(_field(nameHint: null)));
       await tester.tap(_nameInput);
