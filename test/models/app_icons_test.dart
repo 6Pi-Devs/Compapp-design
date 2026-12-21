@@ -5,7 +5,7 @@ import 'package:path_parsing/path_parsing.dart';
 
 void main() {
   test('defines the glyphs of the canvas boards, alert included', () {
-    expect(AppIcons.values, hasLength(39));
+    expect(AppIcons.values, hasLength(48));
     expect(AppIcons.values.map((icon) => icon.name), contains('alert'));
   });
 
@@ -22,6 +22,27 @@ void main() {
         'regenerate',
         'person',
         'lock',
+      ]),
+    );
+  });
+
+  test('has a glyph for every home setup item type but the generic one', () {
+    expect(
+      AppIcons.values.map((icon) => icon.name),
+      containsAll(<String>[
+        'washer',
+        'dryer',
+        'oven',
+        'dishwasher',
+        'fridge',
+        'microwave',
+        'hob',
+        'vacuum',
+        'iron',
+        'dryingRack',
+        'television',
+        'gameConsole',
+        'shower',
       ]),
     );
   });
@@ -59,6 +80,25 @@ void main() {
       _rectCloseTo(const Rect.fromLTRB(5, 5, 19, 19.5)),
     );
   });
+
+  const itemTypeBounds = <String, Rect>{
+    'fridge': Rect.fromLTRB(5.5, 3, 18.5, 21),
+    'microwave': Rect.fromLTRB(3.5, 6, 20.5, 18),
+    'hob': Rect.fromLTRB(3.5, 3.5, 20.5, 20.5),
+    'vacuum': Rect.fromLTRB(4, 3.5, 19, 20),
+    'iron': Rect.fromLTRB(3.5, 7, 20.5, 19),
+    'dryingRack': Rect.fromLTRB(4, 5, 20, 20.5),
+    'television': Rect.fromLTRB(3.5, 4.5, 20.5, 20),
+    'gameConsole': Rect.fromLTRB(3, 7, 21, 17),
+    'shower': Rect.fromLTRB(4.5, 4, 19.5, 20.5),
+  };
+  for (final MapEntry(key: name, value: bounds) in itemTypeBounds.entries) {
+    test('$name matches its drawn bounds', () {
+      final icon = AppIcons.values.byName(name);
+
+      expect(_boundsOf(icon), _rectCloseTo(bounds));
+    });
+  }
 
   for (final icon in AppIcons.values) {
     test('${icon.name} parses and stays inside the grid', () {
