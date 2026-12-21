@@ -2,9 +2,9 @@ import 'dart:ui' show SemanticsValidationResult;
 
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
+import 'package:compapp_design/src/foundation/focus_halo.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
-import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -223,9 +223,10 @@ class _AppTextFieldState extends State<AppTextField> {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        _FocusRing(
+        FocusHalo(
           focused: enabled && _focusNode.hasFocus,
           color: hasError ? scheme.errorContainer : scheme.primaryContainer,
+          radius: AppRadius.row,
           // Clay under the field (sunken when disabled): its fill and the
           // soft violet shadow. The field draws its own 3:1 boundary over it.
           child: DecoratedBox(
@@ -269,45 +270,6 @@ class _Message extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall!.copyWith(color: color),
         ),
       ),
-    );
-  }
-}
-
-/// A primary-soft band `size.focus-ring` wide around [child] while [focused].
-/// It is a fill, not a shadow, so it also shows in CI goldens.
-class _FocusRing extends StatelessWidget {
-  const new({required this.focused, required this.color, required this.child});
-
-  final bool focused;
-  final Color color;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        if (focused)
-          Positioned(
-            left: -AppSizes.focusRing,
-            top: -AppSizes.focusRing,
-            right: -AppSizes.focusRing,
-            bottom: -AppSizes.focusRing,
-            child: ExcludeSemantics(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(
-                      AppRadius.row + AppSizes.focusRing,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        child,
-      ],
     );
   }
 }

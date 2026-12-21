@@ -2509,4 +2509,115 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<ShoppingAddField>(t).enabled, isFalse),
     ),
   ],
+  'AreaRow': [
+    KnobCase(
+      'title',
+      'Zed',
+      (t) => expect(_widget<AreaRow>(t).area.title, 'Zed'),
+    ),
+    KnobCase(
+      'lastCleaned',
+      'Zed',
+      (t) => expect(_widget<AreaRow>(t).area.lastCleaned, 'Zed'),
+    ),
+    KnobCase(
+      'ageDays',
+      '20',
+      (t) => expect(_widget<AreaRow>(t).area.ageDays, 20),
+    ),
+    KnobCase(
+      'never',
+      'true',
+      (t) => expect(_widget<AreaRow>(t).area.ageDays, isNull),
+    ),
+  ],
+  'PlanRow': [
+    KnobCase(
+      'title',
+      'Zed',
+      (t) => expect(_widget<PlanRow>(t).entry.title, 'Zed'),
+    ),
+    KnobCase(
+      'caption',
+      'Zed',
+      (t) => expect(_widget<PlanRow>(t).entry.caption, 'Zed'),
+    ),
+    KnobCase(
+      'tickLabel',
+      'Zed',
+      (t) => expect(_widget<PlanRow>(t).entry.tickLabel, 'Zed'),
+    ),
+    KnobCase(
+      'ticked',
+      'true',
+      (t) => expect(_widget<PlanRow>(t).entry.ticked, isTrue),
+    ),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<PlanRow>(t).onToggle, isNull),
+    ),
+  ],
+  'AreaOverview': [
+    KnobCase(
+      'title',
+      'Zed',
+      (t) => expect(_widget<AreaOverview>(t).view.title, 'Zed'),
+    ),
+    KnobCase(
+      'areas',
+      '1',
+      (t) => expect(_widget<AreaOverview>(t).view.areas, hasLength(1)),
+    ),
+    KnobCase(
+      'unassigned',
+      'true',
+      (t) => expect(_widget<AreaOverview>(t).view.unassigned, isNotNull),
+    ),
+  ],
+  'SuggestedPlan': [
+    KnobCase(
+      'title',
+      'Zed',
+      (t) => expect(_widget<SuggestedPlan>(t).view.title, 'Zed'),
+    ),
+    KnobCase(
+      'entries',
+      '1',
+      (t) => expect(_widget<SuggestedPlan>(t).view.entries, hasLength(1)),
+    ),
+    KnobCase(
+      'ticked',
+      '3',
+      (t) => expect(
+        _widget<SuggestedPlan>(t).view.entries.where((e) => e.ticked),
+        hasLength(3),
+      ),
+    ),
+    KnobCase(
+      'createLabel',
+      'Zed',
+      (t) => expect(_widget<SuggestedPlan>(t).view.createLabel, 'Zed'),
+    ),
+    KnobCase(
+      'busy',
+      'true',
+      (t) => expect(_widget<SuggestedPlan>(t).view.busy, isTrue),
+    ),
+    KnobCase(
+      'busyLabel',
+      'Zed',
+      (t) => expect(_widget<SuggestedPlan>(t).view.busyLabel, 'Zed'),
+    ),
+    KnobCase(
+      'togglesEnabled',
+      'false',
+      (t) => expect(_widget<SuggestedPlan>(t).onToggle, isNull),
+    ),
+    KnobCase(
+      'createEnabled',
+      'false',
+      (t) => expect(_widget<SuggestedPlan>(t).onCreate, isNull),
+    ),
+  ],
 };

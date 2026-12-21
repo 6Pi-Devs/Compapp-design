@@ -1191,7 +1191,7 @@
       ],
       "variants": ["home", "pushed", "tab"],
       "states": ["default", "long-text"],
-      "semantics": "The bar is its own semantics group, so under a Card or a list item the title stays a heading node of its own and the buttons stay buttons. The parts are read in order: the caption, the title, the subtitle, the bell, the account, the tab actions (the title, the back button, the action on the pushed bar). The subtitle is plain text, and so is the caption unless captionLabel makes it a button (first in the focus order, the caption read with captionLabel as its hint). The bell, the account pebble, the back arrow, the tab actions and the text action are focusable buttons named by their label props, which are never empty (the badge on the bell is merged into its button and read once, as part of activityLabel); the round buttons are 48. The bar pads itself by the top inset of the screen (no SafeArea needed). It mirrors in right-to-left text, back arrow included, and grows with large text instead of clipping: above a text scale of 1.3 the buttons of the home and tab bars drop under the title, and the badge sits beside the bell glyph, never over it",
+      "semantics": "The bar is its own semantics group, so under a Card or a list item the title stays a heading node of its own and the buttons stay buttons. The parts are read in order: the caption, the title, the subtitle, the bell, the account, the tab actions (the title, the back button, the action on the pushed bar). The subtitle is plain text, and so is the caption unless captionLabel makes it a button (first in the focus order, the caption read with captionLabel as its hint). The bell, the account pebble, the back arrow, the tab actions and the text action are focusable buttons named by their label props, which are never empty (the badge on the bell is merged into its button and read once, as part of activityLabel); the round buttons are 48. The bar pads itself by the top inset of the screen (no SafeArea needed). It mirrors in right-to-left text, back arrow included, and grows with large text instead of clipping: from a text scale of 1.3 the buttons of the home and tab bars drop under the title, and the badge sits beside the bell glyph, never over it",
       "key": "topBar.<part> (title, caption, subtitle, activity, account, back, action, action.<id>)",
       "notes": [
         "Glasshouse (Compapp-design#61, the Dashboard, Tasks, Items, Calendar and Account artboards): the bar sits on Air with no hairline. The bell, the back button and the tab actions are AppButton.icon, Glass (iris for a primary action), 48 round; the account is an AppPebble s48. The round Glass buttons of one bar share an AppGlassGroup of their own, so they count towards the bar's three surfaces and not the screen's (the issue's 'the header buttons share the backdrop group'). Reduce transparency or high contrast: Clay.",
@@ -1626,6 +1626,56 @@
         "Molecules/AppCounter/default-mid",
         "Molecules/AppCounter/default-max",
         "Molecules/AppCounter/default-disabled"
+      ]
+    },
+    {
+      "id": "area-row",
+      "level": "molecule",
+      "class": "AreaRow",
+      "playground": "Molecules/AreaRow/playground",
+      "path": "molecules/area_row.dart",
+      "props": [
+        { "name": "area", "type": "AreaEntryView", "required": true, "default": "id (the key), title (\"Kitchen\"), lastCleaned (the caption, already worded: \"Cleaned 3 days ago\", \"Never cleaned\") and ageDays (calendar days since it was last cleaned, counted by the app in the home's time zone; null draws no freshness bar)" }
+      ],
+      "variants": ["row"],
+      "states": ["default", "never", "long-title"],
+      "semantics": "One node for the whole row, the title and the caption as its label. The row is not interactive: no tap, no action. The freshness bar adds no node, because the caption says the age",
+      "key": "area.row.<areaId>",
+      "notes": [
+        "The row of an area in the overview of the Tasks tab (Compapp-app#456), shaped like TaskRow without its tile and button: a Clay row (ClayRowSurface, radius.row 26) alone in a list, flat inside a Clay group; at least size.row of content. The title in font.label (ink), the caption in font.caption (ink-muted), then an AppFreshnessBar under them, as wide as the texts, so the bars of a list line up.",
+        "AppFreshnessBar takes a non-null age, so an area that was never cleaned (ageDays null) draws no bar and its caption says so. The bar is mint until stale, then ember-ink: calm, never a danger colour, never a person.",
+        "The design system does no date maths: the app words the caption and counts ageDays."
+      ],
+      "stories": [
+        "Molecules/AreaRow/row-default",
+        "Molecules/AreaRow/row-never",
+        "Molecules/AreaRow/row-long-title"
+      ]
+    },
+    {
+      "id": "plan-row",
+      "level": "molecule",
+      "class": "PlanRow",
+      "playground": "Molecules/PlanRow/playground",
+      "path": "molecules/plan_row.dart",
+      "props": [
+        { "name": "entry", "type": "PlanEntryView", "required": true, "default": "id (the key), title (\"Clean the kitchen\"), caption (null when none), tickLabel (what ticking does, the hint of the row's tap and the name of the tick, so it can name the task: \"Add Clean the kitchen to the plan\") and ticked" },
+        { "name": "onToggle", "type": "ValueChanged<bool>?", "required": true, "default": "called with the other ticked value; null disables the tick" }
+      ],
+      "variants": ["row"],
+      "states": ["default", "ticked", "disabled", "long-title"],
+      "semantics": "One node for the whole row: the title and the caption as its label, a checked state, an enabled state and a tap that ticks it, with entry.tickLabel as its hint (no tap when disabled). The tick adds no node of its own and keeps keyboard focus, Enter and Space",
+      "key": "plan.row.<entryId>, plan.tick.<entryId>",
+      "notes": [
+        "A suggested task of the plan of the Tasks tab (Compapp-app#456), ShoppingRow without the delete button and the swipe: a Clay row (ClayRowSurface, radius.row 26) alone in a list, flat inside a Clay group; the AppTick at the start, the title in font.label (ink) and the caption in font.caption (ink-muted).",
+        "Ticked means picked for the plan, not done: the text stays in ink and is not struck through; the check of the tick is the cue that is not colour.",
+        "tickLabel is a field of the entry, not a prop of the row, so the app can name the task in it."
+      ],
+      "stories": [
+        "Molecules/PlanRow/row-default",
+        "Molecules/PlanRow/row-ticked",
+        "Molecules/PlanRow/row-disabled",
+        "Molecules/PlanRow/row-long-title"
       ]
     },
     {
@@ -2098,6 +2148,55 @@
         "Organisms/ShoppingAddField/field-with-quantity",
         "Organisms/ShoppingAddField/field-submitting",
         "Organisms/ShoppingAddField/field-disabled"
+      ]
+    },
+    {
+      "id": "area-overview",
+      "level": "organism",
+      "class": "AreaOverview",
+      "playground": "Organisms/AreaOverview/playground",
+      "path": "organisms/area_overview.dart",
+      "props": [
+        { "name": "view", "type": "AreaOverviewView", "required": true, "default": "title (the visible heading), areas (one AreaEntryView per area of the home, in the app's order, at least one row in all) and unassigned (the row of the tasks without an area, drawn last without a freshness bar; null leaves it out)" }
+      ],
+      "variants": ["list"],
+      "states": ["default", "unassigned"],
+      "semantics": "A container with a heading node (the title), then a list node whose items are the rows, each one node with its title and caption. Nothing is interactive. The card and the dividers add nothing",
+      "key": "area.overview (also area.card, area.item.<areaId> on the list item of a row, area.row.<areaId> on a row, and area.row.unassigned on the row of the tasks without an area)",
+      "notes": [
+        "The overview of the areas on the Tasks tab (Compapp-app#456), no artboard: it follows the cards of ActivityList. The heading in the Title style (Unbounded 700, 18/24) in ink on the Air, the rows in one Clay card (ClayDecoration, radius.tile 32) with ClayGroupScope, 12 of padding at its sides, and 1 px line hairlines between them.",
+        "The row of unassigned is keyed area.row.unassigned whatever its id, and drawn without a freshness bar even when the view gives it an age. No area may have the id unassigned and the area ids are unique: asserts check both in debug builds, and that there is at least one row.",
+        "The heading is a private copy, as in ActivityList and PresencePanel: an organism may not import another, and the planned SectionHeader molecule would replace them all."
+      ],
+      "stories": [
+        "Organisms/AreaOverview/list-default",
+        "Organisms/AreaOverview/list-unassigned"
+      ]
+    },
+    {
+      "id": "suggested-plan",
+      "level": "organism",
+      "class": "SuggestedPlan",
+      "playground": "Organisms/SuggestedPlan/playground",
+      "path": "organisms/suggested_plan.dart",
+      "props": [
+        { "name": "view", "type": "SuggestedPlanView", "required": true, "default": "title (the visible heading), entries (one PlanEntryView per suggested task, unique ids), selectedCount (the line under the card, already worded: \"2 of 4 selected\"), createLabel (the visible label of the button), busy (false; true while the creation is saved) and busyLabel (the spoken value of the waiting button, required while busy)" },
+        { "name": "onToggle", "type": "void Function(String id, bool ticked)?", "required": true, "default": "called with the id of the entry and its new ticked state; null, or view.busy, disables the ticks" },
+        { "name": "onCreate", "type": "VoidCallback?", "required": true, "default": "called by the create button; null disables it, and it is ignored while view.busy" }
+      ],
+      "variants": ["list"],
+      "states": ["default", "none-ticked", "busy"],
+      "semantics": "A container with a heading node (the title), a list node whose items are the rows (each one checkable node, its tap hint the entry's tickLabel), the count line in a live region, so a change is announced, and the create button named by its label. While busy the rows are disabled nodes and the button stays a focusable button that ignores every activation, with busyLabel as its value in a live region",
+      "key": "plan (also plan.card, plan.item.<entryId> on the list item of a row, plan.row.<entryId>, plan.tick.<entryId>, plan.selectedCount and plan.create)",
+      "notes": [
+        "The suggested plan on the Tasks tab (Compapp-app#456), no artboard: one suggested task per room, ticked to create it. The heading in the Title style in ink on the Air, the PlanRows in one Clay card (ClayDecoration, radius.tile 32) with ClayGroupScope and line hairlines, the count line in font.caption (ink-muted, allowed on Air) and the primary AppButton under it, as wide as the column.",
+        "The app owns what is ticked and the words of the count: the component keeps no state and counts nothing. A null onCreate is how the app disables the button when nothing is ticked.",
+        "Busy is the app saving the creation: the button shows its spinner (still under reduce motion, so the busy story is frozen) and the ticks are disabled, so the plan cannot change under a request. With no entries the card is left out; the app usually shows an empty state instead."
+      ],
+      "stories": [
+        "Organisms/SuggestedPlan/list-default",
+        "Organisms/SuggestedPlan/list-none-ticked",
+        "Organisms/SuggestedPlan/list-busy"
       ]
     },
     {

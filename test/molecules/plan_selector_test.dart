@@ -534,13 +534,28 @@ void main() {
       expect(rects[2].top - rects[1].bottom, AppSpacing.sm);
     });
 
-    testWidgets('side by side below 1.5, at 1.4', (tester) async {
-      await tester.pumpWidget(host(_selector(), textScale: 1.4));
+    testWidgets('side by side below 1.5, at 1.4 and 1.49', (tester) async {
+      for (final scale in [1.4, 1.49]) {
+        await tester.pumpWidget(host(_selector(), textScale: scale));
 
-      expect(
-        tester.getRect(_card('monthly')).top,
-        tester.getRect(_card('yearly')).top,
-      );
+        expect(
+          tester.getRect(_card('monthly')).top,
+          tester.getRect(_card('yearly')).top,
+          reason: '${scale}x',
+        );
+      }
+    });
+
+    testWidgets('stacked at 1.5 and 1.51', (tester) async {
+      for (final scale in [1.5, 1.51]) {
+        await tester.pumpWidget(host(_selector(), textScale: scale));
+
+        expect(
+          tester.getRect(_card('yearly')).top,
+          greaterThan(tester.getRect(_card('monthly')).bottom - 1),
+          reason: '${scale}x',
+        );
+      }
     });
 
     testWidgets('at 2.0 in a narrow column the prices are not cut and '

@@ -451,7 +451,7 @@ void main() {
         'after the frame', (tester) async {
       final reports = <bool>[];
       await tester.pumpWidget(
-        host(_bubbles(_three(), onCannotFit: reports.add), textScale: 1.4),
+        host(_bubbles(_three(), onCannotFit: reports.add), textScale: 1.49),
       );
       expect(reports, isEmpty);
       expect(_bubble('a'), findsOneWidget);
@@ -462,6 +462,12 @@ void main() {
       expect(reports, [true]);
       expect(_bubble('a'), findsNothing);
       expect(find.text(_captionText), findsOneWidget);
+
+      await tester.pumpWidget(
+        host(_bubbles(_three(), onCannotFit: reports.add), textScale: 1.51),
+      );
+      expect(reports, [true]);
+      expect(_bubble('a'), findsNothing);
 
       await tester.pumpWidget(
         host(_bubbles(_three(), onCannotFit: reports.add), textScale: 2),
