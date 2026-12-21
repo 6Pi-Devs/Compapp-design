@@ -1,0 +1,597 @@
+import 'package:compapp_design/compapp_design.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../helpers/bundled_fonts.dart';
+import '../helpers/contrast.dart';
+import '../helpers/host.dart';
+import '../helpers/painted_color.dart';
+
+const _tickLabel = 'Mark as bought';
+const _deleteLabel = 'Remove Milk';
+const _busyLabel = 'Saving';
+const _rowLabel = 'Milk\n2 litres\nAdded by Ana';
+
+ShoppingEntryView _entry({
+  String id = 'milk',
+  String name = 'Milk',
+  String? quantity = '2 litres',
+  String addedBy = 'Added by Ana',
+  bool ticked = false,
+  bool busy = false,
+}) => ShoppingEntryView(
+  id: id,
+  name: name,
+  quantity: quantity,
+  addedBy: addedBy,
+  ticked: ticked,
+  busy: busy,
+);
+
+ShoppingRow _row({
+  ShoppingEntryView? entry,
+  ValueChanged<bool>? onToggle,
+  bool enabled = true,
+  VoidCallback? onDelete,
+}) {
+  final shown = entry ?? _entry();
+  return ShoppingRow(
+    entry: shown,
+    onToggle: enabled ? (onToggle ?? (_) {}) : null,
+    onDelete: onDelete ?? () {},
+    tickLabel: _tickLabel,
+    deleteLabel: _deleteLabel,
+    busyLabel: shown.busy ? _busyLabel : null,
+  );
+}
+
+/// A list that drops the row once it is deleted, as the app must do in the
+/// same frame for a `Dismissible`.
+class _Removable extends StatefulWidget {
+  const new({required this.entry, required this.onDelete, this.enabled = true});
+
+  final ShoppingEntryView entry;
+  final VoidCallback onDelete;
+  final bool enabled;
+
+  @override
+  State<_Removable> createState() => _RemovableState();
+}
+
+class _RemovableState extends State<_Removable> {
+  bool _shown = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        if (_shown)
+          _row(
+            entry: widget.entry,
+            enabled: widget.enabled,
+            onDelete: () {
+              widget.onDelete();
+              setState(() => _shown = false);
+            },
+          ),
+      ],
+    );
+  }
+}
+
+Finder _rowKey(String id) => find.byKey(Key('shopping.row.$id'));
+Finder _tickKey(String id) => find.byKey(Key('shopping.tick.$id'));
+Finder _deleteKey(String id) => find.byKey(Key('shopping.delete.$id'));
+
+SemanticsNode _node(WidgetTester tester) =>
+    tester.getSemantics(find.text('Milk'));
+
+final int _deleteId = CustomSemanticsAction.getIdentifier(
+  const CustomSemanticsAction(label: _deleteLabel),
+);
+
+List<int> _customActions(WidgetTester tester) =>
+    _node(tester).getSemanticsData().customSemanticsActionIds ?? const [];
+
+void main() {
+  final themes = [('light', CompappTheme.light), ('dark', CompappTheme.dark)];
+
+  group('content', () {
+    testWidgets('shows the tick, the name, the quantity, the caption and the '
+        'delete button', (tester) async {
+      await tester.pumpWidget(host(_row()));
+
+      expect(_tickKey('milk'), findsOneWidget);
+      expect(find.text('Milk'), findsOneWidget);
+      expect(find.text('2 litres'), findsOneWidget);
+      expect(find.text('Added by Ana'), findsOneWidget);
+      final button = tester.widget<AppButton>(_deleteKey('milk'));
+      expect(button.round, isTrue);
+      expect(button.icon, AppIcons.trash);
+      expect(button.variant, AppButtonVariant.secondary);
+    });
+
+    testWidgets('has no quantity text when the entry has none', (tester) async {
+      await tester.pumpWidget(host(_row(entry: _entry(quantity: null))));
+
+      expect(find.text('2 litres'), findsNothing);
+      expect(
+        find.descendant(of: _rowKey('milk'), matching: find.byType(Text)),
+        findsNWidgets(2),
+      );
+    });
+
+    testWidgets('the keys are built from the entry id', (tester) async {
+      await tester.pumpWidget(
+        host(
+          Column(
+            children: [
+              _row(entry: _entry(id: 'a')),
+              _row(entry: _entry(id: 'b')),
+            ],
+          ),
+        ),
+      );
+
+      for (final id in ['a', 'b']) {
+        expect(_rowKey(id), findsOneWidget);
+        expect(_tickKey(id), findsOneWidget);
+        expect(_deleteKey(id), findsOneWidget);
+        expect(find.byKey(ValueKey('shopping.dismiss.$id')), findsOneWidget);
+      }
+    });
+
+    testWidgets('alone it is a Clay row at least 72 tall', (tester) async {
+      await tester.pumpWidget(host(_row()));
+
+      expect(
+        tester.getSize(_rowKey('milk')).height,
+        greaterThanOrEqualTo(AppSizes.rowTall),
+      );
+      final clay = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: _rowKey('milk'),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect((clay.decoration as BoxDecoration).boxShadow, AppShadows.clay);
+    });
+
+    testWidgets('in a Clay group it paints no surface of its own', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(AppClay(child: _row())));
+
+      expect(tester.getSize(_rowKey('milk')).height, AppSizes.row);
+      expect(
+        tester.getRect(_tickKey('milk')).left,
+        tester.getRect(_rowKey('milk')).left,
+      );
+    });
+
+    testWidgets('can be measured by intrinsic sizing, as the goldens do', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(IntrinsicHeight(child: _row())));
+
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('ticked', () {
+    for (final (name, theme) in themes) {
+      final scheme = theme.colorScheme;
+
+      testWidgets('strikes the name through in ink-muted ($name)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          host(
+            _row(entry: _entry(ticked: true)),
+            theme: theme,
+            background: scheme.surface,
+          ),
+        );
+
+        final style = tester.widget<Text>(find.text('Milk')).style!;
+        expect(style.decoration, TextDecoration.lineThrough);
+        expect(
+          await paintedColorAtCenter(
+            tester,
+            hostBoundaryKey,
+            find.text('Milk'),
+          ),
+          isSameColorAs(scheme.onSurfaceVariant),
+        );
+        expect(
+          tester.widget<AppTick>(find.byType(AppTick)).checked,
+          isTrue,
+          reason: 'the check of the tick is the cue that is not colour',
+        );
+      });
+
+      testWidgets('an entry to buy has its name in ink ($name)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          host(_row(), theme: theme, background: scheme.surface),
+        );
+
+        expect(
+          tester.widget<Text>(find.text('Milk')).style!.decoration,
+          isNot(TextDecoration.lineThrough),
+        );
+        expect(
+          await paintedColorAtCenter(
+            tester,
+            hostBoundaryKey,
+            find.text('Milk'),
+          ),
+          isSameColorAs(scheme.onSurface),
+        );
+      });
+
+      test('every text keeps 4.5:1 on Clay ($name)', () {
+        expectContrast(
+          {
+            'name': (scheme.onSurface, scheme.surfaceContainerLowest),
+            'ticked, quantity, caption': (
+              scheme.onSurfaceVariant,
+              scheme.surfaceContainerLowest,
+            ),
+          },
+          minimum: 4.5,
+          reason: name,
+        );
+      });
+    }
+  });
+
+  group('tick', () {
+    testWidgets('a tap on the tick calls onToggle with the other value', (
+      tester,
+    ) async {
+      final calls = <bool>[];
+      await tester.pumpWidget(host(_row(onToggle: calls.add)));
+      await tester.tap(_tickKey('milk'));
+      await tester.pumpWidget(
+        host(_row(entry: _entry(ticked: true), onToggle: calls.add)),
+      );
+      await tester.tap(_tickKey('milk'));
+
+      expect(calls, [true, false]);
+    });
+
+    testWidgets('a busy row ignores the tick', (tester) async {
+      final calls = <bool>[];
+      await tester.pumpWidget(
+        host(_row(entry: _entry(busy: true), onToggle: calls.add)),
+      );
+      await tester.tap(_tickKey('milk'), warnIfMissed: false);
+
+      expect(calls, isEmpty);
+      expect(tester.widget<AppTick>(find.byType(AppTick)).busy, isTrue);
+    });
+  });
+
+  group('delete', () {
+    testWidgets('the visible button calls onDelete', (tester) async {
+      var deleted = 0;
+      await tester.pumpWidget(host(_row(onDelete: () => deleted++)));
+
+      await tester.tap(_deleteKey('milk'));
+      await tester.pumpAndSettle();
+
+      expect(deleted, 1);
+    });
+
+    testWidgets('keyboard focus reaches the tick and then the delete button', (
+      tester,
+    ) async {
+      var deleted = 0;
+      final toggles = <bool>[];
+      await tester.pumpWidget(
+        host(_row(onToggle: toggles.add, onDelete: () => deleted++)),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(toggles, [true]);
+      expect(deleted, 1);
+    });
+
+    for (final direction in TextDirection.values) {
+      testWidgets('a fling from the end removes the entry ($direction)', (
+        tester,
+      ) async {
+        var deleted = 0;
+        await tester.pumpWidget(
+          host(
+            _Removable(entry: _entry(), onDelete: () => deleted++),
+            direction: direction,
+          ),
+        );
+
+        final towardsStart = direction == TextDirection.ltr
+            ? const Offset(-300, 0)
+            : const Offset(300, 0);
+        await tester.fling(find.text('Milk'), towardsStart, 1000);
+        await tester.pumpAndSettle();
+
+        expect(deleted, 1);
+        expect(_rowKey('milk'), findsNothing);
+      });
+
+      testWidgets('a fling towards the end does nothing ($direction)', (
+        tester,
+      ) async {
+        var deleted = 0;
+        await tester.pumpWidget(
+          host(
+            _Removable(entry: _entry(), onDelete: () => deleted++),
+            direction: direction,
+          ),
+        );
+
+        final towardsEnd = direction == TextDirection.ltr
+            ? const Offset(300, 0)
+            : const Offset(-300, 0);
+        await tester.fling(find.text('Milk'), towardsEnd, 1000);
+        await tester.pumpAndSettle();
+
+        expect(deleted, 0);
+        expect(_rowKey('milk'), findsOneWidget);
+      });
+    }
+
+    for (final (state, entry, enabled) in [
+      ('busy', _entry(busy: true), true),
+      ('disabled', _entry(), false),
+    ]) {
+      testWidgets('there is no swipe while $state', (tester) async {
+        var deleted = 0;
+        await tester.pumpWidget(
+          host(
+            _Removable(
+              entry: entry,
+              enabled: enabled,
+              onDelete: () => deleted++,
+            ),
+          ),
+        );
+
+        await tester.fling(find.text('Milk'), const Offset(-300, 0), 1000);
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(deleted, 0);
+        expect(_rowKey('milk'), findsOneWidget);
+      });
+    }
+
+    testWidgets('the swipe uncovers a calm surface, not a danger colour', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(_Removable(entry: _entry(), onDelete: () {})),
+      );
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Milk')),
+      );
+      await gesture.moveBy(const Offset(-120, 0));
+      await tester.pump();
+
+      final background = find.descendant(
+        of: find.byType(Dismissible),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is AppIcon &&
+              widget.icon == AppIcons.trash &&
+              widget.semanticLabel == null &&
+              find
+                  .descendant(
+                    of: _deleteKey('milk'),
+                    matching: find.byWidget(widget),
+                  )
+                  .evaluate()
+                  .isEmpty,
+        ),
+      );
+      expect(background, findsOneWidget);
+      final fill = tester.widget<DecoratedBox>(
+        find
+            .ancestor(of: background, matching: find.byType(DecoratedBox))
+            .first,
+      );
+      final scheme = CompappTheme.light.colorScheme;
+      expect(
+        (fill.decoration as BoxDecoration).color,
+        isSameColorAs(scheme.surfaceContainerHigh),
+      );
+      expect(
+        (fill.decoration as BoxDecoration).color,
+        isNot(isSameColorAs(scheme.error)),
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('semantics', () {
+    testWidgets('the row is one checkable node with its texts and actions', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(_row()));
+
+      final data = _node(tester).getSemanticsData();
+      expect(data.label, 'Milk\n2 litres\nAdded by Ana');
+      expect(
+        _node(tester),
+        isSemantics(
+          hasCheckedState: true,
+          isChecked: false,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(_node(tester).hintOverrides?.onTapHint, _tickLabel);
+      expect(_customActions(tester), contains(_deleteId));
+      expect(semanticsLabels(tester), [
+        'Milk\n2 litres\nAdded by Ana',
+      ], reason: 'the tick, the delete button and the swipe add no node');
+      handle.dispose();
+    });
+
+    testWidgets('a ticked row reports checked', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(_row(entry: _entry(ticked: true))));
+
+      expect(
+        _node(tester),
+        isSemantics(hasCheckedState: true, isChecked: true),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a semantic tap toggles and the custom action deletes', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final toggles = <bool>[];
+      var deleted = 0;
+      await tester.pumpWidget(
+        host(_row(onToggle: toggles.add, onDelete: () => deleted++)),
+      );
+
+      final row = find.semantics.byLabel(_rowLabel);
+      tester.semantics
+        ..performAction(row, SemanticsAction.tap)
+        ..performAction(row, SemanticsAction.customAction, args: _deleteId);
+
+      expect(toggles, [true]);
+      expect(deleted, 1);
+      handle.dispose();
+    });
+
+    testWidgets('disabled has no tap but keeps the delete action', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(_row(enabled: false)));
+
+      expect(
+        _node(tester),
+        isSemantics(
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      expect(_customActions(tester), contains(_deleteId));
+      handle.dispose();
+    });
+
+    testWidgets('busy says so as its value in a live region and ignores a '
+        'semantic tap', (tester) async {
+      final handle = tester.ensureSemantics();
+      final toggles = <bool>[];
+      await tester.pumpWidget(
+        host(_row(entry: _entry(busy: true), onToggle: toggles.add)),
+      );
+
+      final node = _node(tester);
+      final data = node.getSemanticsData();
+      expect(data.value, _busyLabel);
+      expect(data.flagsCollection.isLiveRegion, isTrue);
+      tester.semantics.performAction(
+        find.semantics.byLabel(_rowLabel),
+        SemanticsAction.tap,
+        checkForAction: false,
+      );
+      expect(toggles, isEmpty);
+      handle.dispose();
+    });
+
+    test('needs spoken labels for the tick and the delete action', () {
+      expect(
+        () => ShoppingRow(
+          entry: _entry(),
+          onToggle: null,
+          onDelete: () {},
+          tickLabel: '',
+          deleteLabel: _deleteLabel,
+        ),
+        throwsAssertionError,
+      );
+      expect(
+        () => ShoppingRow(
+          entry: _entry(),
+          onToggle: null,
+          onDelete: () {},
+          tickLabel: _tickLabel,
+          deleteLabel: '',
+        ),
+        throwsAssertionError,
+      );
+    });
+  });
+
+  group('large text', () {
+    setUpAll(loadBundledFonts);
+
+    const longName =
+        'Leche semidesnatada sin lactosa de la marca de siempre, la azul';
+    const longCaption = 'Añadido por María de los Ángeles hace un momento';
+
+    Widget longRow() => _row(
+      entry: _entry(
+        name: longName,
+        quantity: '6 bricks de un litro',
+        addedBy: longCaption,
+      ),
+    );
+
+    for (final direction in TextDirection.values) {
+      testWidgets('wraps without overflow at 2.0, tick and button keep size '
+          '($direction)', (tester) async {
+        await tester.pumpWidget(host(longRow(), direction: direction));
+        final base = tester.getSize(find.text(longName));
+
+        await tester.pumpWidget(
+          host(longRow(), textScale: 2, direction: direction),
+        );
+
+        expect(tester.takeException(), isNull);
+        final name = tester.getRect(find.text(longName));
+        final row = tester.getRect(_rowKey('milk'));
+        expect(name.height, greaterThanOrEqualTo(base.height * 2 - 1));
+        expect(
+          tester.getSize(_tickKey('milk')),
+          const Size.square(AppSizes.minTarget),
+        );
+        expect(
+          tester.getRect(find.text(longCaption)).bottom,
+          lessThanOrEqualTo(row.bottom),
+        );
+        final button = tester.getRect(_deleteKey('milk'));
+        if (direction == TextDirection.ltr) {
+          expect(name.right, lessThanOrEqualTo(button.left));
+        } else {
+          expect(name.left, greaterThanOrEqualTo(button.right));
+        }
+      });
+    }
+  });
+}

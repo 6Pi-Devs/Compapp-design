@@ -17,6 +17,7 @@ import 'package:compapp_design_widgetbook/src/catalog/atoms/app_skeleton_use_cas
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_status_dot_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_switch_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_text_field_use_cases.dart';
+import 'package:compapp_design_widgetbook/src/catalog/atoms/app_tick_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_type_tile_use_cases.dart';
 import 'package:widgetbook/widgetbook.dart';
 
@@ -42,4 +43,5 @@ List<WidgetbookComponent> buildAtoms() => [
   buildAppHouseLoader(),
   buildAppSkeleton(),
   buildAppTypeTile(),
+  buildAppTick(),
 ];

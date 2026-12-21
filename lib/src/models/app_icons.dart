@@ -107,6 +107,13 @@ enum AppIcons {
   add('M12 5v14M5 12h14'),
   remove('M5 12h14'),
   close('M6 6l12 12M18 6L6 18'),
+
+  /// A trash can: remove an entry of the shopping list.
+  trash(
+    'M4.5 6.5h15M9.5 6.5V5A1.5 1.5 0 0 1 11 3.5h2A1.5 1.5 0 0 1 14.5 5v1.5 '
+    'M6.5 6.5l.8 12.1A1.5 1.5 0 0 0 8.8 20h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12.1 '
+    'M10 10.5v6M14 10.5v6',
+  ),
   back('M14.5 6l-6 6 6 6', matchTextDirection: true),
   forward('M9.5 6l6 6-6 6', matchTextDirection: true),
   copy(
