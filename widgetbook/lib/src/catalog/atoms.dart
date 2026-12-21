@@ -13,8 +13,10 @@ import 'package:compapp_design_widgetbook/src/catalog/atoms/app_light_use_cases.
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_liquid_fill_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_pebble_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_progress_ring_use_cases.dart';
+import 'package:compapp_design_widgetbook/src/catalog/atoms/app_selectable_tile_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_skeleton_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_status_dot_use_cases.dart';
+import 'package:compapp_design_widgetbook/src/catalog/atoms/app_step_progress_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_switch_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_text_field_use_cases.dart';
 import 'package:compapp_design_widgetbook/src/catalog/atoms/app_tick_use_cases.dart';
@@ -44,4 +46,6 @@ List<WidgetbookComponent> buildAtoms() => [
   buildAppSkeleton(),
   buildAppTypeTile(),
   buildAppTick(),
+  buildAppStepProgress(),
+  buildAppSelectableTile(),
 ];

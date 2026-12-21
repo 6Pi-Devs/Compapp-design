@@ -757,6 +757,61 @@
       ]
     },
     {
+      "id": "app-step-progress",
+      "level": "atom",
+      "class": "AppStepProgress",
+      "playground": "Atoms/AppStepProgress/playground",
+      "path": "atoms/app_step_progress.dart",
+      "props": [
+        { "name": "step", "type": "int", "required": true, "default": "the current step, 1-based, from 1 to stepCount; anything else fails an assert and is never clamped" },
+        { "name": "stepCount", "type": "int", "required": true, "default": "how many steps the flow has, at least 1" },
+        { "name": "semanticLabel", "type": "String", "required": true, "default": "spoken name of the bar (\"Step 2 of 4\"), never empty" }
+      ],
+      "variants": ["bar"],
+      "states": ["first", "middle", "last"],
+      "semantics": "One node with container: true, named by semanticLabel, with step/stepCount as its value. Flutter has no progress bar role, so the label and the value carry the progress and the segments add nothing. It is informational: the screen names the step in its own text, and the filled and empty segments differ in colour and in position",
+      "key": "none",
+      "notes": [
+        "The step bar of a multi-step flow such as the onboarding (Compapp-app#434): equal segments, size.step-segment (6) high with the same gap between them and a radius of half of it, inset by space.xs (4) on both sides. The segments up to and including the current step are iris (colorScheme.primary), the rest the sunken track (surfaceContainerHigh, the track of AppFreshnessBar). Each segment takes an equal share of the width, in the reading direction, and the height never changes with the text scale.",
+        "An out-of-range step fails an assert in debug and is not clamped, so a wrong count shows up in development instead of a plausible bar."
+      ],
+      "stories": [
+        "Atoms/AppStepProgress/bar-first",
+        "Atoms/AppStepProgress/bar-middle",
+        "Atoms/AppStepProgress/bar-last"
+      ]
+    },
+    {
+      "id": "app-selectable-tile",
+      "level": "atom",
+      "class": "AppSelectableTile",
+      "playground": "Atoms/AppSelectableTile/playground",
+      "path": "atoms/app_selectable_tile.dart",
+      "props": [
+        { "name": "label", "type": "String", "required": true, "default": "the choice (\"Kitchen\"), at the bottom of the tile" },
+        { "name": "caption", "type": "String?", "required": false, "default": "null; a line under the label, such as how many there are" },
+        { "name": "selected", "type": "bool", "required": true },
+        { "name": "onChanged", "type": "ValueChanged<bool>?", "required": true, "default": "null disables the tile; a tap calls it with the other value" },
+        { "name": "semanticLabel", "type": "String", "required": true, "default": "spoken name of the tile, never empty" }
+      ],
+      "variants": ["tile"],
+      "states": ["unselected", "selected", "disabled-unselected", "disabled-selected"],
+      "semantics": "One checkbox node named by semanticLabel, with a checked state, an enabled state and a tap action; tap, Enter and Space toggle it. The visible text and the badge add nothing. At least 88 tall and 48 wide, so its hit area is above 48",
+      "key": "none (the app keys each tile by its choice)",
+      "notes": [
+        "The selectable tile of the multi-choice pickers of Compapp-app#434: radius.selectable-tile (24), at least 88 tall and as wide as it is given, 12 of padding, the label in font.label-sm (14/18, 700) over the caption in font.caption (13/18, 500, ink-muted) at the bottom, and a round check badge of size.selectable-badge (22) 8 from the top and the end corner.",
+        "Selected: a solid size.border-emphasis (2) border in iris, an iris-soft fill and a badge filled with iris with the check in on-iris (glyph-md, 16). Unselected: a dashed outline of colorScheme.outline at size.border-control (1.5) on Clay, and a badge that is an empty ring of the same outline. The check glyph and the solid or dashed border carry the state, never colour alone.",
+        "Disabled keeps the layout on sunken Clay: the border is outline-variant (solid when selected, dashed when not), the label ink-muted, the badge a ring of outline-variant with an ink-muted check when selected.",
+        "It grows with large text: the label and the caption wrap and the tile gets taller. The text keeps the room of the badge above it, so it never runs under it. The press of every control (PressFeedback). It takes no glyph."
+      ],
+      "stories": [
+        "Atoms/AppSelectableTile/tile-unselected",
+        "Atoms/AppSelectableTile/tile-selected",
+        "Atoms/AppSelectableTile/tile-disabled-unselected",
+        "Atoms/AppSelectableTile/tile-disabled-selected"
+      ]
+    },
+    {
       "id": "member-row",
       "level": "molecule",
       "class": "MemberRow",

@@ -215,6 +215,14 @@ abstract final class AppSizes {
   /// Side of the round glyph plate of a type tile (`size.type-tile-glyph`).
   static const double typeTileGlyph = 40;
 
+  /// Side of the round check badge in the corner of a selectable tile
+  /// (`size.selectable-badge`).
+  static const double selectableBadge = 22;
+
+  /// Height of one segment of the step progress bar and the gap between
+  /// segments; its corner radius is half of it (`size.step-segment`).
+  static const double stepSegment = 6;
+
   /// Side of the round glyph tile of a feature row (`size.feature-tile`).
   static const double featureTile = 40;
 
@@ -348,6 +356,8 @@ abstract final class AppSizes {
     'size.code-tile': codeTile,
     'size.type-tile': typeTile,
     'size.type-tile-glyph': typeTileGlyph,
+    'size.selectable-badge': selectableBadge,
+    'size.step-segment': stepSegment,
     'size.feature-tile': featureTile,
     'size.plan-option': planOption,
     'size.presence-switch': presenceSwitch,

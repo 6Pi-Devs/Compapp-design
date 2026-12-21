@@ -2355,6 +2355,46 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<AppTick>(t).busyLabel, 'Zed'),
     ),
   ],
+  'AppStepProgress': [
+    KnobCase('step', '3', (t) => expect(_widget<AppStepProgress>(t).step, 3)),
+    KnobCase(
+      'stepCount',
+      '6',
+      (t) => expect(_widget<AppStepProgress>(t).stepCount, 6),
+    ),
+    KnobCase(
+      'semanticLabel',
+      'Zed',
+      (t) => expect(_widget<AppStepProgress>(t).semanticLabel, 'Zed'),
+    ),
+  ],
+  'AppSelectableTile': [
+    KnobCase(
+      'label',
+      'Zed',
+      (t) => expect(_widget<AppSelectableTile>(t).label, 'Zed'),
+    ),
+    KnobCase(
+      'caption',
+      'Zed',
+      (t) => expect(_widget<AppSelectableTile>(t).caption, 'Zed'),
+    ),
+    KnobCase(
+      'selected',
+      'true',
+      (t) => expect(_widget<AppSelectableTile>(t).selected, isTrue),
+    ),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<AppSelectableTile>(t).onChanged, isNull),
+    ),
+    KnobCase(
+      'semanticLabel',
+      'Zed',
+      (t) => expect(_widget<AppSelectableTile>(t).semanticLabel, 'Zed'),
+    ),
+  ],
   'ShoppingRow': [
     KnobCase(
       'name',
