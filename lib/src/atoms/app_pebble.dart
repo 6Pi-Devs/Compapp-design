@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
+import 'package:compapp_design/src/foundation/dashed_outline.dart';
 import 'package:compapp_design/src/foundation/light_decoration.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/tokens/app_colors.dart';
@@ -453,24 +454,17 @@ class _OutlinePainter extends CustomPainter {
     final ring = radius
         .toRRect(Offset.zero & size)
         .deflate(outline.inset + width / 2);
-    final paint = Paint()
-      ..color = outline.color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width;
-    if (!outline.dashed) {
-      canvas.drawRRect(ring, paint);
+    if (outline.dashed) {
+      paintDashedOutline(canvas, ring, color: outline.color, width: width);
       return;
     }
-    final dash = width * AppSizes.dash;
-    final period = dash + width * AppSizes.dashGap;
-    for (final metric in (Path()..addRRect(ring)).computeMetrics()) {
-      for (var start = 0.0; start < metric.length; start += period) {
-        canvas.drawPath(
-          metric.extractPath(start, math.min(start + dash, metric.length)),
-          paint,
-        );
-      }
-    }
+    canvas.drawRRect(
+      ring,
+      Paint()
+        ..color = outline.color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width,
+    );
   }
 
   @override
