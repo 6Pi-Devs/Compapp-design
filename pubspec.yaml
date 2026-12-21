@@ -27,6 +27,7 @@ flutter:
     - fonts/OFL-Unbounded.txt
 
   shaders:
+    - shaders/glass_lens.frag
     - shaders/air.frag
 
   # Variable fonts: fontWeight drives the wght axis, so one file serves every
