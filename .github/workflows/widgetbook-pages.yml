@@ -10,6 +10,7 @@ on:
       - lib/**
       - widgetbook/**
       - fonts/**
+      - shaders/**
       - pubspec.yaml
       - pubspec.lock
       - .github/workflows/widgetbook-pages.yml

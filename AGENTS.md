@@ -481,7 +481,7 @@ The Glasshouse shadows are coloured glow: clay and glass drop violet shadows (ir
 
 ## Catalog publishing
 
-`.github/workflows/widgetbook-pages.yml` publishes the catalog to `https://6pi-devs.github.io/Compapp-design/` with GitHub Pages. It runs on pushes to `main` that touch `lib/`, `widgetbook/`, `fonts/`, the pubspec files or the workflow itself, and on demand (`gh workflow run widgetbook-pages.yml --ref main`).
+`.github/workflows/widgetbook-pages.yml` publishes the catalog to `https://6pi-devs.github.io/Compapp-design/` with GitHub Pages. It runs on pushes to `main` that touch `lib/`, `widgetbook/`, `fonts/`, `shaders/`, the pubspec files or the workflow itself, and on demand (`gh workflow run widgetbook-pages.yml --ref main`).
 
 - It fails closed: it only builds on `main`, and it waits for a successful `ci.yml` push run on the same commit before it deploys. A missing, cancelled or red run stops it.
 - `widgetbook/web/index.html` must keep `<base href="$FLUTTER_BASE_HREF">`: the workflow sets the sub-path with `--base-href`.
