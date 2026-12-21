@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/glass_surface.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../helpers/contrast.dart';
 import '../helpers/host.dart';
 
 const _spoken = 'Washer, in use by Carlos, 24 minutes left';
+const _watchSpoken = 'Tell me when it is free';
 const _width = 160.0;
 
 const _carlos = MemberView(
@@ -33,8 +35,15 @@ Widget _tile({
   VoidCallback? onTap,
   VoidCallback? onLongPress,
   bool busy = false,
+  ItemBeaconSize size = ItemBeaconSize.large,
+  bool tracked = true,
+  VoidCallback? onWatch,
+  bool watching = false,
+  bool watchBusy = false,
+  String? plus,
 }) => ItemBeacon(
-  size: ItemBeaconSize.large,
+  size: size,
+  tracked: tracked,
   item: ItemView(id: 'washer', name: name, icon: AppIcons.washer),
   status: status,
   statusLabel:
@@ -55,8 +64,15 @@ Widget _tile({
   holder: holder,
   actionLabel: actionLabel,
   overdueLabel: overdueLabel,
+  onWatch: onWatch,
+  watching: watching,
+  watchBusy: watchBusy,
+  watchSemanticLabel: _watchSpoken,
+  watchBusySemanticLabel: watchBusy ? 'Saving' : null,
+  watchPlusLabel: plus,
 );
 
+Finder get _bell => find.byKey(const Key('item.beacon.washer.watch'));
 Finder get _button => find.byType(TextButton);
 Finder get _liquid => find.byType(AppLiquidFill);
 
@@ -313,7 +329,7 @@ void main() {
       expect(surfaceColor(tester), isNot(scheme.primary));
       expect(surfaceColor(tester), isNot(scheme.surfaceContainerLowest));
 
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
       expect(surfaceColor(tester), scheme.surfaceContainerLowest);
       expect(_liquid, findsNothing);
       expect(chipOpacity(tester), 1);
@@ -472,6 +488,377 @@ void main() {
         );
         expect(ring.tone, AppRingTone.primary, reason: status.name);
       }
+    });
+  });
+
+  group('watch', () {
+    setUpAll(loadBundledFonts);
+
+    Finder plusBadge() => find.byKey(const Key('item.beacon.washer.plus'));
+
+    Future<void> performTap(WidgetTester tester) async {
+      tester.semantics.performAction(
+        find.semantics.byLabel(_watchSpoken),
+        SemanticsAction.tap,
+        checkForAction: false,
+      );
+      await tester.pump();
+    }
+
+    testWidgets('is hidden without onWatch, and the tile is as it was', (
+      tester,
+    ) async {
+      await tester.pumpWidget(hosted(_tile(plus: 'Plus')));
+
+      expect(_bell, findsNothing);
+      expect(find.byType(AppButton), findsNothing);
+      expect(plusBadge(), findsNothing);
+      expect(find.text('Plus'), findsNothing);
+    });
+
+    testWidgets('is drawn only on the large tracked tile held by someone '
+        'else', (tester) async {
+      final cases = <String, Widget>{
+        'free': _tile(status: ItemStatus.free, onWatch: () {}),
+        'mine': _tile(status: ItemStatus.mine, onWatch: () {}),
+        'untracked': _tile(tracked: false, onWatch: () {}),
+        'chip': _tile(size: ItemBeaconSize.regular, onWatch: () {}),
+      };
+      for (final MapEntry(:key, :value) in cases.entries) {
+        await tester.pumpWidget(hosted(value));
+        expect(_bell, findsNothing, reason: key);
+      }
+
+      await tester.pumpWidget(hosted(_tile(onWatch: () {})));
+      expect(_bell, findsOneWidget);
+    });
+
+    testWidgets('is also drawn on an overdue tile held by someone else', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        hosted(_tile(overdueLabel: 'Late', onWatch: () {})),
+      );
+
+      expect(_bell, findsOneWidget);
+    });
+
+    testWidgets('a tap on the bell calls onWatch and not onTap, a tap on '
+        'the tile the other way round', (tester) async {
+      var taps = 0;
+      var watches = 0;
+      await tester.pumpWidget(
+        hosted(_tile(onTap: () => taps++, onWatch: () => watches++)),
+      );
+
+      await tester.tap(_bell);
+      await tester.pump();
+      expect((taps, watches), (0, 1));
+
+      await tester.tap(_button);
+      await tester.pump();
+      expect((taps, watches), (1, 1));
+    });
+
+    testWidgets('a tap on the Plus badge is a tap on the bell', (tester) async {
+      var taps = 0;
+      var watches = 0;
+      await tester.pumpWidget(
+        hosted(
+          _tile(onTap: () => taps++, onWatch: () => watches++, plus: 'Plus'),
+        ),
+      );
+
+      await tester.tap(plusBadge());
+      await tester.pump();
+
+      expect((taps, watches), (0, 1));
+    });
+
+    testWidgets('a press on the bell does not scale the tile, a press on '
+        'the tile does', (tester) async {
+      await tester.pumpWidget(hosted(_tile(onWatch: () {})));
+      final rest = tester.getRect(_button).width;
+
+      final onBell = await tester.startGesture(tester.getCenter(_bell));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getRect(_button).width, rest);
+      await onBell.up();
+      await tester.pump(const Duration(seconds: 1));
+
+      final onTile = await tester.startGesture(
+        tester.getTopLeft(_button) + const Offset(12, 150),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getRect(_button).width, lessThan(rest));
+      await onTile.up();
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('off is an outlined bell, watching a filled check', (
+      tester,
+    ) async {
+      await tester.pumpWidget(hosted(_tile(onWatch: () {})));
+      final off = tester.widget<AppButton>(_bell);
+      expect(off.icon, AppIcons.bell);
+      expect(off.variant, AppButtonVariant.secondary);
+      expect(find.byType(OutlinedButton), findsOneWidget);
+
+      await tester.pumpWidget(hosted(_tile(onWatch: () {}, watching: true)));
+      final on = tester.widget<AppButton>(_bell);
+      expect(on.icon, AppIcons.check);
+      expect(on.variant, AppButtonVariant.primary);
+      expect(find.byType(OutlinedButton), findsNothing);
+    });
+
+    testWidgets('watchBusy shows a spinner for the glyph, ignores the bell '
+        'and keeps the tile active', (tester) async {
+      var taps = 0;
+      var watches = 0;
+      await tester.pumpWidget(
+        hosted(_tile(onTap: () => taps++, onWatch: () => watches++)),
+      );
+      final idle = tester.getRect(_bell);
+
+      await tester.pumpWidget(
+        hosted(
+          _tile(onTap: () => taps++, onWatch: () => watches++, watchBusy: true),
+        ),
+      );
+      await tester.tap(_bell, warnIfMissed: false);
+      await tester.pump();
+      await tester.tap(_button);
+      await tester.pump();
+
+      expect((taps, watches), (1, 0));
+      expect(tester.getRect(_bell), idle);
+      expect(
+        find.descendant(of: _bell, matching: find.byType(AppIcon)),
+        findsNothing,
+      );
+      expect(tester.widget<AppButton>(_bell).loading, isTrue);
+    });
+
+    testWidgets('a busy beacon ignores the bell too, by pointer and by '
+        'semantic action, and keeps it', (tester) async {
+      final handle = tester.ensureSemantics();
+      var watches = 0;
+      await tester.pumpWidget(
+        hosted(_tile(busy: true, onWatch: () => watches++)),
+      );
+
+      await tester.tap(_bell, warnIfMissed: false);
+      await performTap(tester);
+
+      expect(watches, 0);
+      expect(_bell, findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('the bell reaches onWatch by semantic action', (tester) async {
+      final handle = tester.ensureSemantics();
+      var watches = 0;
+      await tester.pumpWidget(hosted(_tile(onWatch: () => watches++)));
+
+      await performTap(tester);
+
+      expect(watches, 1);
+      handle.dispose();
+    });
+
+    testWidgets('has a drawn size of at least 48, with room beside the glyph '
+        'and the orb', (tester) async {
+      await tester.pumpWidget(hosted(_tile(onWatch: () {})));
+
+      final bell = tester.getRect(_bell);
+      final glyph = tester.getRect(find.byType(AppIcon).first);
+      final orb = tester.getRect(find.byType(AppPebble));
+      expect(bell.width, greaterThanOrEqualTo(AppSizes.minTarget));
+      expect(bell.height, greaterThanOrEqualTo(AppSizes.minTarget));
+      expect(bell.left, greaterThan(glyph.right));
+      expect(bell.right, lessThanOrEqualTo(orb.left));
+      expect(bell.top, lessThan(orb.top));
+      expect(tester.getRect(_button).contains(bell.center), isTrue);
+    });
+
+    testWidgets('mirrors in right to left: the orb, the bell, the glyph', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          _tile(onWatch: () {}, plus: 'Plus'),
+          direction: TextDirection.rtl,
+          width: _width,
+        ),
+      );
+
+      final bell = tester.getRect(_bell);
+      final glyph = tester.getRect(find.byType(AppIcon).first);
+      final orb = tester.getRect(find.byType(AppPebble));
+      expect(orb.right, lessThanOrEqualTo(bell.left));
+      expect(bell.right, lessThan(glyph.left));
+      expect(tester.getRect(plusBadge()).left, bell.left);
+    });
+
+    testWidgets('without a holder the bell sits at the end', (tester) async {
+      await tester.pumpWidget(hosted(_tile(holder: null, onWatch: () {})));
+
+      expect(tester.getRect(_bell).right, tester.getRect(_button).right - 12);
+    });
+
+    testWidgets('the Plus badge shows its label under the bell and above the '
+        'name, and none without a label', (tester) async {
+      await tester.pumpWidget(hosted(_tile(onWatch: () {}, plus: 'Plus')));
+
+      expect(
+        find.descendant(of: plusBadge(), matching: find.text('Plus')),
+        findsOneWidget,
+      );
+      final bell = tester.getRect(_bell);
+      final badge = tester.getRect(plusBadge());
+      expect(badge.top, greaterThan(bell.center.dy));
+      expect(badge.right, bell.right);
+      expect(
+        badge.bottom,
+        lessThanOrEqualTo(tester.getRect(find.text('Washer')).top),
+      );
+
+      await tester.pumpWidget(hosted(_tile(onWatch: () {})));
+      expect(plusBadge(), findsNothing);
+    });
+
+    testWidgets('one node of its own: label, toggled, button, busy value; '
+        'the tile node and the badge are unchanged', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        hosted(_tile(onWatch: () {}, watching: true, plus: 'Plus')),
+      );
+
+      expect(
+        tester.getSemantics(_bell),
+        isSemantics(
+          label: _watchSpoken,
+          isButton: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasToggledState: true,
+          isToggled: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(_button),
+        isSemantics(
+          label: _spoken,
+          isButton: true,
+          isEnabled: true,
+          isFocusable: true,
+        ),
+      );
+      expect(semanticsLabels(tester), unorderedEquals([_spoken, _watchSpoken]));
+
+      await tester.pumpWidget(
+        hosted(_tile(onWatch: () {}, watching: true, watchBusy: true)),
+      );
+      expect(
+        tester.getSemantics(_bell),
+        isSemantics(
+          label: _watchSpoken,
+          value: 'Saving',
+          isButton: true,
+          isEnabled: true,
+          isFocusable: true,
+          isLiveRegion: true,
+          hasToggledState: true,
+          isToggled: true,
+        ),
+      );
+
+      await tester.pumpWidget(hosted(_tile(onWatch: () {})));
+      expect(
+        tester.getSemantics(_bell),
+        isSemantics(
+          label: _watchSpoken,
+          isButton: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasToggledState: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('grows with large text, nothing overflows or covers the '
+        'name', (tester) async {
+      const longName = 'Lavavajillas de la cocina grande';
+      await tester.binding.setSurfaceSize(const Size(800, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final scale in [1.0, 1.5, 2.0]) {
+        await tester.pumpWidget(
+          hosted(
+            _tile(
+              name: longName,
+              onWatch: () {},
+              watching: true,
+              plus: 'Plus',
+              overdueLabel: 'Should have finished by now',
+            ),
+            textScale: scale,
+          ),
+        );
+        final reason = '${scale}x';
+        final tile = tester.getRect(_button);
+        final bell = tester.getRect(_bell);
+        final badge = tester.getRect(plusBadge());
+
+        expect(tester.takeException(), isNull, reason: reason);
+        expect(tile.width, _width, reason: reason);
+        expect(bell.size, const Size.square(AppSizes.floatButton));
+        expect(badge.right, bell.right, reason: reason);
+        expect(badge.left, greaterThan(tile.left), reason: reason);
+        expect(
+          badge.bottom,
+          lessThanOrEqualTo(tester.getRect(find.text(longName)).top),
+          reason: reason,
+        );
+      }
+    });
+
+    test('a bell without a spoken label, or a busy one without its value, '
+        'or an empty badge, is a mistake', () {
+      ItemBeacon beacon({
+        String? label,
+        bool busy = false,
+        String? busyLabel,
+        String? plus,
+      }) => ItemBeacon(
+        item: const ItemView(
+          id: 'washer',
+          name: 'Washer',
+          icon: AppIcons.washer,
+        ),
+        status: ItemStatus.others,
+        statusLabel: 'Carlos',
+        semanticLabel: _spoken,
+        onTap: () {},
+        size: ItemBeaconSize.large,
+        onWatch: () {},
+        watchSemanticLabel: label,
+        watchBusy: busy,
+        watchBusySemanticLabel: busyLabel,
+        watchPlusLabel: plus,
+      );
+
+      expect(beacon, throwsAssertionError);
+      expect(() => beacon(label: ''), throwsAssertionError);
+      expect(() => beacon(label: 'Tell me', busy: true), throwsAssertionError);
+      expect(
+        () => beacon(label: 'Tell me', busy: true, busyLabel: ''),
+        throwsAssertionError,
+      );
+      expect(() => beacon(label: 'Tell me', plus: ''), throwsAssertionError);
+      expect(beacon(label: 'Tell me'), isA<ItemBeacon>());
     });
   });
 

@@ -283,6 +283,18 @@ void main() {
         {'rooms': '0', 'items': '0', 'linkedKind': 'item', 'suggestions': '0'},
       ),
       (
+        'ShoppingAddField',
+        {
+          'nameLabel': '',
+          'quantityLabel': '',
+          'addLabel': '',
+          'helperText': '',
+          'submitting': 'true',
+        },
+      ),
+      ('ShoppingListSkeleton', {'label': '', 'rows': '99'}),
+      ('ShoppingListSkeleton', {'rows': '-3'}),
+      (
         'AppFormPage',
         {
           'title': '',

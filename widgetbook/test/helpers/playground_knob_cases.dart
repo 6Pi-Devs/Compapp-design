@@ -540,6 +540,36 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'true',
       (t) => expect(_widget<ItemBeacon>(t).floating, isTrue),
     ),
+    KnobCase(
+      'watchEnabled',
+      'true',
+      (t) => expect(_widget<ItemBeacon>(t).onWatch, isNotNull),
+    ),
+    KnobCase(
+      'watching',
+      'true',
+      (t) => expect(_widget<ItemBeacon>(t).watching, isTrue),
+    ),
+    KnobCase(
+      'watchBusy',
+      'true',
+      (t) => expect(_widget<ItemBeacon>(t).watchBusy, isTrue),
+    ),
+    KnobCase(
+      'watchSemanticLabel',
+      'Zed',
+      (t) => expect(_widget<ItemBeacon>(t).watchSemanticLabel, 'Zed'),
+    ),
+    KnobCase(
+      'watchBusySemanticLabel',
+      'Zed',
+      (t) => expect(_widget<ItemBeacon>(t).watchBusySemanticLabel, 'Zed'),
+    ),
+    KnobCase(
+      'watchPlusLabel',
+      'Zed',
+      (t) => expect(_widget<ItemBeacon>(t).watchPlusLabel, 'Zed'),
+    ),
   ],
   'RoomTile': [
     KnobCase(
@@ -2300,6 +2330,142 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'enabled',
       'false',
       (t) => expect(_widget<TaskBubbles>(t).onPop, isNull),
+    ),
+  ],
+  'AppTick': [
+    KnobCase(
+      'semanticLabel',
+      'Zed',
+      (t) => expect(_widget<AppTick>(t).semanticLabel, 'Zed'),
+    ),
+    KnobCase(
+      'checked',
+      'true',
+      (t) => expect(_widget<AppTick>(t).checked, isTrue),
+    ),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<AppTick>(t).onChanged, isNull),
+    ),
+    KnobCase('busy', 'true', (t) => expect(_widget<AppTick>(t).busy, isTrue)),
+    KnobCase(
+      'busyLabel',
+      'Zed',
+      (t) => expect(_widget<AppTick>(t).busyLabel, 'Zed'),
+    ),
+  ],
+  'ShoppingRow': [
+    KnobCase(
+      'name',
+      'Zed',
+      (t) => expect(_widget<ShoppingRow>(t).entry.name, 'Zed'),
+    ),
+    KnobCase(
+      'quantity',
+      'Zed',
+      (t) => expect(_widget<ShoppingRow>(t).entry.quantity, 'Zed'),
+    ),
+    KnobCase(
+      'addedBy',
+      'Zed',
+      (t) => expect(_widget<ShoppingRow>(t).entry.addedBy, 'Zed'),
+    ),
+    KnobCase(
+      'ticked',
+      'true',
+      (t) => expect(_widget<ShoppingRow>(t).entry.ticked, isTrue),
+    ),
+    KnobCase(
+      'busy',
+      'true',
+      (t) => expect(_widget<ShoppingRow>(t).entry.busy, isTrue),
+    ),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<ShoppingRow>(t).onToggle, isNull),
+    ),
+    KnobCase(
+      'tickLabel',
+      'Zed',
+      (t) => expect(_widget<ShoppingRow>(t).tickLabel, 'Zed'),
+    ),
+    KnobCase(
+      'deleteLabel',
+      'Zed',
+      (t) => expect(_widget<ShoppingRow>(t).deleteLabel, 'Zed'),
+    ),
+    KnobCase(
+      'busyLabel',
+      'Zed',
+      (t) => expect(_widget<ShoppingRow>(t).busyLabel, 'Zed'),
+    ),
+  ],
+  'ShoppingGroupHeader': [
+    KnobCase(
+      'title',
+      'Zed',
+      (t) => expect(_widget<ShoppingGroupHeader>(t).title, 'Zed'),
+    ),
+  ],
+  'ShoppingListSkeleton': [
+    KnobCase(
+      'label',
+      'Zed',
+      (t) => expect(_widget<ShoppingListSkeleton>(t).label, 'Zed'),
+    ),
+    KnobCase(
+      'rows',
+      '7',
+      (t) => expect(_widget<ShoppingListSkeleton>(t).rows, 7),
+    ),
+  ],
+  'ShoppingAddField': [
+    KnobCase(
+      'nameLabel',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).nameLabel, 'Zed'),
+    ),
+    KnobCase(
+      'nameHint',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).nameHint, 'Zed'),
+    ),
+    KnobCase(
+      'quantityLabel',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).quantityLabel, 'Zed'),
+    ),
+    KnobCase(
+      'quantityHint',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).quantityHint, 'Zed'),
+    ),
+    KnobCase(
+      'addLabel',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).addLabel, 'Zed'),
+    ),
+    KnobCase(
+      'helperText',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).helperText, 'Zed'),
+    ),
+    KnobCase(
+      'submitting',
+      'true',
+      (t) => expect(_widget<ShoppingAddField>(t).submitting, isTrue),
+    ),
+    KnobCase(
+      'loadingLabel',
+      'Zed',
+      (t) => expect(_widget<ShoppingAddField>(t).loadingLabel, 'Zed'),
+    ),
+    KnobCase(
+      'enabled',
+      'false',
+      (t) => expect(_widget<ShoppingAddField>(t).enabled, isFalse),
     ),
   ],
 };
