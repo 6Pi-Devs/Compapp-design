@@ -36,6 +36,64 @@ enum AppIcons {
     'A2.5 2.5 0 0 1 4.5 18.5V5.5A2.5 2.5 0 0 1 7 3ZM4.5 7.5h15 '
     'M8 5.2h3M8 12h8M8 15.5h8',
   ),
+
+  /// A tall two-door fridge with its handles (home setup item type).
+  fridge(
+    'M8 3H16A2.5 2.5 0 0 1 18.5 5.5V18.5A2.5 2.5 0 0 1 16 21H8 '
+    'A2.5 2.5 0 0 1 5.5 18.5V5.5A2.5 2.5 0 0 1 8 3ZM5.5 10h13 '
+    'M9 6.5v1.5M9 13v3',
+  ),
+
+  /// A microwave: the door beside its control dots (home setup item type).
+  microwave(
+    'M6 6H18A2.5 2.5 0 0 1 20.5 8.5V15.5A2.5 2.5 0 0 1 18 18H6 '
+    'A2.5 2.5 0 0 1 3.5 15.5V8.5A2.5 2.5 0 0 1 6 6ZM14.5 6v12 '
+    'M17.5 10h.01M17.5 14h.01',
+  ),
+
+  /// A hob seen from above with its four burners (home setup item type).
+  hob(
+    'M6.5 3.5H17.5A3 3 0 0 1 20.5 6.5V17.5A3 3 0 0 1 17.5 20.5H6.5 '
+    'A3 3 0 0 1 3.5 17.5V6.5A3 3 0 0 1 6.5 3.5ZM10.5 8.5 '
+    'A2 2 0 1 1 6.5 8.5A2 2 0 1 1 10.5 8.5ZM17.5 8.5 '
+    'A2 2 0 1 1 13.5 8.5A2 2 0 1 1 17.5 8.5ZM10.5 15.5 '
+    'A2 2 0 1 1 6.5 15.5A2 2 0 1 1 10.5 15.5ZM17.5 15.5 '
+    'A2 2 0 1 1 13.5 15.5A2 2 0 1 1 17.5 15.5Z',
+  ),
+
+  /// An upright vacuum cleaner: handle, shaft and cleaning head (home setup
+  /// item type).
+  vacuum(
+    'M18 3.5L12.5 15M15.5 3.5H19M6.5 15H14.5A2.5 2.5 0 0 1 17 17.5 '
+    'A2.5 2.5 0 0 1 14.5 20H6.5A2.5 2.5 0 0 1 4 17.5A2.5 2.5 0 0 1 6.5 15Z',
+  ),
+
+  /// A clothes iron in profile: pointed tip, round heel and handle (home setup
+  /// item type).
+  iron('M3.5 19H20.5A7.5 7.5 0 0 0 13 11.5H9L3.5 19ZM10 11.5V7h5.5v4.9'),
+
+  /// A clothes drying rack: three rails on two legs (home setup item type).
+  dryingRack('M4 5H20M6 5L7 20.5M18 5L17 20.5M4 10H20M4 15H20'),
+
+  /// A flat television on its stand (home setup item type).
+  television(
+    'M6 4.5H18A2.5 2.5 0 0 1 20.5 7V14A2.5 2.5 0 0 1 18 16.5H6 '
+    'A2.5 2.5 0 0 1 3.5 14V7A2.5 2.5 0 0 1 6 4.5ZM12 16.5V20M8 20h8',
+  ),
+
+  /// A game controller with a directional pad and two buttons (home setup item
+  /// type).
+  gameConsole(
+    'M7.5 7H16.5A4.5 4.5 0 0 1 21 11.5V12.5A4.5 4.5 0 0 1 16.5 17H7.5 '
+    'A4.5 4.5 0 0 1 3 12.5V11.5A4.5 4.5 0 0 1 7.5 7ZM8 10v4M6 12h4 '
+    'M15 13.5h.01M17.5 10.5h.01',
+  ),
+
+  /// A shower head on its wall arm, with three jets (home setup item type).
+  shower(
+    'M4.5 20.5V9.5H8.5M8.5 9.5A5.5 5.5 0 0 1 19.5 9.5Z '
+    'M10.5 13.5v2M14 13.5v3.5M17.5 13.5v2',
+  ),
   tasks(
     'M10 6.5h10M10 12h10M10 17.5h10M3.5 6.5l1.3 1.3L7.2 5.4M3.5 12 '
     'l1.3 1.3 2.4-2.4M3.5 17.5l1.3 1.3 2.4-2.4',
