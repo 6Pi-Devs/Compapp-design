@@ -1,4 +1,5 @@
 import 'package:compapp_design/src/atoms/app_icon.dart';
+import 'package:compapp_design/src/foundation/focus_ring.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
@@ -120,7 +121,18 @@ class SheetHeader extends StatelessWidget {
                         sortKey: const OrdinalSortKey(0),
                         child: focusNode == null
                             ? title
-                            : _FocusRing(node: focusNode, child: title),
+                            : Focus(
+                                focusNode: focusNode,
+                                skipTraversal: true,
+                                child: FocusRing(
+                                  node: focusNode,
+                                  // Square text: the stroke rounds its outer
+                                  // corners by half its width.
+                                  radius: Radius.zero,
+                                  ringKey: const Key('sheet.titleRing'),
+                                  child: title,
+                                ),
+                              ),
                       ),
                     ),
                   ),
@@ -157,92 +169,6 @@ class SheetHeader extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Makes the title focusable (no Tab stop) and draws the keyboard focus ring
-/// around it, outside its text and above it.
-class _FocusRing extends StatefulWidget {
-  const new({required this.node, required this.child});
-
-  final FocusNode node;
-  final Widget child;
-
-  @override
-  State<_FocusRing> createState() => _FocusRingState();
-}
-
-class _FocusRingState extends State<_FocusRing> {
-  bool _show = false;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.node.addListener(_update);
-    FocusManager.instance.addHighlightModeListener(_onHighlightMode);
-    _show = _shown;
-  }
-
-  @override
-  void didUpdateWidget(_FocusRing oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.node != widget.node) {
-      oldWidget.node.removeListener(_update);
-      widget.node.addListener(_update);
-      _show = _shown;
-    }
-  }
-
-  @override
-  void dispose() {
-    FocusManager.instance.removeHighlightModeListener(_onHighlightMode);
-    widget.node.removeListener(_update);
-    super.dispose();
-  }
-
-  bool get _shown =>
-      widget.node.hasFocus &&
-      FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
-
-  void _onHighlightMode(FocusHighlightMode mode) => _update();
-
-  void _update() {
-    if (_shown != _show) setState(() => _show = _shown);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Focus(
-      focusNode: widget.node,
-      skipTraversal: true,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          widget.child,
-          if (_show)
-            Positioned(
-              left: -AppSizes.borderEmphasis,
-              top: -AppSizes.borderEmphasis,
-              right: -AppSizes.borderEmphasis,
-              bottom: -AppSizes.borderEmphasis,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  key: const Key('sheet.titleRing'),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      width: AppSizes.borderEmphasis,
-                    ),
-                    borderRadius: BorderRadius.circular(
-                      AppSizes.borderEmphasis,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }
