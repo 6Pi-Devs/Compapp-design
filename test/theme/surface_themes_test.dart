@@ -20,6 +20,29 @@ void main() {
       final scheme = theme.colorScheme;
       final colors = theme.extension<AppColors>()!;
 
+      test('a tooltip is an inverse pill, 32 tall, clear of a 48 button', () {
+        final tooltip = theme.tooltipTheme;
+        final decoration = tooltip.decoration! as BoxDecoration;
+
+        expect(decoration.color, scheme.inverseSurface);
+        expect(
+          decoration.borderRadius,
+          const BorderRadius.all(Radius.circular(AppRadius.pill)),
+        );
+        expect(tooltip.textStyle!.color, scheme.onInverseSurface);
+        expect(
+          tooltip.textStyle!.fontSize,
+          theme.textTheme.labelSmall!.fontSize,
+        );
+        expect(tooltip.constraints, const BoxConstraints(minHeight: 32));
+        expect(tooltip.verticalOffset, 32);
+        _expectContrast(
+          tooltip.textStyle!.color!,
+          scheme.inverseSurface,
+          'tooltip',
+        );
+      });
+
       test('the app bar sits on Air with ink content and the title style', () {
         final bar = theme.appBarTheme;
 

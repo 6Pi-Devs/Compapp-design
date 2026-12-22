@@ -8,8 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// One use case per bar and text: the plain bar and one with long Spanish-like
-/// text that has to wrap, and a pushed bar whose short title sits beside its
-/// action, each over the four Air lights so its Glass buttons show.
+/// text that has to wrap, a pushed bar whose short title sits beside its
+/// action and a pushed bar with round actions, each over the four Air lights so
+/// its Glass buttons show.
 WidgetbookComponent buildAppTopBar() {
   return WidgetbookComponent(
     name: 'AppTopBar',
@@ -28,6 +29,14 @@ WidgetbookComponent buildAppTopBar() {
         name: 'pushed-short-title-action',
         builder: (context) => _onAir(_shortTitleAction(context)),
       ),
+      for (final (state, long) in const [
+        ('actions', false),
+        ('actions-long-text', true),
+      ])
+        WidgetbookUseCase(
+          name: 'pushed-$state',
+          builder: (context) => _onAir(_pushedActionsBar(context, long: long)),
+        ),
       for (final (state, enabled) in const [
         ('caption-button', true),
         ('caption-disabled', false),
@@ -70,6 +79,38 @@ List<TopBarAction> _actions(BuildContext context, int count) => [
     primary: true,
   ),
 ].take(count).toList();
+
+/// The round buttons of the pushed bar of the Members screen.
+List<TopBarAction> _pushedActions(BuildContext context) => [
+  TopBarAction(
+    id: 'draw',
+    icon: AppIcons.draw,
+    semanticLabel: context.sample(
+      en: 'Room draws',
+      es: 'Sorteos de habitaciones',
+    ),
+    onPressed: _noop,
+  ),
+  TopBarAction(
+    id: 'invite',
+    icon: AppIcons.invite,
+    semanticLabel: context.sample(en: 'Invitations', es: 'Invitaciones'),
+    onPressed: _noop,
+  ),
+];
+
+Widget _pushedActionsBar(BuildContext context, {required bool long}) =>
+    AppTopBar.pushed(
+      title: long
+          ? context.sample(
+              en: 'All of us who live in the flat on Oak Lane',
+              es: 'Todas las personas que viven en el piso',
+            )
+          : context.sample(en: 'Members', es: 'Miembros'),
+      backLabel: context.sample(en: 'Back', es: 'Atrás'),
+      onBack: _noop,
+      actions: _pushedActions(context),
+    );
 
 /// The member behind the account pebble. The bar reads only the initials and
 /// the join order, so the other fields are plumbing the story owns.
@@ -234,7 +275,9 @@ WidgetbookUseCase _playground() {
       final actionCount = context.knobs.int
           .slider(
             label: 'actions',
-            description: 'Tab form. How many round buttons, at most three',
+            description:
+                'Tab form, at most three, and pushed form while actionLabel '
+                'is empty, at most two. How many round buttons',
             initialValue: 2,
             max: _maxActions,
             divisions: _maxActions,
@@ -299,7 +342,9 @@ WidgetbookUseCase _playground() {
       final actionLabel = context.textKnobOrNull(
         'actionLabel',
         context.sample(en: 'Mark all as read', es: 'Marcar como leído'),
-        description: 'Pushed form. Empty leaves the action out',
+        description:
+            'Pushed form. Empty leaves the text action out and shows the '
+            'round ones',
       );
       final actionEnabled = context.knobs.boolean(
         label: 'actionEnabled',
@@ -332,6 +377,9 @@ WidgetbookUseCase _playground() {
           onBack: _noop,
           actionLabel: actionLabel,
           onAction: actionEnabled ? _noop : null,
+          actions: actionLabel == null || actionLabel.isEmpty
+              ? _pushedActions(context).take(actionCount).toList()
+              : const [],
           namesRoute: namesRoute,
         ),
         AppTopBarVariant.tab => AppTopBar.tab(

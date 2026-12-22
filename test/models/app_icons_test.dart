@@ -5,7 +5,7 @@ import 'package:path_parsing/path_parsing.dart';
 
 void main() {
   test('defines the glyphs of the canvas boards, alert included', () {
-    expect(AppIcons.values, hasLength(48));
+    expect(AppIcons.values, hasLength(49));
     expect(AppIcons.values.map((icon) => icon.name), contains('alert'));
   });
 
@@ -78,6 +78,13 @@ void main() {
     expect(
       _boundsOf(AppIcons.person),
       _rectCloseTo(const Rect.fromLTRB(5, 5, 19, 19.5)),
+    );
+  });
+
+  test('invite is a person with a plus at the side', () {
+    expect(
+      _boundsOf(AppIcons.invite),
+      _rectCloseTo(const Rect.fromLTRB(2.5, 5, 21.5, 19.5)),
     );
   });
 
