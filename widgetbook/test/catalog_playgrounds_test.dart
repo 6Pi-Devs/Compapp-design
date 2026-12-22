@@ -551,7 +551,7 @@ void main() {
       );
       expect(switcher.semanticLabel, 'Your presence');
       expect(switcher.homeLabel, "I'm home");
-      expect(switcher.awayLabel, "I'm out");
+      expect(switcher.awayLabel, "I'm away");
     });
 
     testWidgets('a knock button falls back to the sample texts and keeps '

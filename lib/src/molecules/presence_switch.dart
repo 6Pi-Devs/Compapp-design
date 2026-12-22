@@ -18,7 +18,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The "I'm home / I'm out" switch: two buttons on a Glass track and an iris
+/// The "I'm home / I'm away" switch: two buttons on a Glass track and an iris
 /// thumb under the selected one, like a light switch.
 ///
 /// The track is Glass (`GlassSurface`), so it counts towards the three glass
@@ -70,9 +70,9 @@ import 'package:material_ui/material_ui.dart';
 /// outside and the thumb slides to it, as the app does while it sends the new
 /// side.
 ///
-/// Inside a side the padding and the gap after the glyph are tight, so a short
-/// phrase such as "Estoy en casa" keeps to one line beside `KnockButton` on a
-/// 390 wide phone.
+/// A side has no padding at its sides, only the 8 px gap after the glyph, so a
+/// short phrase such as "Estoy en casa" keeps to one line beside `KnockButton`
+/// on a 390 wide phone.
 ///
 /// Both sides grow together with large text: the labels wrap by word and
 /// nothing is clamped. The sides share the width equally while the longest
@@ -273,20 +273,20 @@ class _Face extends StatelessWidget {
       style: AppTypography.label,
       textAlign: TextAlign.center,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xs,
-          vertical: AppSpacing.sm,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             AppIcon(icon, size: AppSizes.glyphAction, color: color),
-            const SizedBox(width: AppSpacing.xs),
+            const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(
                 label,
                 textAlign: TextAlign.center,
+                // A wrapped label takes its longest line, not the whole side,
+                // so the glyph stays next to it and off the thumb's edge.
+                textWidthBasis: TextWidthBasis.longestLine,
                 style: AppTypography.label.copyWith(color: color),
               ),
             ),

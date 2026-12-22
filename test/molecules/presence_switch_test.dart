@@ -38,15 +38,15 @@ Finder get _away => find.byKey(const Key('presence.switch.away'));
 Finder _icon(Finder side) =>
     find.descendant(of: side, matching: find.byType(AppIcon));
 
-/// A point inside a side that is neither its label nor its glyph: the left
-/// padding of the side, one pixel in from its edge.
+/// A point inside a side that is neither its label nor its glyph while the face
+/// is narrower than the side: just in from its left edge.
 Offset _fillProbe(WidgetTester tester, Finder side) {
   final box = tester.getRect(find.byKey(hostBoundaryKey));
   final rect = tester.getRect(side);
   return Offset(rect.left + 3 - box.left, rect.center.dy - box.top);
 }
 
-/// The color painted at the left padding of [side]: its fill.
+/// The color painted near the left edge of [side]: its fill.
 Future<Color> fill(WidgetTester tester, Finder side) =>
     paintedColorAt(tester, hostBoundaryKey, _fillProbe(tester, side));
 
@@ -643,7 +643,7 @@ void main() {
               'stacked, right to left',
               TextDirection.rtl,
               2,
-              'Disponible',
+              'Conectado',
               'Fuera',
               true,
             ),
@@ -1966,10 +1966,12 @@ void main() {
           ),
         );
 
-        for (final label in [home, away]) {
+        for (final (label, side) in [(home, _home), (away, _away)]) {
+          final text = tester.getRect(find.text(label));
+          expect(text.height, moreOrLessEquals(line), reason: label);
           expect(
-            tester.getSize(find.text(label)).height,
-            moreOrLessEquals(line),
+            text.left - tester.getRect(_icon(side)).right,
+            moreOrLessEquals(AppSpacing.sm),
             reason: label,
           );
         }

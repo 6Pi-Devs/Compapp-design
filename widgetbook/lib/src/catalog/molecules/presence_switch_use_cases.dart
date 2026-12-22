@@ -44,7 +44,7 @@ WidgetbookUseCase _fixed(
               value: side,
               onChanged: enabled ? (_) {} : null,
               homeLabel: context.sample(en: "I'm home", es: 'Estoy en casa'),
-              awayLabel: context.sample(en: "I'm out", es: 'Estoy fuera'),
+              awayLabel: context.sample(en: "I'm away", es: 'Estoy fuera'),
               semanticLabel: context.sample(
                 en: 'Your presence',
                 es: 'Tu presencia',
@@ -79,7 +79,7 @@ WidgetbookUseCase _playground() {
         initialValue: true,
       );
       final sampleHome = context.sample(en: "I'm home", es: 'Estoy en casa');
-      final sampleAway = context.sample(en: "I'm out", es: 'Estoy fuera');
+      final sampleAway = context.sample(en: "I'm away", es: 'Estoy fuera');
       final sampleLabel = context.sample(
         en: 'Your presence',
         es: 'Tu presencia',
