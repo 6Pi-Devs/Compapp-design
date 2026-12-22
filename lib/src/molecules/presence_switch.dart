@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show lerpDouble;
 
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
@@ -40,15 +41,23 @@ import 'package:material_ui/material_ui.dart';
 /// iOS segmented control, and no color is ever blended between the two. At
 /// rest, and while it fades, each side is drawn once.
 ///
-/// Choosing the other side plays a light haptic (`HapticFeedback.lightImpact`)
-/// before [onChanged] is called, so the app does not have to.
+/// Without a [value], while the person has not said, neither side is selected:
+/// both faces are drawn as the unselected one and there is no thumb. The first
+/// choice brings the thumb in under its side, fading and growing in place from
+/// `AppMotion.popFromScale` on the same spring, so it never slides from the
+/// other side. A [value] that goes back to null plays that in reverse. With
+/// reduce motion the thumb only fades.
+///
+/// Choosing a side that is not selected plays a light haptic
+/// (`HapticFeedback.lightImpact`) before [onChanged] is called, so the app
+/// does not have to.
 ///
 /// For assistive technology it is a group named by [semanticLabel] ("Your
-/// presence") with two toggle buttons, [homeLabel] and [awayLabel], one of
-/// them checked. The glyphs and the second drawing add nothing. Each side is
-/// focusable with the ink ring and activated by tap, Enter and Space. Choosing
-/// the selected side does nothing, and [onChanged] is only called with the
-/// other one.
+/// presence") with two toggle buttons, [homeLabel] and [awayLabel], the one of
+/// [value] checked and neither without it. The glyphs and the second drawing
+/// add nothing. Each side is focusable with the ink ring and activated by tap,
+/// Enter and Space. Choosing the selected side does nothing, and [onChanged]
+/// is never called with [value].
 ///
 /// A null [onChanged] disables the switch, as in Flutter's `Switch`: taps do
 /// nothing, neither side takes focus, and the semantics say it is not enabled
@@ -79,7 +88,8 @@ class PresenceSwitch extends StatefulWidget {
        assert(awayLabel != '', 'The away side needs a label'),
        assert(semanticLabel != '', 'The group needs a spoken label');
 
-  final Presence value;
+  /// The selected side, or null when none is.
+  final Presence? value;
   final ValueChanged<Presence>? onChanged;
   final String homeLabel;
   final String awayLabel;
@@ -95,7 +105,7 @@ class PresenceSwitch extends StatefulWidget {
 }
 
 class _PresenceSwitchState extends State<PresenceSwitch>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   /// 0 under the home side, 1 under the away side. Unbounded, so the spring
   /// overshoots the side it goes to. With reduce motion it is how far the fade
   /// from home to away has gone.
@@ -104,25 +114,52 @@ class _PresenceSwitchState extends State<PresenceSwitch>
     value: _targetOf(widget.value),
   );
 
-  static double _targetOf(Presence value) => value == Presence.away ? 1 : 0;
+  /// 0 with no thumb, 1 with a whole one. Unbounded, as [_position].
+  late final AnimationController _shown = AnimationController.unbounded(
+    vsync: this,
+    value: widget.value == null ? 0 : 1,
+  );
 
-  @override
-  void didUpdateWidget(PresenceSwitch oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.value == widget.value) return;
+  static double _targetOf(Presence? value) => value == Presence.away ? 1 : 0;
+
+  void _spring(AnimationController controller, double target) {
     unawaited(
       SpringMotion.animateTo(
         context,
-        _position,
-        _targetOf(widget.value),
+        controller,
+        target,
         spring: AppMotion.toggleSpring,
       ),
     );
   }
 
   @override
+  void didUpdateWidget(PresenceSwitch oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final from = oldWidget.value;
+    final to = widget.value;
+    if (from == to) return;
+    if (to == null) {
+      // It leaves from under the side it had, also in the middle of a slide.
+      _position.value = _targetOf(from);
+      _spring(_shown, 0);
+    } else if (from == null) {
+      // It arrives under its side: one still leaving the other side is
+      // dropped rather than slid across.
+      if (_position.value != _targetOf(to)) _shown.value = 0;
+      _position.value = _targetOf(to);
+      _spring(_shown, 1);
+    } else {
+      // A slide moves a whole thumb, also one that was still arriving.
+      _shown.value = 1;
+      _spring(_position, _targetOf(to));
+    }
+  }
+
+  @override
   void dispose() {
     _position.dispose();
+    _shown.dispose();
     super.dispose();
   }
 
@@ -152,19 +189,24 @@ class _PresenceSwitchState extends State<PresenceSwitch>
         borderRadius: BorderRadius.circular(PresenceSwitch._trackRadius),
         child: Padding(
           padding: const EdgeInsets.all(PresenceSwitch._inset),
-          child: AnimatedBuilder(
-            animation: _position,
+          child: ListenableBuilder(
+            listenable: Listenable.merge([_position, _shown]),
             builder: (context, _) {
               final position = _position.value;
               final sliding = _position.isAnimating && !crossFade;
               // How much of the thumb each side holds, for the fade.
               final away = position.clamp(0.0, 1.0);
-              final held = {Presence.home: 1 - away, Presence.away: away};
+              final shown = _shown.value.clamp(0.0, 1.0);
+              final held = {
+                Presence.home: (1 - away) * shown,
+                Presence.away: away * shown,
+              };
               return _ThumbPair(
                 spacing: PresenceSwitch._inset,
                 textDirection: Directionality.of(context),
                 position: position,
                 crossFade: crossFade,
+                shown: _shown.value,
                 fill: enabled ? scheme.primary : scheme.onSurfaceVariant,
                 glow: enabled,
                 radius: PresenceSwitch._sideRadius,
@@ -329,7 +371,7 @@ class _Overlay extends StatelessWidget {
 }
 
 /// A pair of sides ([EqualPair]) that also paints the thumb under the selected
-/// one.
+/// one, if any.
 ///
 /// The children are the two buttons, and while the thumb slides four more, in
 /// this order: the ink face of each side, then its face on the thumb. They get
@@ -341,6 +383,7 @@ class _ThumbPair extends EqualPair {
     required super.textDirection,
     required this.position,
     required this.crossFade,
+    required this.shown,
     required this.fill,
     required this.glow,
     required this.radius,
@@ -352,6 +395,10 @@ class _ThumbPair extends EqualPair {
   /// how far the fade from the first side to the second has gone.
   final double position;
   final bool crossFade;
+
+  /// How much of the thumb there is, from 0 (none) to 1, past 1 while the
+  /// spring overshoots. It fades the thumb and, without [crossFade], scales it.
+  final double shown;
   final Color fill;
 
   /// Whether the thumb glows in its colour (`elevation.nav-active`).
@@ -364,6 +411,7 @@ class _ThumbPair extends EqualPair {
     textDirection,
     position: position,
     crossFade: crossFade,
+    shown: shown,
     fill: fill,
     glow: glow,
     radius: radius,
@@ -378,6 +426,7 @@ class _ThumbPair extends EqualPair {
     renderObject
       ..position = position
       ..crossFade = crossFade
+      ..shown = shown
       ..fill = fill
       ..glow = glow
       ..radius = radius;
@@ -390,6 +439,7 @@ class _RenderThumbPair extends RenderEqualPair {
     super.textDirection, {
     required this._position,
     required this._crossFade,
+    required this._shown,
     required this._fill,
     required this._glow,
     required this._radius,
@@ -408,6 +458,14 @@ class _RenderThumbPair extends RenderEqualPair {
   set crossFade(bool value) {
     if (value == _crossFade) return;
     _crossFade = value;
+    markNeedsPaint();
+  }
+
+  double _shown;
+  double get shown => _shown;
+  set shown(double value) {
+    if (value == _shown) return;
+    _shown = value;
     markNeedsPaint();
   }
 
@@ -474,17 +532,28 @@ class _RenderThumbPair extends RenderEqualPair {
   void paint(PaintingContext context, Offset offset) {
     final children = getChildrenAsList();
     final bounds = Offset.zero & size;
-    RRect thumbAt(double at) => RRect.fromRectAndRadius(
-      Rect.lerp(_sideRect(first), _sideRect(second), at)!,
-      Radius.circular(_radius),
-    ).shift(offset);
+    final scale = _crossFade
+        ? 1.0
+        : lerpDouble(AppMotion.popFromScale, 1, _shown)!;
+    RRect thumbAt(double at) {
+      final side = Rect.lerp(_sideRect(first), _sideRect(second), at)!;
+      return RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: side.center,
+          width: side.width * scale,
+          height: side.height * scale,
+        ),
+        Radius.circular(_radius),
+      ).shift(offset);
+    }
 
+    final opacity = _shown.clamp(0.0, 1.0);
     if (_crossFade) {
       final away = _position.clamp(0.0, 1.0);
-      _paintThumb(context.canvas, thumbAt(0), 1 - away);
-      _paintThumb(context.canvas, thumbAt(1), away);
+      _paintThumb(context.canvas, thumbAt(0), (1 - away) * opacity);
+      _paintThumb(context.canvas, thumbAt(1), away * opacity);
     } else {
-      _paintThumb(context.canvas, thumbAt(_position), 1);
+      _paintThumb(context.canvas, thumbAt(_position), opacity);
     }
 
     void paintAll(

@@ -683,7 +683,7 @@ void main() {
 
     testWidgets('a presence switch changes side when tapped', (tester) async {
       await _open(tester, _pathOf('PresenceSwitch'));
-      Presence value() =>
+      Presence? value() =>
           tester.widget<PresenceSwitch>(find.byType(PresenceSwitch)).value;
       expect(value(), Presence.home);
 
