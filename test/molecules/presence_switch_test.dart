@@ -17,7 +17,7 @@ import '../helpers/word_breaks.dart';
 const _group = 'Your presence';
 
 PresenceSwitch _switch({
-  Presence value = Presence.home,
+  Presence? value = Presence.home,
   ValueChanged<Presence>? onChanged,
   bool enabled = true,
   String home = 'Home',
@@ -1374,6 +1374,334 @@ void main() {
 
       expect(calls, [Presence.away]);
     });
+  });
+
+  group('without a value', () {
+    Offset gap(WidgetTester tester) {
+      final box = tester.getRect(find.byKey(hostBoundaryKey));
+      return Offset(
+        (tester.getRect(_home).right + tester.getRect(_away).left) / 2 -
+            box.left,
+        tester.getRect(_home).center.dy - box.top,
+      );
+    }
+
+    /// Neither side has any thumb under it, nor the gap between them.
+    Future<void> expectNoThumb(WidgetTester tester, ColorScheme scheme) async {
+      for (final side in [_home, _away]) {
+        expect(
+          await fill(tester, side),
+          isSameColorAs(scheme.surfaceContainerLowest),
+        );
+      }
+      expect(
+        await paintedColorAt(tester, hostBoundaryKey, gap(tester)),
+        isSameColorAs(scheme.surfaceContainerLowest),
+      );
+    }
+
+    testWidgets('neither side is checked and both can be tapped', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final calls = <Presence>[];
+      await tester.pumpWidget(
+        _host(_switch(value: null, onChanged: calls.add)),
+      );
+
+      for (final (side, label) in [(_home, 'Home'), (_away, 'Out')]) {
+        expect(
+          tester.getSemantics(side),
+          isSemantics(
+            label: label,
+            isButton: true,
+            hasCheckedState: true,
+            isChecked: false,
+            isInMutuallyExclusiveGroup: true,
+            isEnabled: true,
+            isFocusable: true,
+            hasTapAction: true,
+            hasFocusAction: true,
+          ),
+        );
+      }
+      expect(semanticsLabels(tester), [_group, 'Home', 'Out']);
+
+      await tester.tap(_home);
+      await tester.tap(_away);
+      await tester.pump();
+      expect(calls, [Presence.home, Presence.away]);
+      handle.dispose();
+    });
+
+    testWidgets('choosing either side plays one light haptic and calls '
+        'onChanged once', (tester) async {
+      final haptics = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') {
+            haptics.add(call.arguments);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final calls = <Presence>[];
+      await tester.pumpWidget(
+        _host(_switch(value: null, onChanged: calls.add)),
+      );
+
+      await tester.tap(_home);
+      await tester.pump();
+
+      expect(calls, [Presence.home]);
+      expect(haptics, ['HapticFeedbackType.lightImpact']);
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+        'has the same size and places as with a value, at ${scale}x',
+        (tester) async {
+          List<Rect> rects() => [
+            for (final finder in [_track, _home, _away]) tester.getRect(finder),
+          ];
+          await tester.pumpWidget(_host(_switch(), textScale: scale));
+          final set = rects();
+
+          await tester.pumpWidget(
+            _host(_switch(value: null), textScale: scale),
+          );
+          await tester.pumpAndSettle();
+
+          expect(rects(), set);
+        },
+      );
+    }
+
+    for (final (name, theme) in themes) {
+      final scheme = theme.colorScheme;
+
+      for (final enabled in [true, false]) {
+        final state = enabled ? 'enabled' : 'disabled';
+        testWidgets('draws no thumb and both faces unselected, $state '
+            '($name)', (tester) async {
+          await tester.pumpWidget(
+            _host(
+              _switch(value: null, enabled: enabled),
+              theme: theme,
+              background: scheme.surface,
+            ),
+          );
+
+          await expectNoThumb(tester, scheme);
+          final ink = enabled ? scheme.onSurface : scheme.onSurfaceVariant;
+          for (final (side, label) in [(_home, 'Home'), (_away, 'Out')]) {
+            expect(
+              tester.widget<Text>(find.text(label)).style!.color,
+              ink,
+              reason: label,
+            );
+            expect(tester.widget<AppIcon>(_icon(side)).color, ink);
+          }
+        });
+      }
+    }
+
+    testWidgets('the first choice brings the thumb in under its side, without '
+        'sliding', (tester) async {
+      final scheme = CompappTheme.light.colorScheme;
+      for (final (value, selected, other) in [
+        (Presence.home, _home, _away),
+        (Presence.away, _away, _home),
+      ]) {
+        Widget at(Presence? value) =>
+            _host(_switch(value: value), background: scheme.surface);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(at(null));
+        await tester.pumpWidget(at(value));
+        await tester.pump();
+        expect(tester.hasRunningAnimations, isTrue);
+
+        while (tester.hasRunningAnimations) {
+          await tester.pump(_frame);
+          expect(find.text('Home'), findsOneWidget, reason: 'no slide');
+          expect(
+            await fill(tester, other),
+            isSameColorAs(scheme.surfaceContainerLowest),
+            reason: '$value: nothing under the other side',
+          );
+          expect(
+            await paintedColorAt(tester, hostBoundaryKey, gap(tester)),
+            isSameColorAs(scheme.surfaceContainerLowest),
+            reason: '$value: nothing between the sides',
+          );
+        }
+        expect(await fill(tester, selected), isSameColorAs(scheme.primary));
+      }
+    });
+
+    testWidgets('the thumb grows as it comes in', (tester) async {
+      final scheme = CompappTheme.light.colorScheme;
+      await tester.pumpWidget(
+        _host(_switch(value: null), background: scheme.surface),
+      );
+      await tester.pumpWidget(_host(_switch(), background: scheme.surface));
+      await tester.pump();
+      await tester.pump(_frame * 3);
+
+      // The edge of the side is outside a thumb that is still smaller, while
+      // its middle already has some of it.
+      final box = tester.getRect(find.byKey(hostBoundaryKey));
+      final home = tester.getRect(_home);
+      final top = Offset(home.center.dx - box.left, home.top + 1 - box.top);
+      final inside = Offset(home.center.dx - box.left, home.top + 9 - box.top);
+      expect(
+        await paintedColorAt(tester, hostBoundaryKey, top),
+        isSameColorAs(scheme.surfaceContainerLowest),
+      );
+      expect(
+        await paintedColorAt(tester, hostBoundaryKey, inside),
+        isNot(isSameColorAs(scheme.surfaceContainerLowest)),
+      );
+    });
+
+    testWidgets('with reduce motion the thumb only fades in, at its full size, '
+        'over 150 ms', (tester) async {
+      final scheme = CompappTheme.light.colorScheme;
+      Widget at(Presence? value) =>
+          _host(_frozen(_switch(value: value)), background: scheme.surface);
+      await tester.pumpWidget(at(null));
+      await tester.pumpWidget(at(Presence.away));
+      await tester.pump();
+      await tester.pump(AppMotion.reducedFade ~/ 2);
+
+      final box = tester.getRect(find.byKey(hostBoundaryKey));
+      final away = tester.getRect(_away);
+      final top = Offset(away.center.dx - box.left, away.top + 1 - box.top);
+      expect(
+        await paintedColorAt(tester, hostBoundaryKey, top),
+        isNot(isSameColorAs(scheme.surfaceContainerLowest)),
+        reason: 'the thumb reaches the edge of the side at once',
+      );
+      final color = await fill(tester, _away);
+      expect(color, isNot(isSameColorAs(scheme.primary)));
+      expect(color, isNot(isSameColorAs(scheme.surfaceContainerLowest)));
+      expect(
+        await fill(tester, _home),
+        isSameColorAs(scheme.surfaceContainerLowest),
+      );
+
+      await tester.pump(AppMotion.reducedFade ~/ 2);
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(await fill(tester, _away), isSameColorAs(scheme.primary));
+    });
+
+    for (final reduced in [false, true]) {
+      final motion = reduced ? ', with reduce motion' : '';
+
+      testWidgets('a value that goes back to null takes the thumb away in '
+          'place$motion', (tester) async {
+        final scheme = CompappTheme.light.colorScheme;
+        Widget at(Presence? value) => _host(
+          reduced ? _frozen(_switch(value: value)) : _switch(value: value),
+          background: scheme.surface,
+        );
+        await tester.pumpWidget(at(Presence.away));
+        await tester.pumpWidget(at(null));
+        await tester.pump();
+
+        while (tester.hasRunningAnimations) {
+          await tester.pump(_frame);
+          expect(find.text('Home'), findsOneWidget, reason: 'no slide');
+          expect(
+            await fill(tester, _home),
+            isSameColorAs(scheme.surfaceContainerLowest),
+          );
+        }
+        await expectNoThumb(tester, scheme);
+      });
+
+      testWidgets('a send that fails in the middle of a slide leaves no '
+          'thumb$motion', (tester) async {
+        final scheme = CompappTheme.light.colorScheme;
+        Widget at(Presence? value) => _host(
+          reduced ? _frozen(_switch(value: value)) : _switch(value: value),
+          background: scheme.surface,
+        );
+        await tester.pumpWidget(at(Presence.home));
+        await tester.pumpWidget(at(Presence.away));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.pumpWidget(at(null));
+        await tester.pump();
+
+        expect(find.text('Home'), findsOneWidget);
+        await tester.pumpAndSettle();
+        await expectNoThumb(tester, scheme);
+      });
+
+      testWidgets('another side chosen while the thumb is still coming in ends '
+          'with a whole thumb under it$motion', (tester) async {
+        final scheme = CompappTheme.light.colorScheme;
+        Widget at(Presence? value) => _host(
+          reduced ? _frozen(_switch(value: value)) : _switch(value: value),
+          background: scheme.surface,
+        );
+        await tester.pumpWidget(at(null));
+        await tester.pumpWidget(at(Presence.home));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.pumpWidget(at(Presence.away));
+        await tester.pumpAndSettle();
+
+        expect(await fill(tester, _away), isSameColorAs(scheme.primary));
+        expect(
+          await fill(tester, _home),
+          isSameColorAs(scheme.surfaceContainerLowest),
+        );
+      });
+
+      for (final (again, selected, other) in [
+        (Presence.home, _home, _away),
+        (Presence.away, _away, _home),
+      ]) {
+        testWidgets('choosing ${again.name} while the thumb is leaving home '
+            'brings a whole one in under it$motion', (tester) async {
+          final scheme = CompappTheme.light.colorScheme;
+          Widget at(Presence? value) => _host(
+            reduced ? _frozen(_switch(value: value)) : _switch(value: value),
+            background: scheme.surface,
+          );
+          await tester.pumpWidget(at(Presence.home));
+          await tester.pumpWidget(at(null));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 60));
+          await tester.pumpWidget(at(again));
+          await tester.pump();
+
+          expect(find.text('Home'), findsOneWidget, reason: 'no slide');
+          if (again == Presence.away) {
+            expect(
+              await fill(tester, _home),
+              isSameColorAs(scheme.surfaceContainerLowest),
+              reason: 'the leaving thumb is dropped',
+            );
+          }
+          await tester.pumpAndSettle();
+          expect(await fill(tester, selected), isSameColorAs(scheme.primary));
+          expect(
+            await fill(tester, other),
+            isSameColorAs(scheme.surfaceContainerLowest),
+          );
+        });
+      }
+    }
   });
 
   group('semantics', () {

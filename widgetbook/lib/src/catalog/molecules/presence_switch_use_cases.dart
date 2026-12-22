@@ -8,15 +8,16 @@ import 'package:compapp_design_widgetbook/src/support/story_support.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// One use case per side of the Molecules board (home selected and away
-/// selected), the disabled switch and the Clay its Glass becomes with reduce
-/// transparency, each over the four Air lights. The thumb moves on a spring,
-/// frozen here so the golden is deterministic.
+/// selected), the switch with no value yet, the disabled switch and the Clay
+/// its Glass becomes with reduce transparency, each over the four Air lights.
+/// The thumb moves on a spring, frozen here so the golden is deterministic.
 WidgetbookComponent buildPresenceSwitch() {
   return WidgetbookComponent(
     name: 'PresenceSwitch',
     useCases: [
       _playground(),
       for (final side in Presence.values) _fixed('switch-${side.name}', side),
+      _fixed('switch-unset', null),
       _fixed('switch-disabled', Presence.home, enabled: false),
       _fixed(
         'switch-${GlassLook.reduceTransparency.storyName}',
@@ -29,7 +30,7 @@ WidgetbookComponent buildPresenceSwitch() {
 
 WidgetbookUseCase _fixed(
   String name,
-  Presence side, {
+  Presence? side, {
   bool enabled = true,
   GlassLook look = GlassLook.glass,
 }) {
@@ -66,10 +67,11 @@ WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
     builder: (context) {
-      final value = context.enumKnob(
+      final value = context.enumKnobOrNull(
         'value',
         Presence.values,
         initial: Presence.home,
+        description: 'The selected side; none while it is not set',
       );
       final enabled = context.knobs.boolean(
         label: 'enabled',
@@ -100,7 +102,7 @@ WidgetbookUseCase _playground() {
 
       return barFrame(
         child: AirLightsBackdrop(
-          child: SeededState<Presence>(
+          child: SeededState<Presence?>(
             initial: value,
             builder: (context, current, onChanged) => PresenceSwitch(
               value: current,

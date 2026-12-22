@@ -1393,20 +1393,21 @@
       "playground": "Molecules/PresenceSwitch/playground",
       "path": "molecules/presence_switch.dart",
       "props": [
-        { "name": "value", "type": "Presence", "required": true, "default": "home or away: the selected side" },
-        { "name": "onChanged", "type": "ValueChanged<Presence>?", "required": true, "default": "called with the other side only; choosing the selected side does nothing; null disables the switch" },
+        { "name": "value", "type": "Presence?", "required": true, "default": "home or away: the selected side; null while it is not set: no thumb and neither side checked" },
+        { "name": "onChanged", "type": "ValueChanged<Presence>?", "required": true, "default": "called with a side that is not selected (either one without a value); choosing the selected side does nothing; null disables the switch" },
         { "name": "homeLabel", "type": "String", "required": true, "default": "label of the home side" },
         { "name": "awayLabel", "type": "String", "required": true, "default": "label of the away side" },
         { "name": "semanticLabel", "type": "String", "required": true, "default": "name of the group for assistive technology (\"Your presence\")" }
       ],
       "variants": ["switch"],
-      "states": ["home", "away", "disabled", "reduce-transparency"],
-      "semantics": "A radio group named by semanticLabel with two toggle buttons (homeLabel, awayLabel), exactly one checked and in a mutually exclusive group, each focusable and activated by tap, Enter and Space. The glyphs and the second drawing of each face (see notes) add nothing. The selected side is the only one under the iris thumb and both sides have their own glyph and label, so the state is never color alone. A null onChanged disables both sides: they take no tap, no focus and no key, and report not enabled while keeping their labels and which side is checked",
+      "states": ["home", "away", "unset", "disabled", "reduce-transparency"],
+      "semantics": "A radio group named by semanticLabel with two toggle buttons (homeLabel, awayLabel), the one of value checked (none without a value) and both in a mutually exclusive group, each focusable and activated by tap, Enter and Space. The glyphs and the second drawing of each face (see notes) add nothing. The selected side is the only one under the iris thumb and both sides have their own glyph and label, so the state is never color alone. A null onChanged disables both sides: they take no tap, no focus and no key, and report not enabled while keeping their labels and which side is checked",
       "key": "presence.switch, presence.switch.home, presence.switch.away",
       "notes": [
         "Glasshouse (Compapp-design#61, the Dashboard artboard): the track is Glass (GlassSurface), size.presence-switch (60) tall with a 4 px inset, and counts towards the three glass surfaces of a screen. The thumb is iris at either side with the nav-active glow and inner highlight, the label and glyph on it on-iris, the other side ink. The sides are Material TextButtons under the one thumb that moves. The glyph is size.glyph-action (20), the label font.label. Reduce transparency or high contrast: the track is Clay (a hairline, an outline with high contrast).",
         "The corner of the track is half of size.presence-switch (30): a pill while the sides sit side by side on one line, and the same 30 when they grow or stack at large text, so a pill never cuts into their labels. The sides are 52 tall with a concentric 26 corner. The Glass edge replaces the v1 outline border.",
-        "Motion: the thumb runs on spring.toggle (300 / 0.7, about 500 ms) through SpringMotion, on an unbounded controller so its small overshoot shows (the track clips it). With reduce motion it fades in place over the spring's reduced fade (150 ms): the old thumb fades out, the new one in, the faces cross-fade their colors, and nothing overshoots. Choosing the other side plays HapticFeedback.lightImpact before onChanged, so the app does not have to.",
+        "Motion: the thumb runs on spring.toggle (300 / 0.7, about 500 ms) through SpringMotion, on an unbounded controller so its small overshoot shows (the track clips it). With reduce motion it fades in place over the spring's reduced fade (150 ms): the old thumb fades out, the new one in, the faces cross-fade their colors, and nothing overshoots. Choosing a side that is not selected plays HapticFeedback.lightImpact before onChanged, so the app does not have to.",
+        "Without a value (the person has not said yet) both faces are drawn as the unselected one (ink, muted when disabled), with no thumb and no glow, at the same size. The first choice brings the thumb in under its side: it fades in and grows from motion.pop-from-scale on spring.toggle, and never slides from the other side. A value that goes back to null (a send that failed) plays it in reverse under the side it had. A change of side while the thumb is still arriving slides a whole thumb. With reduce motion it only fades, over the reduced fade. The artboard draws no unset state.",
         "While the thumb slides every label and glyph is drawn twice, in ink clipped to what is outside the thumb and in the on-color clipped to the thumb, so no color is blended and every pixel reads on every frame. At rest and during the reduced fade each face is drawn once. The second drawing is excluded from semantics, pointer and focus. Each face sets its own text style, so a line limit, an italic or an underline around the switch does not change a label while the thumb slides.",
         "Disabled (a null onChanged) is not dimmed by opacity, which would wash the labels out: the thumb is the muted ink (onSurfaceVariant) with no glow at either value, so the selected side is still the only one under a filled thumb, its label and glyph are surfaceContainerLowest (4.5:1 on the thumb) and the other side is the muted ink (4.5:1 on Glass and Clay). The thumb still slides when the value changes from outside, which is how the app shows the side it is sending.",
         "The contract names a Presence type: it is a new two-value enum (home, away) because MemberStatus also has invited and unknown."
@@ -1414,6 +1415,7 @@
       "stories": [
         "Molecules/PresenceSwitch/switch-home",
         "Molecules/PresenceSwitch/switch-away",
+        "Molecules/PresenceSwitch/switch-unset",
         "Molecules/PresenceSwitch/switch-disabled",
         "Molecules/PresenceSwitch/switch-reduce-transparency"
       ]
