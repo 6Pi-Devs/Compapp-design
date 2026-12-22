@@ -111,6 +111,7 @@ abstract final class CompappTheme {
       popupMenuTheme: SurfaceThemes.popupMenu(colorScheme, textTheme),
       datePickerTheme: SurfaceThemes.datePicker(colorScheme),
       timePickerTheme: SurfaceThemes.timePicker(colorScheme),
+      tooltipTheme: SurfaceThemes.tooltip(colorScheme, textTheme),
       dividerTheme: SurfaceThemes.divider(colorScheme),
       extensions: [colors],
     );

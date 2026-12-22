@@ -1,0 +1,42 @@
+import 'package:compapp_design/src/foundation/render_title_buttons.dart';
+import 'package:flutter/widgets.dart';
+
+/// Lays out a leading widget, a title and a trailing one in a row, the title
+/// taking the width the other two leave. The trailing one moves to a row of
+/// its own under them, at the end, when [stacked] is set or the longest word
+/// of the title does not fit between the two, so a word is not broken to make
+/// room for it. A `Row` cannot ask that, and a `LayoutBuilder` cannot answer
+/// the intrinsic sizes the golden harness measures, so this render object
+/// does.
+class TitleButtons extends MultiChildRenderObjectWidget {
+  new({
+    required Widget leading,
+    required Widget title,
+    required Widget trailing,
+    required this.stacked,
+    required this.spacing,
+    required this.textDirection,
+    super.key,
+  }) : super(children: [leading, title, trailing]);
+
+  final bool stacked;
+
+  /// The gap between two of them, sideways and between the two rows.
+  final double spacing;
+  final TextDirection textDirection;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderTitleButtons(stacked, spacing, textDirection);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderTitleButtons renderObject,
+  ) {
+    renderObject
+      ..stacked = stacked
+      ..spacing = spacing
+      ..textDirection = textDirection;
+  }
+}

@@ -1,0 +1,77 @@
+import 'package:compapp_design/src/foundation/title_buttons.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _leading = Key('leading');
+const _title = Key('title');
+const _trailing = Key('trailing');
+
+// The test font draws every glyph as a square of the font size.
+Widget _host(
+  String title, {
+  double width = 200,
+  bool stacked = false,
+  TextDirection direction = TextDirection.ltr,
+}) => Directionality(
+  textDirection: direction,
+  child: Align(
+    alignment: Alignment.topLeft,
+    child: SizedBox(
+      width: width,
+      child: TitleButtons(
+        stacked: stacked,
+        spacing: 10,
+        textDirection: direction,
+        leading: const SizedBox(key: _leading, width: 40, height: 40),
+        title: Text(title, key: _title, style: const TextStyle(fontSize: 10)),
+        trailing: const SizedBox(key: _trailing, width: 60, height: 40),
+      ),
+    ),
+  ),
+);
+
+void main() {
+  testWidgets('the title takes the width between the two, centred', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host('ab cd'));
+
+    expect(
+      tester.getRect(find.byKey(_title)),
+      const Rect.fromLTWH(50, 15, 80, 10),
+    );
+    expect(tester.getTopLeft(find.byKey(_trailing)), const Offset(140, 0));
+  });
+
+  testWidgets('the trailing child goes under, at the end, when stacked or '
+      'when a word does not fit between the two', (tester) async {
+    for (final host in [_host('ab', stacked: true), _host('abcdefghij')]) {
+      await tester.pumpWidget(host);
+
+      expect(tester.getSize(find.byKey(_title)).width, 150);
+      expect(tester.getTopLeft(find.byKey(_trailing)), const Offset(140, 50));
+      expect(tester.getSize(find.byType(TitleButtons)).height, 90);
+    }
+  });
+
+  testWidgets('mirrors in right-to-left text', (tester) async {
+    await tester.pumpWidget(_host('ab', direction: TextDirection.rtl));
+
+    expect(tester.getTopLeft(find.byKey(_leading)).dx, 160);
+    expect(tester.getTopLeft(find.byKey(_title)).dx, 70);
+    expect(tester.getTopLeft(find.byKey(_trailing)).dx, 0);
+  });
+
+  testWidgets('dry layout and intrinsics agree with the real layout', (
+    tester,
+  ) async {
+    for (final title in ['ab cd', 'abcdefghij']) {
+      await tester.pumpWidget(_host(title));
+      final box = tester.renderObject<RenderBox>(find.byType(TitleButtons));
+
+      expect(box.getDryLayout(const BoxConstraints(maxWidth: 200)), box.size);
+      expect(box.getMinIntrinsicHeight(200), box.size.height);
+      expect(box.getMaxIntrinsicHeight(200), box.size.height);
+    }
+  });
+}
