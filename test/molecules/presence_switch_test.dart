@@ -1945,6 +1945,69 @@ void main() {
       expectNoMidWordBreaks(tester, find.text(away));
     });
   });
+
+  group('beside the knock button on a phone', () {
+    setUpAll(loadBundledFonts);
+
+    // A 390 wide screen less the page padding, the gap and the knock button.
+    const width =
+        390 - 2 * AppSpacing.lg - AppSpacing.md - AppSizes.presenceSwitch;
+    final line = AppTypography.label.fontSize! * AppTypography.label.height!;
+
+    for (final (language, home, away) in [
+      ('Spanish', 'Estoy en casa', 'Estoy fuera'),
+      ('English', "I'm home", "I'm away"),
+    ]) {
+      testWidgets('each label takes one line in $language', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _switch(home: home, away: away),
+            width: width,
+          ),
+        );
+
+        for (final label in [home, away]) {
+          expect(
+            tester.getSize(find.text(label)).height,
+            moreOrLessEquals(line),
+            reason: label,
+          );
+        }
+        expect(tester.getSize(_track).height, AppSizes.presenceSwitch);
+        expect(tester.getRect(_home).top, tester.getRect(_away).top);
+      });
+
+      testWidgets('each label stays whole at large text in $language', (
+        tester,
+      ) async {
+        for (final scale in [1.3, 1.5, 2.0]) {
+          await tester.pumpWidget(
+            _host(
+              _switch(home: home, away: away),
+              width: width,
+              textScale: scale,
+            ),
+          );
+
+          expect(tester.takeException(), isNull, reason: 'at ${scale}x');
+          for (final (label, side) in [(home, _home), (away, _away)]) {
+            final text = tester.getRect(find.text(label));
+            final bounds = tester.getRect(side);
+            expect(
+              bounds.expandToInclude(text),
+              bounds,
+              reason: '$label at ${scale}x',
+            );
+            expectNoMidWordBreaks(
+              tester,
+              find.text(label),
+              reason: 'at ${scale}x',
+            );
+          }
+        }
+      });
+    }
+  });
 }
 
 /// Whether [pixel] is within [distance] of one of [targets], in the cube of

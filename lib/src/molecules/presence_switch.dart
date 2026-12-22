@@ -70,6 +70,10 @@ import 'package:material_ui/material_ui.dart';
 /// outside and the thumb slides to it, as the app does while it sends the new
 /// side.
 ///
+/// Inside a side the padding and the gap after the glyph are tight, so a short
+/// phrase such as "Estoy en casa" keeps to one line beside `KnockButton` on a
+/// 390 wide phone.
+///
 /// Both sides grow together with large text: the labels wrap by word and
 /// nothing is clamped. The sides share the width equally while the longest
 /// word of each fits its half, and when one does not they stack, each as wide
@@ -269,13 +273,16 @@ class _Face extends StatelessWidget {
       style: AppTypography.label,
       textAlign: TextAlign.center,
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xs,
+          vertical: AppSpacing.sm,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             AppIcon(icon, size: AppSizes.glyphAction, color: color),
-            const SizedBox(width: AppSpacing.sm),
+            const SizedBox(width: AppSpacing.xs),
             Flexible(
               child: Text(
                 label,
