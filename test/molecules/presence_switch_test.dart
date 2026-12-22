@@ -38,15 +38,15 @@ Finder get _away => find.byKey(const Key('presence.switch.away'));
 Finder _icon(Finder side) =>
     find.descendant(of: side, matching: find.byType(AppIcon));
 
-/// A point inside a side that is neither its label nor its glyph: the left
-/// padding of the side, one pixel in from its edge.
+/// A point inside a side that is neither its label nor its glyph while the face
+/// is narrower than the side: just in from its left edge.
 Offset _fillProbe(WidgetTester tester, Finder side) {
   final box = tester.getRect(find.byKey(hostBoundaryKey));
   final rect = tester.getRect(side);
   return Offset(rect.left + 3 - box.left, rect.center.dy - box.top);
 }
 
-/// The color painted at the left padding of [side]: its fill.
+/// The color painted near the left edge of [side]: its fill.
 Future<Color> fill(WidgetTester tester, Finder side) =>
     paintedColorAt(tester, hostBoundaryKey, _fillProbe(tester, side));
 
@@ -643,7 +643,7 @@ void main() {
               'stacked, right to left',
               TextDirection.rtl,
               2,
-              'Disponible',
+              'Conectado',
               'Fuera',
               true,
             ),
@@ -1944,6 +1944,71 @@ void main() {
       expectNoMidWordBreaks(tester, find.text(home));
       expectNoMidWordBreaks(tester, find.text(away));
     });
+  });
+
+  group('beside the knock button on a phone', () {
+    setUpAll(loadBundledFonts);
+
+    // A 390 wide screen less the page padding, the gap and the knock button.
+    const width =
+        390 - 2 * AppSpacing.lg - AppSpacing.md - AppSizes.presenceSwitch;
+    final line = AppTypography.label.fontSize! * AppTypography.label.height!;
+
+    for (final (language, home, away) in [
+      ('Spanish', 'Estoy en casa', 'Estoy fuera'),
+      ('English', "I'm home", "I'm away"),
+    ]) {
+      testWidgets('each label takes one line in $language', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _switch(home: home, away: away),
+            width: width,
+          ),
+        );
+
+        for (final (label, side) in [(home, _home), (away, _away)]) {
+          final text = tester.getRect(find.text(label));
+          expect(text.height, moreOrLessEquals(line), reason: label);
+          expect(
+            text.left - tester.getRect(_icon(side)).right,
+            moreOrLessEquals(AppSpacing.sm),
+            reason: label,
+          );
+        }
+        expect(tester.getSize(_track).height, AppSizes.presenceSwitch);
+        expect(tester.getRect(_home).top, tester.getRect(_away).top);
+      });
+
+      testWidgets('each label stays whole at large text in $language', (
+        tester,
+      ) async {
+        for (final scale in [1.3, 1.5, 2.0]) {
+          await tester.pumpWidget(
+            _host(
+              _switch(home: home, away: away),
+              width: width,
+              textScale: scale,
+            ),
+          );
+
+          expect(tester.takeException(), isNull, reason: 'at ${scale}x');
+          for (final (label, side) in [(home, _home), (away, _away)]) {
+            final text = tester.getRect(find.text(label));
+            final bounds = tester.getRect(side);
+            expect(
+              bounds.expandToInclude(text),
+              bounds,
+              reason: '$label at ${scale}x',
+            );
+            expectNoMidWordBreaks(
+              tester,
+              find.text(label),
+              reason: 'at ${scale}x',
+            );
+          }
+        }
+      });
+    }
   });
 }
 
