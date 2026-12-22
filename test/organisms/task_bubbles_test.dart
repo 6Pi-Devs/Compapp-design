@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:compapp_design/compapp_design.dart';
@@ -164,6 +165,58 @@ void main() {
     }
   });
 
+  _testTall('one to five bubbles of any size fill the box from top to '
+      'bottom, with no overlap', (tester) async {
+    const mixes = [
+      [0, 0, 0, 0, 0],
+      [14, 14, 14, 14, 14],
+      [14, 1, 7, 0, 10],
+      [0, 3, 14, 5, 12],
+    ];
+    for (final days in mixes) {
+      for (var count = 1; count <= days.length; count++) {
+        final reason = '${days.take(count).toList()}';
+        await tester.pumpWidget(host(const SizedBox()));
+        await tester.pumpWidget(
+          host(
+            _bubbles([
+              for (var i = 0; i < count; i++) _task('$i', days: days[i]),
+            ]),
+          ),
+        );
+
+        final box = tester.getRect(find.byType(TaskBubbles));
+        final rects = [
+          for (var i = 0; i < count; i++) tester.getRect(_bubble('$i')),
+        ];
+        expect(
+          rects.map((r) => r.top).reduce(math.min),
+          closeTo(box.top, 0.01),
+          reason: reason,
+        );
+        expect(
+          rects.map((r) => r.bottom).reduce(math.max),
+          closeTo(
+            tester.getTopLeft(find.text(_captionText)).dy - AppSpacing.md,
+            0.01,
+          ),
+          reason: reason,
+        );
+        for (var i = 0; i < count; i++) {
+          expect(rects[i].left, greaterThanOrEqualTo(box.left - 0.01));
+          expect(rects[i].right, lessThanOrEqualTo(box.right + 0.01));
+          for (var j = i + 1; j < count; j++) {
+            expect(
+              (rects[i].center - rects[j].center).distance,
+              greaterThanOrEqualTo((rects[i].width + rects[j].width) / 2 - 0.1),
+              reason: reason,
+            );
+          }
+        }
+      }
+    }
+  });
+
   _testTall('the age words are drawn inside their bubble', (tester) async {
     await tester.pumpWidget(host(_bubbles(_three())));
 
@@ -320,6 +373,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(_bubble('a'), findsNothing);
       expect(find.byType(TaskBubbles), findsOneWidget);
+    });
+
+    _testTall('the caption does not jump when the pop of the lowest bubble '
+        'ends', (tester) async {
+      final items = [for (var i = 0; i < 5; i++) _task('$i', days: 14)];
+      await tester.pumpWidget(host(_removingOnPop(items, [])));
+      final lowest = items
+          .map((item) => item.id)
+          .reduce(
+            (a, b) => _centre(tester, a).dy > _centre(tester, b).dy ? a : b,
+          );
+      double captionTop() => tester.getTopLeft(find.text(_captionText)).dy;
+      final start = captionTop();
+
+      await tester.tap(_bubble(lowest));
+      await tester.pump();
+      await tester.pump(AppMotion.bubblePop * 0.99);
+      final held = captionTop();
+      expect(
+        held,
+        closeTo(start, 0.01),
+        reason: 'it makes room for the popping bubble',
+      );
+
+      await tester.pump(AppMotion.bubblePop * 0.02);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(_bubble(lowest), findsNothing);
+      expect(captionTop(), closeTo(held, 10));
+
+      await tester.pumpAndSettle();
+      expect(captionTop(), lessThan(held - 50));
     });
 
     _testTall('the last task dropped in the frame of its tap still pops', (

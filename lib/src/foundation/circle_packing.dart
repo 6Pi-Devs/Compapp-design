@@ -20,8 +20,10 @@ import 'package:compapp_design/src/foundation/packed_circle.dart';
 /// feasible: the circles must fit, with their total area comfortably below the
 /// area of the box (under about a third of it) and none wider than the box.
 /// Sizes and tolerances are in logical pixels. Settling is bounded: after
-/// [maxSteps] steps the packing is settled whatever its state, which only an
-/// infeasible input can reach.
+/// [maxSteps] steps the packing is settled whatever its state. A feasible input
+/// whose circles are still wedged between the walls there is parted in that
+/// last step by moving them along one axis; only an infeasible one stays
+/// overlapped.
 class CirclePacking {
   /// Starts a packing of [items] in a box of [width] by [height], from
   /// positions seeded by [seed]. The ids must be unique, the diameters and the
@@ -39,8 +41,7 @@ class CirclePacking {
   static const maxItems = 5;
 
   /// The steps after which a packing is settled, however it stands. At 60
-  /// steps per second it is 5 seconds, and feasible inputs settle well
-  /// before it.
+  /// steps per second it is 5 seconds.
   static const maxSteps = 300;
 
   /// The largest overlap of two circles in a settled layout.
@@ -54,6 +55,7 @@ class CirclePacking {
   static const _pull = 0.1;
   static const _iterations = 4;
   static const _polishPasses = 24;
+  static const _lastPolishPasses = 300;
   static const _relaxation = 0.8;
   static const _minStartGap = 1.0;
   static const _startTries = 8;
@@ -134,14 +136,67 @@ class CirclePacking {
       _contain();
     }
     final atRest = _isAtRest();
-    if (atRest) {
-      for (var pass = 0; pass < _polishPasses && !_isPacked(); pass++) {
+    final last = _stepCount >= maxSteps;
+    if (atRest || last) {
+      // No step follows the last one, so it polishes until nothing overlaps.
+      final passes = last ? _lastPolishPasses : _polishPasses;
+      for (var pass = 0; pass < passes && !_isPacked(); pass++) {
         _separate();
         _contain();
       }
+      if (last && !_isPacked()) _unwedge();
     }
-    _settled = _stepCount >= maxSteps || (atRest && _isPacked());
+    _settled = last || (atRest && _isPacked());
     return true;
+  }
+
+  /// The passes push wedged circles into the walls and barely part them, so
+  /// this solves one axis exactly: the vertical one, else the horizontal one.
+  void _unwedge() {
+    if (!_part(along: _y, across: _x, extent: height)) {
+      _part(along: _x, across: _y, extent: width);
+    }
+  }
+
+  /// Parts the circles along one axis, keeping their order on it and their
+  /// place on the other: each is pushed past those before it, then pulled back
+  /// inside the far wall. Moves nothing and returns false if they do not fit.
+  bool _part({
+    required Float64List along,
+    required Float64List across,
+    required double extent,
+  }) {
+    final order = [for (var i = 0; i < _ids.length; i++) i]
+      ..sort(
+        (a, b) => along[a] == along[b] ? a - b : along[a].compareTo(along[b]),
+      );
+    final moved = Float64List.fromList(along);
+    for (var k = 1; k < order.length; k++) {
+      final i = order[k];
+      for (final j in order.take(k)) {
+        final gap = _gapAlong(i, j, across);
+        if (gap > 0) moved[i] = math.max(moved[i], moved[j] + gap);
+      }
+    }
+    for (var k = order.length - 1; k >= 0; k--) {
+      final i = order[k];
+      moved[i] = math.min(moved[i], extent - _radius[i]);
+      for (final j in order.skip(k + 1)) {
+        final gap = _gapAlong(i, j, across);
+        if (gap > 0) moved[i] = math.min(moved[i], moved[j] - gap);
+      }
+      if (moved[i] < _radius[i] - 1e-9) return false;
+    }
+    along.setAll(0, moved);
+    return true;
+  }
+
+  /// How far apart two circles must be on one axis not to overlap, given where
+  /// they are on the other: zero if they clear each other there already.
+  double _gapAlong(int i, int j, Float64List across) {
+    final reach = _radius[i] + _radius[j];
+    final offset = across[i] - across[j];
+    return math.sqrt(math.max(0, reach * reach - offset * offset));
   }
 
   void _separate() {

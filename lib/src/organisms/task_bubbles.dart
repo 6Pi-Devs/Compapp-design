@@ -5,7 +5,6 @@ import 'dart:ui' show lerpDouble;
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/foundation/circle_packing.dart';
 import 'package:compapp_design/src/foundation/circle_packing_item.dart';
-import 'package:compapp_design/src/foundation/packed_circle.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:compapp_design/src/foundation/spring_motion.dart';
 import 'package:compapp_design/src/foundation/text_scale.dart';
@@ -29,7 +28,8 @@ import 'package:material_ui/material_ui.dart';
 /// ember-ink, and a button named by its `semanticLabel`, which holds the full
 /// name. The bubbles are packed in a box as wide as [width] by
 /// `CirclePacking`, in a layout that depends only on the bubbles and the
-/// width.
+/// width. At rest the box is as tall as the packed bubbles: the topmost one
+/// touches its top and the lowest one its bottom.
 ///
 /// A tap swells the bubble, pops it in a burst of ember particles and fades
 /// it over `motion.bubble-pop` (420 ms), plays a medium haptic and reports
@@ -244,25 +244,32 @@ class _TaskBubblesState extends State<TaskBubbles>
       _fromHeight = _toHeight = 0;
       return;
     }
-    final height = _boxHeight(signature, widget.width);
     final circles = CirclePacking.layout(
       items: [for (final (id, d) in signature) CirclePackingItem(id, d)],
       width: widget.width,
-      height: height,
+      height: _packingHeight(signature, widget.width),
     );
-    _to = {for (final circle in circles) circle.id: _centreOf(circle)};
-    _toHeight = height;
+    final top = circles.map((c) => c.y - c.diameter / 2).reduce(math.min);
+    final bottom = circles.map((c) => c.y + c.diameter / 2).reduce(math.max);
+    _to = {for (final c in circles) c.id: Offset(c.x, c.y - top)};
+    _toHeight = bottom - top;
     if (!animate || now.isEmpty) {
       _from = _to;
       _fromHeight = _toHeight;
       _reflow.value = 1;
       return;
     }
-    _from = {for (final id in _to.keys) id: now[id] ?? _to[id]!};
-    _fromHeight = nowHeight;
     for (final id in _to.keys) {
       if (!previousIds.contains(id)) _appear(id);
     }
+    _springFrom({
+      for (final id in _to.keys) id: now[id] ?? _to[id]!,
+    }, nowHeight);
+  }
+
+  void _springFrom(Map<String, Offset> centres, double height) {
+    _from = centres;
+    _fromHeight = height;
     _reflow.value = 0;
     unawaited(
       SpringMotion.animateTo(
@@ -274,7 +281,7 @@ class _TaskBubblesState extends State<TaskBubbles>
     );
   }
 
-  static double _boxHeight(List<(String, double)> signature, double width) {
+  static double _packingHeight(List<(String, double)> signature, double width) {
     var area = 0.0;
     var largest = 0.0;
     for (final (_, d) in signature) {
@@ -284,14 +291,15 @@ class _TaskBubblesState extends State<TaskBubbles>
     return math.max(largest, _boxPerBubbleArea * area / width);
   }
 
-  static Offset _centreOf(PackedCircle circle) => Offset(circle.x, circle.y);
-
   Map<String, Offset> _centresAt(double t) => {
     for (final MapEntry(key: id, value: to) in _to.entries)
       id: Offset.lerp(_from[id] ?? to, to, t)!,
   };
 
   double _heightAt(double t) => lerpDouble(_fromHeight, _toHeight, t)!;
+
+  /// The height of the box now, held open for the bubbles that are leaving.
+  double get _boxHeight => math.max(_heightAt(_reflow.value), _leavingBottom);
 
   void _appear(String id) {
     final controller = AnimationController.unbounded(vsync: this);
@@ -329,6 +337,7 @@ class _TaskBubblesState extends State<TaskBubbles>
   void _popEnded(String id, AnimationController controller) {
     if (!mounted || _pops[id] != controller) return;
     final kept = widget.items.any((item) => item.id == id);
+    final height = _boxHeight;
     setState(() {
       _pops.remove(id);
       _leaving.remove(id);
@@ -337,6 +346,8 @@ class _TaskBubblesState extends State<TaskBubbles>
         _appear(id);
       }
     });
+    // The room held for the bubble that left closes on a spring.
+    if (_boxHeight < height) _springFrom(_centresAt(_reflow.value), height);
     WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
   }
 
@@ -457,7 +468,7 @@ class _TaskBubblesState extends State<TaskBubbles>
             }
             return SizedBox(
               width: widget.width,
-              height: math.max(_heightAt(_reflow.value), _leavingBottom),
+              height: _boxHeight,
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
