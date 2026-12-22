@@ -138,6 +138,25 @@ void main() {
     expect(_rect(tester, 'title').top, greaterThanOrEqualTo(action.bottom));
   });
 
+  testWidgets('at its minimum width no word of the action breaks', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(title: 'abcdefghijk', action: 'uvwxyzuvwx'));
+    final box = tester.renderObject<RenderBox>(find.byType(TitleAction));
+    final width = box.getMinIntrinsicWidth(double.infinity);
+    expect(width, _before + 100);
+
+    await tester.pumpWidget(
+      _host(title: 'abcdefghijk', action: 'uvwxyzuvwx', width: width),
+    );
+
+    expect(
+      _rect(tester, 'action'),
+      const Rect.fromLTWH(_before, 15, 100, _fontSize),
+    );
+    expect(_rect(tester, 'title').top, 40 + _leadingSpacing);
+  });
+
   testWidgets('answers intrinsic sizes and a loose width', (tester) async {
     await tester.pumpWidget(
       Directionality(

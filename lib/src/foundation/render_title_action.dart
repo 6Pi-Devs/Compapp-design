@@ -99,7 +99,13 @@ class RenderTitleAction extends RenderBox
         _title.getMinIntrinsicWidth(double.infinity) >
         shared.title + precisionErrorTolerance;
     // Only the title moves: the action keeps its width, so it does not reach
-    // further over the Air.
+    // further over the Air than its longest word needs.
+    final actionWidth = under
+        ? math.max(
+            shared.action,
+            math.min(room, _action.getMinIntrinsicWidth(double.infinity)),
+          )
+        : shared.action;
     final titleWidth = under ? maxWidth : shared.title;
     final title = layoutChild(
       _title,
@@ -107,7 +113,7 @@ class RenderTitleAction extends RenderBox
     );
     final action = layoutChild(
       _action,
-      BoxConstraints.tightFor(width: shared.action),
+      BoxConstraints.tightFor(width: actionWidth),
     );
 
     final width = maxWidth.isFinite
