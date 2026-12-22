@@ -10,6 +10,7 @@ import 'package:compapp_design/src/foundation/title_buttons.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/member_view.dart';
 import 'package:compapp_design/src/models/top_bar_action.dart';
+import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
@@ -527,8 +528,15 @@ class AppTopBar extends StatelessWidget {
               action: TextButton(
                 key: const Key('topBar.action'),
                 onPressed: onAction,
-                style: const ButtonStyle(
-                  textStyle: WidgetStatePropertyAll(AppTypography.labelSm),
+                style: ButtonStyle(
+                  textStyle: const WidgetStatePropertyAll(
+                    AppTypography.labelSm,
+                  ),
+                  foregroundColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.disabled)
+                        ? Theme.of(context).colorScheme.onSurfaceVariant
+                        : context.appColors.irisDeep,
+                  ),
                 ),
                 child: Semantics(
                   sortKey: const OrdinalSortKey(2),

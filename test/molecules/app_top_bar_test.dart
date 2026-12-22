@@ -175,6 +175,17 @@ void main() {
       }
     });
 
+    testWidgets('the text action is iris-deep, readable on every Air light', (
+      tester,
+    ) async {
+      await tester.pumpWidget(barHost(_pushed()));
+
+      final action = tester.renderObject<RenderParagraph>(
+        find.text('Mark all as read'),
+      );
+      expect(action.text.style?.color, AppColors.light.irisDeep);
+    });
+
     testWidgets('a null onAction disables the action', (tester) async {
       await tester.pumpWidget(barHost(_pushed(onAction: null)));
 
