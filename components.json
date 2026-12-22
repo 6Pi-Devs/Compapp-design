@@ -199,6 +199,9 @@
         { "name": "textCapitalization", "type": "TextCapitalization", "required": false, "default": "none" },
         { "name": "textInputAction", "type": "TextInputAction?", "required": false },
         { "name": "autofillHints", "type": "Iterable<String>?", "required": false },
+        { "name": "inputFormatters", "type": "List<TextInputFormatter>?", "required": false },
+        { "name": "prefixText", "type": "String?", "required": false },
+        { "name": "suffixText", "type": "String?", "required": false },
         { "name": "enabled", "type": "bool", "required": false, "default": "true" },
         { "name": "readOnly", "type": "bool", "required": false, "default": "false" },
         { "name": "autofocus", "type": "bool", "required": false, "default": "false" },
@@ -209,7 +212,7 @@
       ],
       "variants": ["text", "password"],
       "states": ["default", "filled", "focus", "error", "error-focus", "disabled"],
-      "semantics": "One text field node named by the visible label, with the hint and value; invalid when errorText is set, and the error is a live region; announced read-only when readOnly. The show/hide toggle of password is a button named by the label of its next action",
+      "semantics": "One text field node named by the visible label, followed by prefixText and suffixText, with the hint and value; invalid when errorText is set, and the error is a live region; announced read-only when readOnly. The show/hide toggle of password is a button named by the label of its next action",
       "key": "field.<name>",
       "stories": [
         "Atoms/AppTextField/text-default",
@@ -218,6 +221,7 @@
         "Atoms/AppTextField/text-error",
         "Atoms/AppTextField/text-error-focus",
         "Atoms/AppTextField/text-disabled",
+        "Atoms/AppTextField/text-money",
         "Atoms/AppTextField/password-default",
         "Atoms/AppTextField/password-filled",
         "Atoms/AppTextField/password-focus",
@@ -226,7 +230,8 @@
         "Atoms/AppTextField/password-disabled"
       ],
       "notes": [
-        "Glasshouse (Compapp-design#58): the field sits on Clay (ClayDecoration: the clay fill and its soft violet shadow, sunken when disabled) with radius.row (26), and keeps its outline boundary (3:1) from the input decoration theme, where the Tasks artboard draws a 1.5 line border. It gets no press feedback: the artboards give it none, and a field that shrinks under the finger would move the caret it places."
+        "Glasshouse (Compapp-design#58): the field sits on Clay (ClayDecoration: the clay fill and its soft violet shadow, sunken when disabled) with radius.row (26), and keeps its outline boundary (3:1) from the input decoration theme, where the Tasks artboard draws a 1.5 line border. It gets no press feedback: the artboards give it none, and a field that shrinks under the finger would move the caret it places.",
+        "prefixText and suffixText (Compapp-app#549) are the decoration's prefix and suffix widgets in the muted body style, shown also on an empty field without focus. Material would read each as a node of its own, so they are excluded and named in the field's label. The suffix sits at the end of the field, before the reveal toggle, not beside the last typed character. Which characters an amount takes is the app's formatter: the text-money story only shows one."
       ]
     },
     {

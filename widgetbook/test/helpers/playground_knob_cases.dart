@@ -195,6 +195,21 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<AppTextField>(t).concealSemanticLabel, 'Zed'),
     ),
     KnobCase(
+      'inputFormatters',
+      'true',
+      (t) => expect(_widget<AppTextField>(t).inputFormatters, isNotNull),
+    ),
+    KnobCase(
+      'prefixText',
+      'Zed',
+      (t) => expect(_widget<AppTextField>(t).prefixText, 'Zed'),
+    ),
+    KnobCase(
+      'suffixText',
+      'Zed',
+      (t) => expect(_widget<AppTextField>(t).suffixText, 'Zed'),
+    ),
+    KnobCase(
       'keyboardType',
       'number',
       (t) =>

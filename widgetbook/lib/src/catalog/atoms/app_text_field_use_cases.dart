@@ -3,6 +3,7 @@ import 'package:compapp_design_widgetbook/src/catalog/use_case_paths.dart';
 import 'package:compapp_design_widgetbook/src/support/localized_sample.dart';
 import 'package:compapp_design_widgetbook/src/support/playground_knobs.dart';
 import 'package:compapp_design_widgetbook/src/support/story_support.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
@@ -12,7 +13,8 @@ import 'package:widgetbook/widgetbook.dart';
 /// on a focused field, error-focus is an error on a focused field (a
 /// danger-soft ring around the red border), and error and disabled are as
 /// named. Focus uses a focus node that reports focus (see [FocusedNodeHost]),
-/// so every golden scenario shows the focused look.
+/// so every golden scenario shows the focused look. Money is an amount with a
+/// fixed currency sign, filtered to digits and one decimal separator.
 WidgetbookComponent buildAppTextField() {
   return WidgetbookComponent(
     name: 'AppTextField',
@@ -25,7 +27,35 @@ WidgetbookComponent buildAppTextField() {
             builder: (context) => _frame(context, password, state),
           ),
       ],
+      WidgetbookUseCase(name: 'text-money', builder: _money),
     ],
+  );
+}
+
+/// Digits and one decimal separator, a comma or a point. An edit that breaks
+/// that is refused as a whole, so what was typed before stays.
+final List<TextInputFormatter> _amountFormatters = [
+  TextInputFormatter.withFunction(
+    (oldValue, newValue) =>
+        _amount.hasMatch(newValue.text) ? newValue : oldValue,
+  ),
+];
+
+final _amount = RegExp(r'^\d*([.,]\d*)?$');
+
+Widget _money(BuildContext context) {
+  return useCaseFrame(
+    child: TextControllerHost(
+      text: context.sample(en: '12.50', es: '12,50'),
+      builder: (context, controller) => AppTextField(
+        label: context.sample(en: 'Amount', es: 'Importe'),
+        controller: controller,
+        hint: context.sample(en: '0.00', es: '0,00'),
+        suffixText: '€',
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: _amountFormatters,
+      ),
+    ),
   );
 }
 
@@ -212,6 +242,12 @@ WidgetbookUseCase _playground() {
         label: 'autofocus',
         description: 'Takes focus on every rebuild: turn it off to edit knobs',
       );
+      final filtered = context.knobs.boolean(
+        label: 'inputFormatters',
+        description: 'Digits and one decimal separator',
+      );
+      final prefixText = context.textKnobOrNull('prefixText', null);
+      final suffixText = context.textKnobOrNull('suffixText', null);
       final titleLabel = context.knobs.boolean(
         label: 'titleLabel',
         description: 'Draws the label in the Title style',
@@ -241,6 +277,9 @@ WidgetbookUseCase _playground() {
               textCapitalization: capitalization,
               textInputAction: action,
               autofillHints: autofill == null ? null : [autofill.hint],
+              inputFormatters: filtered ? _amountFormatters : null,
+              prefixText: prefixText,
+              suffixText: suffixText,
               enabled: enabled,
               readOnly: readOnly,
               autofocus: autofocus,
