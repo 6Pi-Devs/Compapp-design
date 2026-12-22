@@ -22,6 +22,24 @@ Map<String, List<double>> _mixes(int count) => {
   'waiting': [for (var i = 0; i < count; i++) _waiting(1 + i * 29 ~/ 4)],
 };
 
+/// The height of the box TaskBubbles gives [diameters] at [width]: three times
+/// their area.
+double _bubbleBoxHeight(List<double> diameters, double width) =>
+    3 * diameters.fold(0, (area, d) => area + math.pi * d * d / 4) / width;
+
+void _expectBubblesPacked(List<double> diameters, double width, String ids) {
+  final height = _bubbleBoxHeight(diameters, width);
+  final circles = CirclePacking.layout(
+    items: [
+      for (var i = 0; i < diameters.length; i++)
+        CirclePackingItem('${ids}_$i', diameters[i]),
+    ],
+    width: width,
+    height: height,
+  );
+  _expectPacked(circles, width, height);
+}
+
 List<CirclePackingItem> _items(List<double> diameters, {int from = 0}) => [
   for (var i = 0; i < diameters.length; i++)
     CirclePackingItem('c${i + from}', diameters[i]),
@@ -84,6 +102,44 @@ void main() {
         }
       });
     }
+
+    test('has no overlap with large circles that reach the step cap', () {
+      const diameters = <double>[190, 190, 155, 190, 190];
+      const width = 320.0;
+      final height = _bubbleBoxHeight(diameters, width);
+
+      final packing = _packing(_items(diameters), box: (width, height));
+      _settle(packing);
+
+      expect(packing.stepCount, CirclePacking.maxSteps);
+      _expectPacked(packing.circles, width, height);
+    });
+
+    test('parts circles wedged level between the walls', () {
+      _expectBubblesPacked([190, 190, 190], 379, '87031');
+      _expectBubblesPacked([155, 120, 190, 155, 190], 374, '50');
+      _expectBubblesPacked([185, 180, 185, 120], 288, '8');
+    });
+
+    test('parts wedged circles sideways when a column does not fit', () {
+      _expectBubblesPacked([130, 130, 130], 460, '430511');
+    });
+
+    test('has no overlap with bubbles at any phone width', () {
+      const mixes = <List<double>>[
+        [190, 190, 190],
+        [190, 190, 180],
+        [185, 180, 185, 120],
+        [155, 120, 190, 155, 190],
+      ];
+      for (final width in <double>[288, 328, 374, 379, 398]) {
+        for (final diameters in mixes) {
+          for (var ids = 0; ids < 20; ids++) {
+            _expectBubblesPacked(diameters, width, '$ids');
+          }
+        }
+      }
+    });
 
     test('keeps the ids, the order and the diameters', () {
       final items = _items([60, 80, 50]);
