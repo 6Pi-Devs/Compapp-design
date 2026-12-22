@@ -3,6 +3,7 @@ import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/atoms/app_tick.dart';
 import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/foundation/clay_row_surface.dart';
+import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/shopping_entry_view.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
@@ -15,10 +16,12 @@ import 'package:material_ui/material_ui.dart';
 /// An entry of the shopping list: a tick, its name with its quantity, a
 /// caption that says who added it, and a round button that removes it.
 ///
-/// The tick calls [onToggle] with the other value; a null [onToggle] disables
-/// the tick and the swipe. A ticked entry (bought) has its name struck
-/// through in ink-muted, which keeps 4.5:1 on Clay, and the check of the tick
-/// says it without colour.
+/// A tap on the tick, or anywhere else on the row but the delete button,
+/// calls [onToggle] with the other value; a press on the row outside those two
+/// controls scales it. A null [onToggle] disables the tick, the row tap and
+/// the swipe. A ticked entry (bought) has its name struck through in
+/// ink-muted, which keeps 4.5:1 on Clay, and the check of the tick says it
+/// without colour.
 ///
 /// The whole row is one node for assistive technology: the name, the
 /// quantity and the caption, a checked state, a tap that ticks it (with
@@ -36,8 +39,8 @@ import 'package:material_ui/material_ui.dart';
 /// dismissed row that is built again is an error. There is no swipe while
 /// the entry is [ShoppingEntryView.busy] or the tick is disabled.
 ///
-/// While busy the tick shows a spinner and ignores taps, and [busyLabel] is
-/// the value of the row's node, in a live region.
+/// While busy the tick shows a spinner, the tick and the row ignore taps, and
+/// [busyLabel] is the value of the row's node, in a live region.
 ///
 /// Standing alone in a list the row is Clay (`radius.row`, 26) and at least
 /// `AppSizes.rowTall` (72) tall; inside a Clay group (`AppClay`) it paints no
@@ -57,7 +60,8 @@ class ShoppingRow extends StatelessWidget {
 
   final ShoppingEntryView entry;
 
-  /// Called with the new ticked state. Null disables the tick and the swipe.
+  /// Called with the new ticked state. Null disables the tick, the row tap and
+  /// the swipe.
   final ValueChanged<bool>? onToggle;
   final VoidCallback onDelete;
 
@@ -86,6 +90,7 @@ class ShoppingRow extends StatelessWidget {
     final busy = entry.busy;
     final ticked = entry.ticked;
     final quantity = entry.quantity;
+    final toggle = enabled && !busy ? () => onToggle(!ticked) : null;
     final textColor = ticked ? scheme.onSurfaceVariant : scheme.onSurface;
 
     final texts = Column(
@@ -161,16 +166,20 @@ class ShoppingRow extends StatelessWidget {
         enabled: enabled,
         value: busy ? busyLabel : null,
         liveRegion: busy,
-        onTap: !enabled
-            ? null
-            : busy
-            ? _ignore
-            : () => onToggle(!ticked),
+        onTap: enabled ? toggle ?? _ignore : null,
         onTapHint: tickLabel,
         customSemanticsActions: {
           CustomSemanticsAction(label: deleteLabel): onDelete,
         },
-        child: row,
+        child: PressFeedback(
+          enabled: toggle != null,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: toggle,
+            child: row,
+          ),
+        ),
       ),
     );
 

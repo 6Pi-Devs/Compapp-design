@@ -1533,7 +1533,7 @@
       "path": "molecules/shopping_row.dart",
       "props": [
         { "name": "entry", "type": "ShoppingEntryView", "required": true, "default": "id, name, quantity (null when none), addedBy (the caption, already worded), ticked and busy" },
-        { "name": "onToggle", "type": "ValueChanged<bool>?", "required": true, "default": "null disables the tick and the swipe" },
+        { "name": "onToggle", "type": "ValueChanged<bool>?", "required": true, "default": "null disables the tick, the row tap and the swipe" },
         { "name": "onDelete", "type": "VoidCallback", "required": true, "default": "called by the delete button, the custom semantic action and the swipe" },
         { "name": "tickLabel", "type": "String", "required": true, "default": "what ticking does (\"Mark as bought\"): the hint of the row's tap and the name of the tick" },
         { "name": "deleteLabel", "type": "String", "required": true, "default": "name of the delete button and of the row's delete action (\"Remove Milk\")" },
@@ -1541,10 +1541,11 @@
       ],
       "variants": ["row"],
       "states": ["default", "quantity", "ticked", "busy", "disabled", "long-name"],
-      "semantics": "One node for the whole row: the name, the quantity and the caption as its label, a checked state, a tap that ticks it (tickLabel as its hint) and a custom action named deleteLabel that calls onDelete. The tick, the delete button and the swipe background add no node of their own. The delete button keeps keyboard focus, Enter and Space, so nothing relies on the swipe. While busy the tap is ignored and busyLabel is the value of the node in a live region",
+      "semantics": "One node for the whole row: the name, the quantity and the caption as its label, a checked state, a tap that ticks it (tickLabel as its hint) and a custom action named deleteLabel that calls onDelete. The tick, the delete button and the swipe background add no node of their own. The delete button keeps keyboard focus, Enter and Space, so nothing relies on the swipe. A finger tap on the row does what that tap does. While busy the tap is ignored and busyLabel is the value of the node in a live region",
       "key": "shopping.row.<entryId>, shopping.tick.<entryId>, shopping.delete.<entryId>, shopping.dismiss.<entryId> (the Dismissible)",
       "notes": [
         "The row of the shared shopping list (Compapp-app#403), shaped like TaskRow: a Clay row (ClayRowSurface, radius.row 26) alone in a list, flat inside a Clay group; at least size.row of content. The AppTick at the start, the name in font.label (ink) with the quantity after it in font.label ink-muted (on the next line when it does not fit), the caption in font.caption ink-muted, and a round secondary AppButton.icon with the trash glyph at the end.",
+        "A tap anywhere on the row but the tick and the delete button (the Clay padding included) calls onToggle with the other value, with the PressFeedback of the house; a press on the tick or the delete button scales only that control. A disabled or busy row ignores the tap and does not scale.",
         "Ticked: the name is struck through in ink-muted, which keeps 4.5:1 on Clay in both themes, and the check of the tick is the cue that is not colour. The app moves ticked entries under a ShoppingGroupHeader (\"Bought\").",
         "A swipe from the end towards the start removes the entry (a Dismissible, endToStart, mirrored in right-to-left). It uncovers clay-sunken with the trash glyph in ink-muted, never the danger colour: removing an entry is undoable from the snackbar of the app. There is no swipe while busy or disabled.",
         "Dismissible contract: the app removes the entry from the list it builds in the same frame as onDelete; a dismissed row that is built again is an error. The stories drop the row when it is deleted.",

@@ -14,6 +14,9 @@ import 'package:flutter/widgets.dart';
 /// `AppMotion.pressReducedOpacity` over the reduced fade of the spring
 /// (100 ms) and comes back the same way.
 ///
+/// A press on a [PressFeedback] inside another one belongs to the inner one:
+/// while it is [enabled], the outer one stays at rest.
+///
 /// It follows the pointer only, so keyboard activation, focus and semantics
 /// stay those of [child], and a static build (a story, a golden) is always at
 /// rest. While not [enabled] it ignores the pointer and stays at rest.
@@ -35,6 +38,9 @@ class _PressFeedbackState extends State<PressFeedback>
     vsync: this,
   );
   double _target = 0;
+
+  /// The last pointer a [PressFeedback] below this one took for itself.
+  int? _takenPointer;
 
   @override
   void didUpdateWidget(PressFeedback oldWidget) {
@@ -61,11 +67,21 @@ class _PressFeedbackState extends State<PressFeedback>
     );
   }
 
+  /// Pointer downs arrive innermost first, so the ancestor knows of a taken
+  /// pointer before its own listener sees it.
+  void _down(PointerDownEvent event) {
+    final taken = event.pointer == _takenPointer;
+    if (!taken && !widget.enabled) return;
+    context.findAncestorStateOfType<_PressFeedbackState>()?._takenPointer =
+        event.pointer;
+    if (!taken) _moveTo(1);
+  }
+
   @override
   Widget build(BuildContext context) {
     final reduceMotion = AccessibilityPreferences.reduceMotionOf(context);
     return Listener(
-      onPointerDown: widget.enabled ? (_) => _moveTo(1) : null,
+      onPointerDown: _down,
       onPointerUp: (_) => _moveTo(0),
       onPointerCancel: (_) => _moveTo(0),
       child: AnimatedBuilder(
