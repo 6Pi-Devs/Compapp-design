@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/calendar_band_painter.dart';
 import 'package:flutter/services.dart';
@@ -617,6 +619,12 @@ void main() {
       ),
     );
 
+    void expectCentred(WidgetTester tester, String date) => expect(
+      tester.getCenter(marker(date)).dx,
+      moreOrLessEquals(tester.getCenter(_disc(date)).dx),
+      reason: date,
+    );
+
     _widgets('draws a marker only on a day with a turn', (tester) async {
       await tester.pumpWidget(host(withTurns()));
 
@@ -630,8 +638,8 @@ void main() {
     });
 
     for (final (name, theme) in themes) {
-      _widgets('the marker is a small ink square edged in clay, at the '
-          'top-end corner of the disc ($name)', (tester) async {
+      _widgets('the marker is a small ink square edged in clay, centred in '
+          'the disc ($name)', (tester) async {
         await tester.pumpWidget(host(withTurns(), theme: theme));
         final scheme = theme.colorScheme;
 
@@ -647,10 +655,11 @@ void main() {
             decoration.border,
             Border.all(color: scheme.surfaceContainerLowest),
           );
-          final rect = tester.getRect(marker(date));
-          final disc = tester.getRect(_disc(date));
-          expect(rect.size, const Size.square(AppSizes.calendarMarker));
-          expect(rect.topRight, disc.topRight, reason: date);
+          expect(
+            tester.getSize(marker(date)),
+            const Size.square(AppSizes.calendarMarker),
+          );
+          expectCentred(tester, date);
         }
         expectContrast(
           {
@@ -707,38 +716,128 @@ void main() {
       }
     });
 
-    _widgets('mirrors in right to left: the marker at the top left', (
-      tester,
-    ) async {
+    _widgets('stays centred under the number in right to left', (tester) async {
       await tester.pumpWidget(host(withTurns(), direction: TextDirection.rtl));
 
       for (final date in turns) {
-        expect(
-          tester.getRect(marker(date)).topLeft,
-          tester.getRect(_disc(date)).topLeft,
-          reason: date,
-        );
+        expectCentred(tester, date);
       }
     });
 
-    group('at large text', () {
+    group('under the painted number', () {
       setUpAll(loadBundledFonts);
 
-      _widgets('the marker follows the corner of a disc that grows', (
-        tester,
-      ) async {
-        await tester.pumpWidget(host(withTurns(), textScale: 2));
+      /// A day outside the month, today, a plain day and the day that is
+      /// selected unless today is.
+      const marked = {'2026-10-28', _today, '2026-11-05', '2026-11-06'};
 
-        expect(tester.takeException(), isNull);
-        for (final date in turns) {
-          final disc = tester.getRect(_disc(date));
-          expect(
-            tester.getRect(marker(date)).topRight,
-            disc.topRight,
-            reason: date,
+      /// Whether [point] is inside the stadium of [disc], [inset] off its
+      /// edge.
+      bool inDisc(Offset point, Rect disc, {double inset = 0}) {
+        final radius = disc.shortestSide / 2;
+        final nearest = Offset(
+          point.dx.clamp(disc.left + radius, disc.right - radius),
+          point.dy.clamp(disc.top + radius, disc.bottom - radius),
+        );
+        return (point - nearest).distance <= radius - inset;
+      }
+
+      /// The bottom of the lowest row where the number of [date] covers at
+      /// least half a pixel of its disc.
+      Future<double> numberBottom(
+        WidgetTester tester,
+        String date,
+        Color ground,
+      ) async {
+        final origin = tester.getTopLeft(find.byKey(hostBoundaryKey));
+        final disc = tester.getRect(_disc(date)).shift(-origin);
+        final ink = _numberText(tester, date).style!.color!;
+        final pixels = await paintedPixels(
+          tester,
+          hostBoundaryKey,
+          region: disc,
+        );
+        final left = disc.left.floor();
+        final width = disc.right.ceil() - left;
+        var bottom = disc.top;
+        for (var i = 0; i < pixels.length; i++) {
+          final corner = Offset(
+            (left + i % width).toDouble(),
+            (disc.top.floor() + i ~/ width).toDouble(),
           );
+          if (inDisc(corner + const Offset(0.5, 0.5), disc, inset: 1.5) &&
+              closestColorDistance([pixels[i]], ink) <
+                  closestColorDistance([pixels[i]], ground)) {
+            bottom = math.max(bottom, corner.dy + 1);
+          }
         }
-      });
+        expect(bottom, greaterThan(disc.top), reason: 'no number on $date');
+        return bottom + origin.dy;
+      }
+
+      for (final (name, theme) in themes) {
+        for (final scale in [1.0, 1.3, 1.5, 1.9, 2.0, 3.0]) {
+          for (final selected in ['2026-11-06', _today]) {
+            _widgets('is centred in the disc, clear of the number and the '
+                'edge ($name, text scale $scale, $selected selected)', (
+              tester,
+            ) async {
+              Widget month(Set<String> turns) => host(
+                _month(
+                  view: _view(
+                    days: _days(turns: turns),
+                    selected: selected,
+                  ),
+                ),
+                theme: theme,
+                textScale: scale,
+              );
+              final scheme = theme.colorScheme;
+
+              await tester.pumpWidget(month(const {}));
+              final numbers = <String, (Rect, Rect, double)>{};
+              for (final date in marked) {
+                numbers[date] = (
+                  tester.getRect(find.text(_number(date)).first),
+                  tester.getRect(_disc(date)),
+                  await numberBottom(
+                    tester,
+                    date,
+                    date == _today
+                        ? scheme.primary
+                        : scheme.surfaceContainerLowest,
+                  ),
+                );
+              }
+
+              await tester.pumpWidget(month(marked));
+              await tester.pumpAndSettle();
+
+              expect(tester.takeException(), isNull);
+              for (final date in marked) {
+                final (number, disc, inkBottom) = numbers[date]!;
+                final rect = tester.getRect(marker(date));
+                expect(
+                  tester.getRect(find.text(_number(date)).first),
+                  number,
+                  reason: 'the number of $date moves',
+                );
+                expect(tester.getRect(_disc(date)), disc, reason: date);
+                expectCentred(tester, date);
+                expect(
+                  rect.top,
+                  greaterThanOrEqualTo(inkBottom),
+                  reason: 'the marker covers the number of $date',
+                );
+                expect(rect.bottom, lessThan(disc.bottom), reason: date);
+                for (final corner in [rect.bottomLeft, rect.bottomRight]) {
+                  expect(inDisc(corner, disc), isTrue, reason: date);
+                }
+              }
+            });
+          }
+        }
+      }
     });
   });
 
