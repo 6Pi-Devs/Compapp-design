@@ -1,4 +1,5 @@
 import 'package:compapp_design/compapp_design.dart';
+import 'package:compapp_design/src/foundation/turn_marker.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -112,6 +113,100 @@ void main() {
       expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
     }
     handle.dispose();
+  });
+
+  group('turn entry', () {
+    final turn = find.byKey(const Key('calendar.legend.turn'));
+    final marker = find.descendant(of: turn, matching: find.byType(TurnMarker));
+    const legend = CalendarLegend(entries: _entries, turnLabel: 'Cleaning');
+
+    testWidgets('is only there with a turn label', (tester) async {
+      await tester.pumpWidget(host(const CalendarLegend(entries: _entries)));
+
+      expect(turn, findsNothing);
+      expect(find.byType(TurnMarker), findsNothing);
+    });
+
+    testWidgets('comes last, its marker centred in a box like the swatches', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(legend));
+
+      expect(
+        find.descendant(of: turn, matching: find.text('Cleaning')),
+        findsOneWidget,
+      );
+      final box = find.ancestor(of: marker, matching: find.byType(SizedBox));
+      expect(tester.getSize(box.first), const Size.square(AppSizes.ribbon));
+      expect(
+        tester.getSize(marker),
+        const Size.square(AppSizes.calendarMarker),
+      );
+      expect(tester.getCenter(marker), tester.getCenter(box.first));
+      final rect = tester.getRect(turn);
+      expect(tester.getRect(box.first).left, rect.left);
+      final other = tester.getRect(_entry(CalendarEventKind.other));
+      expect(rect.height, other.height);
+      expect(
+        rect.top > other.top || rect.left > other.left,
+        isTrue,
+        reason: 'the turn entry follows the last kind',
+      );
+    });
+
+    testWidgets('is one text node named by the turn label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(legend));
+
+      expect(semanticsLabels(tester), [
+        for (final e in _entries) e.label,
+        'Cleaning',
+      ]);
+      handle.dispose();
+    });
+
+    for (final (name, theme) in themes) {
+      testWidgets('its marker is ink edged in clay, 3:1 against the card and '
+          'the page ($name)', (tester) async {
+        await tester.pumpWidget(host(legend, theme: theme));
+        final scheme = theme.colorScheme;
+
+        final decoration =
+            tester
+                    .widget<DecoratedBox>(
+                      find.descendant(
+                        of: marker,
+                        matching: find.byType(DecoratedBox),
+                      ),
+                    )
+                    .decoration
+                as BoxDecoration;
+        expect(decoration.color, scheme.onSurface);
+        expect(
+          decoration.borderRadius,
+          AppRadius.pebble(AppSizes.calendarMarker),
+        );
+        expect(
+          decoration.border,
+          Border.all(color: scheme.surfaceContainerLowest),
+        );
+        expectContrast(
+          {
+            'on card': (scheme.onSurface, scheme.surfaceContainerLowest),
+            'on page': (scheme.onSurface, scheme.surface),
+          },
+          minimum: 3,
+          reason: name,
+        );
+      });
+    }
+
+    test('needs a label', () {
+      expect(
+        () => CalendarLegend(entries: _entries, turnLabel: ''),
+        throwsAssertionError,
+      );
+    });
   });
 
   group('narrow', () {

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:compapp_design/src/atoms/app_button.dart';
 import 'package:compapp_design/src/foundation/calendar_band_painter.dart';
 import 'package:compapp_design/src/foundation/calendar_event_style.dart';
@@ -5,6 +7,7 @@ import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/equal_row.dart';
 import 'package:compapp_design/src/foundation/focus_last.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
+import 'package:compapp_design/src/foundation/turn_marker.dart';
 import 'package:compapp_design/src/foundation/widen.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/calendar_event_kind.dart';
@@ -46,9 +49,9 @@ import 'package:material_ui/material_ui.dart';
 /// lanes; a ribbon in a later lane is not drawn. Every ribbon and dot has a
 /// hairline edge of on-light over its light (`decor.ribbon-edge`), so even
 /// the pale amber keeps 3:1 against clay. A day with a cleaning turn
-/// ([CalendarMonthDay.hasTurn]) has a small ink square at the top-end corner
-/// of its disc, out of the band, so it never covers a ribbon and its shape
-/// tells it from the round dot of an event.
+/// ([CalendarMonthDay.hasTurn]) has a small ink square inside its disc,
+/// centred under the number: it stays clear of the band, so it never covers a
+/// ribbon, and its shape tells it from the round dot of an event.
 ///
 /// Each day is one button node named by the app's spoken label of the day,
 /// which says how many events it has and what they are (the grid adds colour
@@ -409,6 +412,19 @@ class _DayButton extends StatelessWidget {
 
   static const _shape = StadiumBorder();
 
+  /// How far above the bottom of the disc the turn marker stands: right under
+  /// the line of the number, or a hairline off the edge when large text leaves
+  /// no room between the two.
+  static double _turnInset(BuildContext context) {
+    final line =
+        MediaQuery.textScalerOf(context).scale(AppTypography.label.fontSize!) *
+        AppTypography.label.height!;
+    return math.max(
+      AppSizes.hairline,
+      (AppSizes.calendarDay - line) / 2 - AppSizes.calendarMarker,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -512,35 +528,17 @@ class _DayButton extends StatelessWidget {
                   ),
                 ),
                 if (day.hasTurn)
-                  PositionedDirectional(
-                    top: 0,
-                    end: 0,
-                    child: _TurnMarker(key: Key('calendar.turn.${day.date}')),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: _turnInset(context),
+                    child: Center(
+                      child: TurnMarker(key: Key('calendar.turn.${day.date}')),
+                    ),
                   ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The mark of a cleaning turn: a small ink square, sharp where the dots of
-/// events are round, edged in clay so it shows on the iris disc of today.
-class _TurnMarker extends StatelessWidget {
-  const new({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return SizedBox.square(
-      dimension: AppSizes.calendarMarker,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.onSurface,
-          borderRadius: AppRadius.pebble(AppSizes.calendarMarker),
-          border: Border.all(color: scheme.surfaceContainerLowest),
         ),
       ),
     );
