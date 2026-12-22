@@ -17,7 +17,7 @@ import 'package:flutter/foundation.dart';
 /// fill the first and the last week): it is drawn muted, and still tappable.
 /// The events of the day are drawn by the ribbons of its week
 /// (`CalendarMonthView.ribbons`). [hasTurn] draws the turn marker, a small
-/// square at the top-end corner of the disc.
+/// square inside the disc, centred under the number.
 @immutable
 class CalendarMonthDay {
   const new({

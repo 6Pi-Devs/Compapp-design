@@ -823,6 +823,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'Zed',
       (t) => expect(_widget<CalendarLegend>(t).entries.first.label, 'Zed'),
     ),
+    KnobCase(
+      'turnLabel',
+      'Zed',
+      (t) => expect(_widget<CalendarLegend>(t).turnLabel, 'Zed'),
+    ),
   ],
   'ActivityRow': [
     KnobCase(

@@ -35,7 +35,8 @@ enum _MonthState {
   sundayStart('sunday-start'),
   untitled('untitled'),
   crowded('crowded'),
-  turns('turns');
+  turns('turns'),
+  turnsSelected('turns-selected');
 
   new(this.id);
 
@@ -48,7 +49,7 @@ final _today = DateTime.utc(2026, 12, 4);
 /// The selected day of the selected story: Saturday 12 December 2026.
 final _selected = DateTime.utc(2026, 12, 12);
 
-/// The days of the month with a cleaning turn in the turns story: today on
+/// The days of the month with a cleaning turn in the turns stories: today on
 /// its iris disc, Saturday 12 under two ribbons and Wednesday 16 over the dot
 /// of the boiler check.
 const _turnDays = {4, 12, 16};
@@ -58,8 +59,9 @@ const _turnDays = {4, 12, 16};
 /// in six weeks (absences across week breaks), December with weeks that
 /// start on Sunday, December without its title, and a crowded December
 /// (overlapping absences, one-day absences, more absences than lanes and one
-/// across a week), and December with cleaning turns beside its ribbons and
-/// dots. Nothing moves, so no motion is frozen.
+/// across a week), December with cleaning turns beside its ribbons and dots,
+/// and the same with the lens on a day with a turn. Nothing moves, so no
+/// motion is frozen.
 WidgetbookComponent buildCalendarMonth() {
   return WidgetbookComponent(
     name: 'CalendarMonth',
@@ -85,6 +87,11 @@ WidgetbookComponent buildCalendarMonth() {
                 _MonthState.untitled => _view(context, titled: false),
                 _MonthState.crowded => _view(context, crowded: true),
                 _MonthState.turns => _view(context, turnDays: _turnDays),
+                _MonthState.turnsSelected => _view(
+                  context,
+                  selected: _selected,
+                  turnDays: _turnDays,
+                ),
               },
               onDayTap: _ignore,
               onPrevious: _nothing,
