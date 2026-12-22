@@ -1,12 +1,13 @@
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:flutter/foundation.dart';
 
-/// A round button of the tab bar of `AppTopBar.tab`, such as History or Add.
+/// A round button of `AppTopBar.tab` or `AppTopBar.pushed`, such as History
+/// or Add.
 ///
-/// [semanticLabel] names it, since it shows only [icon]. [id] makes its key,
-/// `topBar.action.<id>`. A null [onPressed] disables it. [primary] draws it
-/// iris, for the one action of the screen that adds something; otherwise it
-/// is Glass.
+/// [semanticLabel] names it, since it shows only [icon], and is its tooltip.
+/// [id] makes its key, `topBar.action.<id>`. A null [onPressed] disables it.
+/// [primary] draws it iris, for the one action of the screen that adds
+/// something; otherwise it is Glass.
 @immutable
 class TopBarAction {
   const new({

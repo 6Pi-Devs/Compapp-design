@@ -6,6 +6,7 @@ import 'package:compapp_design/src/atoms/app_pebble.dart';
 import 'package:compapp_design/src/foundation/glass_group_registry.dart';
 import 'package:compapp_design/src/foundation/text_scale.dart';
 import 'package:compapp_design/src/foundation/title_action.dart';
+import 'package:compapp_design/src/foundation/title_buttons.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/member_view.dart';
 import 'package:compapp_design/src/models/top_bar_action.dart';
@@ -47,8 +48,13 @@ enum AppTopBarVariant { home, pushed, tab }
 /// subtitle and up to three [actions], round buttons of `size.float-button`
 /// (48), Glass unless an action is primary.
 ///
-/// [AppTopBar.pushed] shows a round Glass back button beside the title and an
-/// optional text action such as "Mark all as read" at the end.
+/// [AppTopBar.pushed] shows a round Glass back button beside the title and, at
+/// the end, either an optional text action such as "Mark all as read" or up to
+/// two round [actions], never both. The round actions also move under the
+/// title when its longest word does not fit beside them.
+///
+/// Each of the [actions] of the pushed and tab bars shows its spoken label as a
+/// tooltip.
 ///
 /// The Glass buttons of a bar share one backdrop: the bar puts them under an
 /// `AppGlassGroup` of their own, so they count towards the bar's three
@@ -75,10 +81,10 @@ enum AppTopBarVariant { home, pushed, tab }
 ///
 /// Text grows with the system text scale and never shrinks, so a long title
 /// wraps onto more lines and the bar grows with it. From a scale of 1.3 the
-/// buttons of the home and tab bars move to a row of their own under the
-/// title, so the title keeps the whole width instead of breaking inside its
-/// words. The count badge of the bell grows to the side of the glyph, never
-/// over it, and the bell takes the room it needs.
+/// round buttons of the bars, back aside, move to a row of their own under the
+/// title, so the title keeps the width instead of breaking inside its words.
+/// The count badge of the bell grows to the side of the glyph, never over it,
+/// and the bell takes the room it needs.
 class AppTopBar extends StatelessWidget {
   const new home({
     required this.title,
@@ -140,6 +146,7 @@ class AppTopBar extends StatelessWidget {
     required VoidCallback this.onBack,
     this.actionLabel,
     this.onAction,
+    this.actions = const [],
     this.namesRoute = false,
     super.key,
   }) : variant = AppTopBarVariant.pushed,
@@ -147,7 +154,6 @@ class AppTopBar extends StatelessWidget {
        captionLabel = null,
        onCaption = null,
        subtitle = null,
-       actions = const [],
        activityLabel = null,
        unreadCount = null,
        onActivity = null,
@@ -172,7 +178,8 @@ class AppTopBar extends StatelessWidget {
   /// Line under the title of the home and tab bars, such as who is home.
   final String? subtitle;
 
-  /// The round buttons of the tab bar, at most three.
+  /// The round buttons at the end of the bar: at most three on the tab bar, at
+  /// most two on the pushed bar, where they exclude [actionLabel].
   final List<TopBarAction> actions;
 
   /// Spoken name of the bell, with the unread count in words.
@@ -250,11 +257,7 @@ class AppTopBar extends StatelessWidget {
   ) {
     final caption = this.caption;
     final subtitle = this.subtitle;
-    final stacked = TextScale.atLeast(
-      context,
-      TextScale.large,
-      probe: _titleStyle.fontSize!,
-    );
+    final stacked = _largeText(context);
     final muted = TextStyle(color: scheme.onSurfaceVariant);
 
     final titles = Column(
@@ -293,32 +296,11 @@ class AppTopBar extends StatelessWidget {
     );
     final buttons = <Widget>[
       if (variant == AppTopBarVariant.home) ...[_bell(), _account()],
-      for (final (index, action) in actions.indexed)
-        MergeSemantics(
-          key: Key('topBar.action.${action.id}'),
-          child: Semantics(
-            sortKey: OrdinalSortKey(2.0 + index),
-            child: AppButton.icon(
-              icon: action.icon,
-              semanticLabel: action.semanticLabel,
-              onPressed: action.onPressed,
-              variant: action.primary
-                  ? AppButtonVariant.primary
-                  : AppButtonVariant.glass,
-            ),
-          ),
-        ),
+      ..._actionButtons(),
     ];
     final row = buttons.isEmpty
         ? null
-        : AppGlassGroup(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: _gap,
-              children: buttons,
-            ),
-          );
+        : AppGlassGroup(child: _buttonRow(buttons));
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -348,6 +330,40 @@ class AppTopBar extends StatelessWidget {
             ),
     );
   }
+
+  bool _largeText(BuildContext context) =>
+      TextScale.atLeast(context, TextScale.large, probe: _titleStyle.fontSize!);
+
+  List<Widget> _actionButtons() => [
+    for (final (index, action) in actions.indexed)
+      MergeSemantics(
+        key: Key('topBar.action.${action.id}'),
+        child: Semantics(
+          sortKey: OrdinalSortKey(2.0 + index),
+          // The button is already named by the label: the tooltip is only
+          // its visible copy.
+          child: Tooltip(
+            message: action.semanticLabel,
+            excludeFromSemantics: true,
+            child: AppButton.icon(
+              icon: action.icon,
+              semanticLabel: action.semanticLabel,
+              onPressed: action.onPressed,
+              variant: action.primary
+                  ? AppButtonVariant.primary
+                  : AppButtonVariant.glass,
+            ),
+          ),
+        ),
+      ),
+  ];
+
+  Widget _buttonRow(List<Widget> buttons) => Row(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: _gap,
+    children: buttons,
+  );
 
   Widget _captionButton(ColorScheme scheme, String caption, String hint) {
     // As the glass button: ink while it can be tapped, the muted ink of a
@@ -450,32 +466,60 @@ class AppTopBar extends StatelessWidget {
 
   Widget _pushed(BuildContext context, Widget heading, double inset) {
     final actionLabel = this.actionLabel;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        _gap + inset,
-        AppSpacing.sm,
-        _gap,
+    final textAction = actionLabel != null && actionLabel.isNotEmpty;
+    // Asserted here because a const constructor cannot read a list's length.
+    assert(
+      actions.length < GlassGroupRegistry.maxSurfaces,
+      'A pushed bar has at most two round actions beside its back button',
+    );
+    assert(
+      actions.isEmpty || !textAction,
+      'A pushed bar has a text action or round actions, not both',
+    );
+    final back = MergeSemantics(
+      key: const Key('topBar.back'),
+      child: Semantics(
+        sortKey: const OrdinalSortKey(1),
+        child: AppButton.icon(
+          icon: AppIcons.back,
+          semanticLabel: backLabel!,
+          onPressed: onBack,
+          variant: AppButtonVariant.glass,
+        ),
       ),
+    );
+    final padding = EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      _gap + inset,
+      // The round actions end where those of the tab bar do.
+      actions.isEmpty ? AppSpacing.sm : AppSpacing.md,
+      _gap,
+    );
+
+    if (actions.isNotEmpty) {
+      return Padding(
+        padding: padding,
+        child: AppGlassGroup(
+          child: TitleButtons(
+            leading: back,
+            title: heading,
+            trailing: _buttonRow(_actionButtons()),
+            stacked: _largeText(context),
+            spacing: _gap,
+            textDirection: Directionality.of(context),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: padding,
       child: Row(
         children: [
-          MergeSemantics(
-            key: const Key('topBar.back'),
-            child: Semantics(
-              sortKey: const OrdinalSortKey(1),
-              child: AppGlassGroup(
-                child: AppButton.icon(
-                  icon: AppIcons.back,
-                  semanticLabel: backLabel!,
-                  onPressed: onBack,
-                  variant: AppButtonVariant.glass,
-                ),
-              ),
-            ),
-          ),
+          AppGlassGroup(child: back),
           const SizedBox(width: _gap),
           Expanded(
-            child: actionLabel != null && actionLabel.isNotEmpty
+            child: textAction
                 ? TitleAction(
                     spacing: AppSpacing.sm,
                     textDirection: Directionality.of(context),

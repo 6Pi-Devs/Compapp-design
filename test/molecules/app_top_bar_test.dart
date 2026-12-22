@@ -1242,6 +1242,245 @@ void main() {
     });
   });
 
+  group('pushed actions', () {
+    setUpAll(loadBundledFonts);
+
+    final calls = <String>[];
+
+    List<TopBarAction> actions([int count = 2]) => [
+      for (final (id, icon, label) in [
+        ('draw', AppIcons.draw, 'Room draws'),
+        ('invite', AppIcons.invite, 'Invitations'),
+        ('add', AppIcons.add, 'Add'),
+      ].take(count))
+        TopBarAction(
+          id: id,
+          icon: icon,
+          semanticLabel: label,
+          onPressed: () => calls.add(id),
+        ),
+    ];
+
+    AppTopBar pushed({
+      String title = 'Members',
+      int count = 2,
+      String? actionLabel,
+    }) => AppTopBar.pushed(
+      title: title,
+      backLabel: 'Back',
+      onBack: _noop,
+      actionLabel: actionLabel,
+      actions: actions(count),
+    );
+
+    testWidgets('draws one or two round Glass buttons at the end, under one '
+        'backdrop with back', (tester) async {
+      for (final count in [1, 2]) {
+        calls.clear();
+        await tester.pumpWidget(barHost(pushed(count: count), width: 390));
+
+        final ids = ['draw', 'invite'].take(count).toList();
+        for (final id in ids) {
+          final button = _key('action.$id');
+          expect(
+            tester.getSize(button),
+            const Size.square(AppSizes.floatButton),
+          );
+          expect(
+            find.descendant(of: button, matching: find.byType(BackdropFilter)),
+            findsOneWidget,
+          );
+          expect(
+            tester.getCenter(button).dy,
+            tester.getCenter(_key('back')).dy,
+          );
+          await tester.tap(button);
+        }
+        expect(calls, ids);
+        expect(tester.getRect(_key('action.${ids.last}')).right, 390 - 16);
+        expect(
+          tester.getRect(_key('title')).right,
+          lessThanOrEqualTo(tester.getRect(_key('action.draw')).left - 12),
+        );
+        expect(find.byType(AppGlassGroup), findsOneWidget);
+      }
+    });
+
+    testWidgets('takes an empty actionLabel as no text action', (tester) async {
+      await tester.pumpWidget(barHost(pushed(actionLabel: '')));
+
+      expect(tester.takeException(), isNull);
+      expect(_key('action'), findsNothing);
+      expect(_key('action.draw'), findsOneWidget);
+    });
+
+    testWidgets('rejects a third action in debug', (tester) async {
+      await tester.pumpWidget(barHost(pushed(count: 3)));
+
+      expect(tester.takeException(), isAssertionError);
+    });
+
+    testWidgets('rejects a text action beside round ones in debug', (
+      tester,
+    ) async {
+      await tester.pumpWidget(barHost(pushed(actionLabel: 'Invite')));
+
+      expect(tester.takeException(), isAssertionError);
+    });
+
+    testWidgets('each button is named once and the order is title, back, '
+        'actions', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(barHost(pushed()));
+
+      for (final (id, label) in [
+        ('draw', 'Room draws'),
+        ('invite', 'Invitations'),
+      ]) {
+        final data = _node(tester, 'action.$id').getSemanticsData();
+        expect(data.label, label);
+        expect(data.tooltip, isEmpty, reason: 'the label is read once');
+        expect(
+          _node(tester, 'action.$id'),
+          isSemantics(isButton: true, isFocusable: true, hasTapAction: true),
+        );
+      }
+      final group = tester.getSemantics(_key('title')).parent!;
+      expect(
+        [
+          for (final node in group.debugListChildrenInOrder(
+            DebugSemanticsDumpOrder.traversalOrder,
+          ))
+            node.getSemanticsData().label,
+        ],
+        ['Members', 'Back', 'Room draws', 'Invitations'],
+      );
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('a long press shows the label of an action of the pushed and '
+        'the tab bar as a tooltip', (tester) async {
+      for (final bar in [
+        pushed(),
+        AppTopBar.tab(title: 'Tasks', actions: actions()),
+      ]) {
+        await tester.pumpWidget(barHost(bar));
+        expect(find.text('Room draws'), findsNothing);
+
+        await tester.longPress(_key('action.draw'));
+        await tester.pumpAndSettle();
+
+        final tooltip = find.text('Room draws');
+        expect(tooltip, findsOneWidget, reason: bar.variant.name);
+        expect(
+          tester.getRect(tooltip).top,
+          greaterThan(tester.getRect(_key('action.draw')).bottom),
+        );
+        Tooltip.dismissAllToolTips();
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('mirrors in right-to-left text', (tester) async {
+      await tester.pumpWidget(barHost(pushed(), width: 390));
+      final ltr = [
+        for (final part in ['back', 'action.draw', 'action.invite'])
+          tester.getCenter(_key(part)).dx,
+      ];
+
+      await tester.pumpWidget(
+        barHost(pushed(), width: 390, direction: TextDirection.rtl),
+      );
+
+      expect(
+        [
+          for (final part in ['back', 'action.draw', 'action.invite'])
+            tester.getCenter(_key(part)).dx,
+        ],
+        [for (final x in ltr) 390 - x],
+      );
+      expect(
+        tester.getRect(_key('title')).right,
+        lessThan(tester.getRect(_key('back')).left),
+      );
+    });
+
+    testWidgets('a one-word title never breaks to make room for the '
+        'actions', (tester) async {
+      for (final title in ['Members', 'Miembros']) {
+        for (final width in [360.0, 390.0]) {
+          await tester.pumpWidget(barHost(pushed(title: title), width: width));
+
+          expectNoMidWordBreaks(tester, _key('title'), reason: '$width');
+          expect(tester.takeException(), isNull);
+        }
+      }
+    });
+
+    testWidgets('the actions go under the title when its longest word does '
+        'not fit beside them', (tester) async {
+      await tester.pumpWidget(barHost(pushed(title: 'Sorteos'), width: 800));
+      expect(
+        tester.getRect(_key('action.draw')).top,
+        lessThan(tester.getRect(_key('title')).bottom),
+      );
+
+      await tester.pumpWidget(barHost(pushed(title: 'Habitaciones')));
+
+      expect(
+        tester.getRect(_key('action.draw')).top,
+        greaterThanOrEqualTo(tester.getRect(_key('title')).bottom),
+      );
+      expect(tester.getRect(_key('action.invite')).right, 360 - 16);
+      expectNoMidWordBreaks(tester, _key('title'));
+    });
+
+    testWidgets('from 1.3 they go under the title, and a long title neither '
+        'overflows nor clips', (tester) async {
+      const title = 'Everyone who lives in the flat on Fleming street';
+      // Tall enough for every line at 2.0: a page scrolls its bar.
+      tester.view.physicalSize = const Size(800, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final (name, theme) in themes) {
+        for (final scale in [1.3, 2.0]) {
+          for (final direction in TextDirection.values) {
+            final reason = '$name $scale $direction';
+            await tester.pumpWidget(
+              barHost(
+                pushed(title: title),
+                theme: theme,
+                textScale: scale,
+                direction: direction,
+              ),
+            );
+
+            expect(tester.takeException(), isNull, reason: reason);
+            final bar = tester.getRect(find.byType(AppTopBar));
+            final text = tester.getRect(_key('title'));
+            expect(bar.contains(text.topLeft), isTrue, reason: reason);
+            expect(bar.contains(text.bottomRight), isTrue, reason: reason);
+            expect(
+              tester
+                  .renderObject<RenderParagraph>(find.text(title))
+                  .didExceedMaxLines,
+              isFalse,
+            );
+            for (final part in ['action.draw', 'action.invite']) {
+              final button = tester.getRect(_key(part));
+              expect(button.top, greaterThanOrEqualTo(text.bottom));
+              expect(bar.contains(button.bottomRight), isTrue);
+              expect(bar.contains(button.topLeft), isTrue);
+            }
+          }
+        }
+      }
+    });
+  });
+
   group('home caption', () {
     testWidgets('sits over the title in the muted ink and is read first', (
       tester,

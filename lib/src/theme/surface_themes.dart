@@ -2,12 +2,13 @@ import 'package:compapp_design/src/tokens/app_colors.dart';
 import 'package:compapp_design/src/tokens/app_opacity.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
+import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Component themes of the Material surfaces the app shows without a
-/// design-system wrapper: bars, dialogs, sheets, snackbars, cards, menus and
-/// pickers.
+/// design-system wrapper: bars, dialogs, sheets, snackbars, cards, menus,
+/// pickers and tooltips.
 ///
 /// Like `ControlThemes`, they set colors, shapes, sizes and text styles only,
 /// and keep the feedback and layout of the raw widgets. What people read sits
@@ -160,6 +161,24 @@ abstract final class SurfaceThemes {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.sheet)),
       ),
+    );
+  }
+
+  /// Tooltip: a pill of the inverse surface with `label-small` type, at least
+  /// 32 tall, far enough below a 48 button to clear it.
+  static TooltipThemeData tooltip(ColorScheme scheme, TextTheme text) {
+    return TooltipThemeData(
+      decoration: BoxDecoration(
+        color: scheme.inverseSurface,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.pill)),
+      ),
+      textStyle: text.labelSmall!.copyWith(color: scheme.onInverseSurface),
+      constraints: const BoxConstraints(minHeight: AppSpacing.xl),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm + AppSpacing.xs,
+        vertical: AppSpacing.xs,
+      ),
+      verticalOffset: AppSpacing.xl,
     );
   }
 

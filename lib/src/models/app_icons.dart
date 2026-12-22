@@ -200,6 +200,12 @@ enum AppIcons {
     'M5 19.5a7 7 0 0 1 14 0',
   ),
 
+  /// A head over a shoulder arc with a plus beside it: invite a person.
+  invite(
+    'M13 8.5A3.5 3.5 0 1 1 6 8.5A3.5 3.5 0 1 1 13 8.5Z '
+    'M2.5 19.5a7 7 0 0 1 14 0M19 6v5M16.5 8.5h5',
+  ),
+
   /// A padlock with its shackle closed: the password row of the Account
   /// details group.
   lock(
