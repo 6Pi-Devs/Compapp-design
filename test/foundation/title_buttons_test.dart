@@ -12,6 +12,7 @@ Widget _host(
   double width = 200,
   bool stacked = false,
   TextDirection direction = TextDirection.ltr,
+  bool leading = true,
   bool trailing = true,
 }) => Directionality(
   textDirection: direction,
@@ -23,7 +24,9 @@ Widget _host(
         stacked: stacked,
         spacing: 10,
         textDirection: direction,
-        leading: const SizedBox(key: _leading, width: 40, height: 40),
+        leading: leading
+            ? const SizedBox(key: _leading, width: 40, height: 40)
+            : null,
         title: Text(title, key: _title, style: const TextStyle(fontSize: 10)),
         trailing: trailing
             ? const SizedBox(key: _trailing, width: 60, height: 40)
@@ -79,6 +82,29 @@ void main() {
       const Rect.fromLTWH(50, 15, 150, 10),
     );
     expect(tester.getSize(find.byType(TitleButtons)).height, 40);
+  });
+
+  testWidgets('without a leading child the title starts at the edge, and keeps '
+      'its row when the trailing one goes under', (tester) async {
+    await tester.pumpWidget(_host('ab', leading: false));
+
+    expect(
+      tester.getRect(find.byKey(_title)),
+      const Rect.fromLTWH(0, 15, 130, 10),
+    );
+
+    for (final title in ['abcdefghijklmn', 'abcdefghijklmnopqrstu']) {
+      await tester.pumpWidget(_host(title, leading: false));
+
+      expect(tester.getTopLeft(find.byKey(_title)), Offset.zero);
+      expect(tester.getSize(find.byKey(_title)).width, 200);
+      expect(
+        tester.getTopLeft(find.byKey(_trailing)).dy,
+        tester.getSize(find.byKey(_title)).height + 10,
+      );
+      final box = tester.renderObject<RenderBox>(find.byType(TitleButtons));
+      expect(box.getDryLayout(const BoxConstraints(maxWidth: 200)), box.size);
+    }
   });
 
   testWidgets('a hyphenated word counts as one, so it is kept whole', (

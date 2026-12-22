@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/calendar_band_painter.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import '../helpers/bundled_fonts.dart';
 import '../helpers/contrast.dart';
 import '../helpers/host.dart';
 import '../helpers/painted_pixels.dart';
+import '../helpers/word_breaks.dart';
 
 /// Two weeks, Monday 26 October to Sunday 8 November 2026.
 const _dates = [
@@ -997,6 +999,223 @@ void main() {
         box.getDryLayout(const BoxConstraints.tightFor(width: hostWidth)),
         box.size,
       );
+    });
+  });
+
+  group('month name', () {
+    setUpAll(loadBundledFonts);
+
+    // A 390 wide phone less its two screen margins.
+    const width = 390 - 2 * AppSpacing.md;
+    const inner = width - AppSpacing.xs;
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+      'enero',
+      'febrero',
+      'marzo',
+      'abril',
+      'mayo',
+      'junio',
+      'julio',
+      'agosto',
+      'septiembre',
+      'octubre',
+      'noviembre',
+      'diciembre',
+    ];
+
+    Future<void> pump(
+      WidgetTester tester,
+      String name, {
+      double textScale = 2,
+      TextDirection direction = TextDirection.ltr,
+    }) => tester.pumpWidget(
+      host(
+        _month(
+          view: _view(
+            title: CalendarMonthTitle(
+              title: name,
+              subtitle: '2026',
+              previousLabel: 'Previous month',
+              nextLabel: 'Next month',
+            ),
+          ),
+          onPrevious: () {},
+          onNext: () {},
+        ),
+        textScale: textScale,
+        direction: direction,
+        width: width,
+      ),
+    );
+
+    Rect heading(WidgetTester tester) =>
+        tester.getRect(find.byKey(const Key('calendar.title')));
+    Rect month(WidgetTester tester) =>
+        tester.getRect(find.byType(CalendarMonth));
+
+    /// How much the name is drawn smaller than it is laid out.
+    double shrink(WidgetTester tester, String name) =>
+        tester.getRect(find.text(name)).width /
+        tester.getSize(find.text(name)).width;
+
+    int lines(WidgetTester tester, String name) => tester
+        .renderObject<RenderParagraph>(find.text(name))
+        .getBoxesForSelection(
+          TextSelection(baseOffset: 0, extentOffset: name.length),
+        )
+        .map((box) => box.top)
+        .toSet()
+        .length;
+
+    void expectBesideTheName(WidgetTester tester) {
+      final previous = tester.getRect(find.byKey(_previous));
+      final next = tester.getRect(find.byKey(_next));
+      expect(next.right, month(tester).right);
+      expect(previous.right, next.left - AppSpacing.sm);
+      expect(heading(tester).left, month(tester).left + AppSpacing.xs);
+      expect(heading(tester).right, previous.left - AppSpacing.sm);
+      expect(previous.center.dy, heading(tester).center.dy);
+      expect(next.center.dy, heading(tester).center.dy);
+    }
+
+    void expectBelowTheName(WidgetTester tester) {
+      final previous = tester.getRect(find.byKey(_previous));
+      final next = tester.getRect(find.byKey(_next));
+      expect(heading(tester).left, month(tester).left + AppSpacing.xs);
+      expect(heading(tester).width, inner);
+      expect(previous.top, heading(tester).bottom + AppSpacing.sm);
+      expect(next.top, previous.top);
+      expect(previous.right, next.left - AppSpacing.sm);
+      expect(next.right, month(tester).right);
+      expect(previous.size, const Size.square(AppSizes.floatButton));
+      expect(next.size, const Size.square(AppSizes.floatButton));
+    }
+
+    _widgets('keeps the buttons beside the name at the default scale', (
+      tester,
+    ) async {
+      for (final name in months) {
+        await pump(tester, name, textScale: 1);
+
+        expectBesideTheName(tester);
+        expect(shrink(tester, name), 1, reason: name);
+        expect(lines(tester, name), 1, reason: name);
+      }
+    });
+
+    _widgets('is never cut inside a word at text scale 2.0, in English and '
+        'Spanish', (tester) async {
+      for (final name in months) {
+        await pump(tester, name);
+
+        expect(tester.takeException(), isNull, reason: name);
+        expectNoMidWordBreaks(tester, find.text(name), reason: name);
+        expect(lines(tester, name), 1, reason: name);
+        expect(
+          tester.getRect(find.text(name)).width,
+          lessThanOrEqualTo(inner + 0.01),
+          reason: name,
+        );
+      }
+    });
+
+    _widgets('shrinks only a word wider than its own row, just enough to fill '
+        'it', (tester) async {
+      for (final name in ['September', 'septiembre']) {
+        await pump(tester, name);
+
+        expectBelowTheName(tester);
+        expect(shrink(tester, name), lessThan(1), reason: name);
+        expect(
+          tester.getRect(find.text(name)).width,
+          moreOrLessEquals(inner, epsilon: 1),
+          reason: name,
+        );
+        expect(tester.getRect(find.text('2026')).height, greaterThan(0));
+        expect(
+          tester.getRect(find.text('2026')).top,
+          moreOrLessEquals(tester.getRect(find.text(name)).bottom),
+        );
+      }
+    });
+
+    _widgets('gives a word that only fits on its own row that row, at its '
+        'full size', (tester) async {
+      await pump(tester, 'August');
+
+      expectBelowTheName(tester);
+      expect(shrink(tester, 'August'), 1);
+    });
+
+    _widgets('leaves a short name beside the buttons at text scale 2.0', (
+      tester,
+    ) async {
+      await pump(tester, 'May');
+
+      expectBesideTheName(tester);
+      expect(shrink(tester, 'May'), 1);
+    });
+
+    _widgets('wraps a name of several words between them', (tester) async {
+      await pump(tester, 'May and June');
+
+      expectNoMidWordBreaks(tester, find.text('May and June'));
+      expect(lines(tester, 'May and June'), greaterThan(1));
+      expect(shrink(tester, 'May and June'), 1);
+    });
+
+    _widgets('reads the name, then previous, then next with the buttons below, '
+        'and mirrors in right to left', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester, 'septiembre', direction: TextDirection.rtl);
+
+      expect(semanticsLabels(tester).take(3), [
+        'septiembre\n2026',
+        'Previous month',
+        'Next month',
+      ]);
+      expect(
+        tester.getSemantics(find.byKey(const Key('calendar.title'))),
+        isSemantics(label: 'septiembre\n2026', isHeader: true),
+      );
+      final previous = tester.getRect(find.byKey(_previous));
+      final next = tester.getRect(find.byKey(_next));
+      expect(heading(tester).right, month(tester).right - AppSpacing.xs);
+      expect(
+        tester.getRect(find.text('septiembre')).right,
+        heading(tester).right,
+      );
+      expect(next.left, month(tester).left);
+      expect(previous.left, next.right + AppSpacing.sm);
+      expect(previous.top, greaterThan(heading(tester).bottom));
+      handle.dispose();
+    });
+
+    _widgets('can be measured by intrinsic sizing with a shrunk name', (
+      tester,
+    ) async {
+      for (final scale in [1.0, 2.0]) {
+        await pump(tester, 'septiembre', textScale: scale);
+        final box = tester.renderObject<RenderBox>(find.byType(CalendarMonth));
+
+        expect(box.getMinIntrinsicHeight(width), box.size.height);
+        expect(
+          box.getDryLayout(const BoxConstraints.tightFor(width: width)),
+          box.size,
+        );
+      }
     });
   });
 
