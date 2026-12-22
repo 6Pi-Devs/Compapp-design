@@ -154,10 +154,10 @@ Widget _captionBar(
 
 /// A title that fits beside a short action: both stay on one line.
 Widget _shortTitleAction(BuildContext context) => AppTopBar.pushed(
-  title: context.sample(en: 'Invitations', es: 'Invitaciones'),
+  title: context.sample(en: 'Rooms', es: 'Salas'),
   backLabel: context.sample(en: 'Back', es: 'Atrás'),
   onBack: _noop,
-  actionLabel: context.sample(en: 'Invite', es: 'Invitar'),
+  actionLabel: context.sample(en: 'Add', es: 'Añadir'),
   onAction: _noop,
 );
 

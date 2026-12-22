@@ -10,6 +10,7 @@ import 'package:compapp_design/src/foundation/title_buttons.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/member_view.dart';
 import 'package:compapp_design/src/models/top_bar_action.dart';
+import 'package:compapp_design/src/tokens/app_colors_context.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
@@ -51,7 +52,9 @@ enum AppTopBarVariant { home, pushed, tab }
 /// [AppTopBar.pushed] shows a round Glass back button beside the title and, at
 /// the end, either an optional text action such as "Mark all as read" or up to
 /// two round [actions], never both. The round actions also move under the
-/// title when its longest word does not fit beside them.
+/// title when its longest word does not fit beside them. When that word does
+/// not fit beside the back button (and the text action), the title takes the
+/// full width on a row under it, so only a word wider than the bar breaks.
 ///
 /// Each of the [actions] of the pushed and tab bars shows its spoken label as a
 /// tooltip.
@@ -512,36 +515,42 @@ class AppTopBar extends StatelessWidget {
       );
     }
 
+    final leading = AppGlassGroup(child: back);
     return Padding(
       padding: padding,
-      child: Row(
-        children: [
-          AppGlassGroup(child: back),
-          const SizedBox(width: _gap),
-          Expanded(
-            child: textAction
-                ? TitleAction(
-                    spacing: AppSpacing.sm,
-                    textDirection: Directionality.of(context),
-                    title: heading,
-                    action: TextButton(
-                      key: const Key('topBar.action'),
-                      onPressed: onAction,
-                      style: const ButtonStyle(
-                        textStyle: WidgetStatePropertyAll(
-                          AppTypography.labelSm,
-                        ),
-                      ),
-                      child: Semantics(
-                        sortKey: const OrdinalSortKey(2),
-                        child: Text(actionLabel, textAlign: TextAlign.center),
-                      ),
-                    ),
-                  )
-                : heading,
-          ),
-        ],
-      ),
+      child: textAction
+          ? TitleAction(
+              leading: leading,
+              leadingSpacing: _gap,
+              spacing: AppSpacing.sm,
+              textDirection: Directionality.of(context),
+              title: heading,
+              action: TextButton(
+                key: const Key('topBar.action'),
+                onPressed: onAction,
+                style: ButtonStyle(
+                  textStyle: const WidgetStatePropertyAll(
+                    AppTypography.labelSm,
+                  ),
+                  foregroundColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.disabled)
+                        ? Theme.of(context).colorScheme.onSurfaceVariant
+                        : context.appColors.irisDeep,
+                  ),
+                ),
+                child: Semantics(
+                  sortKey: const OrdinalSortKey(2),
+                  child: Text(actionLabel, textAlign: TextAlign.center),
+                ),
+              ),
+            )
+          : TitleButtons(
+              leading: leading,
+              title: heading,
+              stacked: false,
+              spacing: _gap,
+              textDirection: Directionality.of(context),
+            ),
     );
   }
 }
