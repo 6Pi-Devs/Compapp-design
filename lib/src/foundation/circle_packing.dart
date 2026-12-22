@@ -54,6 +54,7 @@ class CirclePacking {
   static const _pull = 0.1;
   static const _iterations = 4;
   static const _polishPasses = 24;
+  static const _lastPolishPasses = 300;
   static const _relaxation = 0.8;
   static const _minStartGap = 1.0;
   static const _startTries = 8;
@@ -134,13 +135,16 @@ class CirclePacking {
       _contain();
     }
     final atRest = _isAtRest();
-    if (atRest) {
-      for (var pass = 0; pass < _polishPasses && !_isPacked(); pass++) {
+    final last = _stepCount >= maxSteps;
+    if (atRest || last) {
+      // No step follows the last one, so it polishes until nothing overlaps.
+      final passes = last ? _lastPolishPasses : _polishPasses;
+      for (var pass = 0; pass < passes && !_isPacked(); pass++) {
         _separate();
         _contain();
       }
     }
-    _settled = _stepCount >= maxSteps || (atRest && _isPacked());
+    _settled = last || (atRest && _isPacked());
     return true;
   }
 

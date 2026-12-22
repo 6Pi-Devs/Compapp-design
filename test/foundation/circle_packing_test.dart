@@ -85,6 +85,23 @@ void main() {
       });
     }
 
+    test('has no overlap with large circles that reach the step cap', () {
+      const diameters = <double>[190, 190, 155, 190, 190];
+      const width = 320.0;
+      // The box TaskBubbles gives them: three times their area.
+      final area = diameters.fold<double>(
+        0,
+        (sum, d) => sum + math.pi * d * d / 4,
+      );
+      final height = 3 * area / width;
+
+      final packing = _packing(_items(diameters), box: (width, height));
+      _settle(packing);
+
+      expect(packing.stepCount, CirclePacking.maxSteps);
+      _expectPacked(packing.circles, width, height);
+    });
+
     test('keeps the ids, the order and the diameters', () {
       final items = _items([60, 80, 50]);
       final circles = CirclePacking.layout(
