@@ -12,6 +12,7 @@ Widget _host(
   double width = 200,
   bool stacked = false,
   TextDirection direction = TextDirection.ltr,
+  bool trailing = true,
 }) => Directionality(
   textDirection: direction,
   child: Align(
@@ -24,7 +25,9 @@ Widget _host(
         textDirection: direction,
         leading: const SizedBox(key: _leading, width: 40, height: 40),
         title: Text(title, key: _title, style: const TextStyle(fontSize: 10)),
-        trailing: const SizedBox(key: _trailing, width: 60, height: 40),
+        trailing: trailing
+            ? const SizedBox(key: _trailing, width: 60, height: 40)
+            : null,
       ),
     ),
   ),
@@ -54,6 +57,41 @@ void main() {
     }
   });
 
+  testWidgets('the title goes under, at full width, when a word does not fit '
+      'beside the leading child', (tester) async {
+    await tester.pumpWidget(_host('abcdefghijklmnopq'));
+
+    expect(
+      tester.getRect(find.byKey(_title)),
+      const Rect.fromLTWH(0, 50, 200, 10),
+    );
+    expect(tester.getTopLeft(find.byKey(_leading)), Offset.zero);
+    expect(tester.getTopLeft(find.byKey(_trailing)), const Offset(140, 70));
+    expect(tester.getSize(find.byType(TitleButtons)).height, 110);
+  });
+
+  testWidgets('without a trailing child the title takes all the width after '
+      'the leading one', (tester) async {
+    await tester.pumpWidget(_host('ab', trailing: false));
+
+    expect(
+      tester.getRect(find.byKey(_title)),
+      const Rect.fromLTWH(50, 15, 150, 10),
+    );
+    expect(tester.getSize(find.byType(TitleButtons)).height, 40);
+  });
+
+  testWidgets('a hyphenated word counts as one, so it is kept whole', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host('abcdefghij-klmnopq', trailing: false));
+
+    expect(
+      tester.getRect(find.byKey(_title)),
+      const Rect.fromLTWH(0, 50, 200, 10),
+    );
+  });
+
   testWidgets('mirrors in right-to-left text', (tester) async {
     await tester.pumpWidget(_host('ab', direction: TextDirection.rtl));
 
@@ -65,7 +103,7 @@ void main() {
   testWidgets('dry layout and intrinsics agree with the real layout', (
     tester,
   ) async {
-    for (final title in ['ab cd', 'abcdefghij']) {
+    for (final title in ['ab cd', 'abcdefghij', 'abcdefghijklmnopq']) {
       await tester.pumpWidget(_host(title));
       final box = tester.renderObject<RenderBox>(find.byType(TitleButtons));
 

@@ -6,6 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 // below are exact: "ab cd" is 50 wide on one line and 20 at its longest word.
 const _fontSize = 10.0;
 const _spacing = 8.0;
+// A leading box and its gap, beside the 200 the title and the action share.
+const _leading = SizedBox(key: Key('leading'), width: 40, height: 40);
+const _leadingSpacing = 10.0;
+const _before = 50.0;
 
 Widget _text(String text, Key key) => Text(
   text,
@@ -16,7 +20,7 @@ Widget _text(String text, Key key) => Text(
 Widget _host({
   required String title,
   required String action,
-  double width = 200,
+  double width = 200 + _before,
   TextDirection direction = TextDirection.ltr,
 }) => Directionality(
   textDirection: direction,
@@ -25,6 +29,8 @@ Widget _host({
     child: SizedBox(
       width: width,
       child: TitleAction(
+        leading: _leading,
+        leadingSpacing: _leadingSpacing,
         spacing: _spacing,
         textDirection: direction,
         title: _text(title, const Key('title')),
@@ -46,7 +52,7 @@ void main() {
     expect(_rect(tester, 'title').height, _fontSize);
     expect(_rect(tester, 'action').height, _fontSize);
     expect(_rect(tester, 'action').width, 20);
-    expect(_rect(tester, 'action').right, 200);
+    expect(_rect(tester, 'action').right, 200 + _before);
   });
 
   testWidgets('gives the title more than half of the width when the action '
@@ -97,6 +103,39 @@ void main() {
 
     expect(_rect(tester, 'action').left, 0);
     expect(_rect(tester, 'title').right, 200);
+    expect(_rect(tester, 'leading').right, 200 + _before);
+  });
+
+  testWidgets('a title whose word does not fit beside the action goes under, '
+      'at full width', (tester) async {
+    await tester.pumpWidget(
+      _host(title: 'abcdefghijklmnopqrstu', action: 'xy'),
+    );
+
+    expect(
+      _rect(tester, 'title'),
+      const Rect.fromLTWH(0, 40 + _leadingSpacing, 200 + _before, _fontSize),
+    );
+    expect(_rect(tester, 'leading').topLeft, Offset.zero);
+    expect(_rect(tester, 'action'), const Rect.fromLTWH(230, 15, 20, 10));
+
+    final box = tester.renderObject<RenderBox>(find.byType(TitleAction));
+    expect(box.getDryLayout(const BoxConstraints(maxWidth: 250)), box.size);
+    expect(box.getMinIntrinsicHeight(250), box.size.height);
+    expect(box.getMaxIntrinsicHeight(250), box.size.height);
+  });
+
+  testWidgets('only the title moves: a long action keeps its width', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(title: 'abcdefghijklmnopqrstu', action: 'aaaa bbbb cccc dddd'),
+    );
+
+    final action = _rect(tester, 'action');
+    expect(action.width, closeTo(0.4 * (200 - _spacing), 0.01));
+    expect(action.right, 200 + _before);
+    expect(_rect(tester, 'title').top, greaterThanOrEqualTo(action.bottom));
   });
 
   testWidgets('answers intrinsic sizes and a loose width', (tester) async {
@@ -107,6 +146,8 @@ void main() {
           alignment: Alignment.topLeft,
           child: IntrinsicWidth(
             child: TitleAction(
+              leading: _leading,
+              leadingSpacing: _leadingSpacing,
               spacing: _spacing,
               textDirection: TextDirection.ltr,
               title: _text('ab cd', const Key('title')),
@@ -120,7 +161,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(
       tester.getSize(find.byType(TitleAction)),
-      const Size(50 + _spacing + 20, _fontSize),
+      const Size(_before + 50 + _spacing + 20, 40),
     );
   });
 }

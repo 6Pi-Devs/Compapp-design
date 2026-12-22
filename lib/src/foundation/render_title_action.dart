@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
 class _TitleActionParentData extends ContainerBoxParentData<RenderBox>;
@@ -7,15 +8,36 @@ class _TitleActionParentData extends ContainerBoxParentData<RenderBox>;
 /// The widths a title and its action get for some constraints.
 typedef _Split = ({double title, double action});
 
+/// The size of the box and where each child goes.
+typedef _Arrangement = ({
+  Size size,
+  Offset leading,
+  Offset title,
+  Offset action,
+});
+
 /// The render object of `TitleAction`.
 class RenderTitleAction extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _TitleActionParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _TitleActionParentData> {
-  new(double spacing, double actionShare, TextDirection textDirection)
-    : _spacing = spacing,
+  new(
+    double leadingSpacing,
+    double spacing,
+    double actionShare,
+    TextDirection textDirection,
+  ) : _leadingSpacing = leadingSpacing,
+      _spacing = spacing,
       _actionShare = actionShare,
       _textDirection = textDirection;
+
+  double _leadingSpacing;
+  double get leadingSpacing => _leadingSpacing;
+  set leadingSpacing(double value) {
+    if (value == _leadingSpacing) return;
+    _leadingSpacing = value;
+    markNeedsLayout();
+  }
 
   double _spacing;
   double get spacing => _spacing;
@@ -41,8 +63,9 @@ class RenderTitleAction extends RenderBox
     markNeedsLayout();
   }
 
-  RenderBox get _title => firstChild!;
-  RenderBox get _action => childAfter(_title)!;
+  RenderBox get _leading => firstChild!;
+  RenderBox get _title => childAfter(_leading)!;
+  RenderBox get _action => lastChild!;
 
   @override
   void setupParentData(RenderBox child) {
@@ -66,69 +89,98 @@ class RenderTitleAction extends RenderBox
     return (title: free - action, action: action);
   }
 
-  BoxConstraints _constraintsFor(double width, double maxHeight) =>
-      BoxConstraints(minWidth: width, maxWidth: width, maxHeight: maxHeight);
-
-  Size _size(BoxConstraints constraints) {
-    final split = _split(constraints.maxWidth);
-    final height = math.max(
-      _title.getDryLayout(_constraintsFor(split.title, double.infinity)).height,
-      _action
-          .getDryLayout(_constraintsFor(split.action, double.infinity))
-          .height,
+  _Arrangement _arrange(BoxConstraints constraints, ChildLayouter layoutChild) {
+    final maxWidth = constraints.maxWidth;
+    final leading = layoutChild(_leading, BoxConstraints(maxWidth: maxWidth));
+    final before = leading.width + _leadingSpacing;
+    final double room = math.max(0, maxWidth - before);
+    final shared = _split(room);
+    final under =
+        _title.getMinIntrinsicWidth(double.infinity) >
+        shared.title + precisionErrorTolerance;
+    // Only the title moves: the action keeps its width, so it does not reach
+    // further over the Air.
+    final titleWidth = under ? maxWidth : shared.title;
+    final title = layoutChild(
+      _title,
+      BoxConstraints.tightFor(width: titleWidth),
     );
-    final width = constraints.maxWidth.isFinite
-        ? constraints.maxWidth
-        : split.title + _spacing + split.action;
-    return constraints.constrain(Size(width, height));
+    final action = layoutChild(
+      _action,
+      BoxConstraints.tightFor(width: shared.action),
+    );
+
+    final width = maxWidth.isFinite
+        ? maxWidth
+        : before + shared.title + _spacing + shared.action;
+    final row = math.max(
+      math.max(leading.height, action.height),
+      under ? 0.0 : title.height,
+    );
+    final size = constraints.constrain(
+      Size(width, under ? row + _leadingSpacing + title.height : row),
+    );
+
+    Offset place(double x, double y, Size child) => Offset(
+      _textDirection == TextDirection.ltr ? x : size.width - x - child.width,
+      y,
+    );
+    return (
+      size: size,
+      leading: place(0, (row - leading.height) / 2, leading),
+      title: under
+          ? place(0, row + _leadingSpacing, title)
+          : place(before, (row - title.height) / 2, title),
+      action: place(
+        size.width - action.width,
+        (row - action.height) / 2,
+        action,
+      ),
+    );
   }
 
+  double _height(double width) => _arrange(
+    BoxConstraints(maxWidth: width),
+    ChildLayoutHelper.dryLayoutChild,
+  ).size.height;
+
   @override
-  double computeMinIntrinsicWidth(double height) =>
-      _title.getMinIntrinsicWidth(height) +
-      _spacing +
-      _action.getMinIntrinsicWidth(height);
+  double computeMinIntrinsicWidth(double height) => math.max(
+    _leading.getMinIntrinsicWidth(height) +
+        _leadingSpacing +
+        _action.getMinIntrinsicWidth(height),
+    _title.getMinIntrinsicWidth(height),
+  );
 
   @override
   double computeMaxIntrinsicWidth(double height) =>
+      _leading.getMaxIntrinsicWidth(height) +
+      _leadingSpacing +
       _title.getMaxIntrinsicWidth(height) +
       _spacing +
       _action.getMaxIntrinsicWidth(height);
 
   @override
-  double computeMinIntrinsicHeight(double width) =>
-      _size(BoxConstraints(maxWidth: width)).height;
+  double computeMinIntrinsicHeight(double width) => _height(width);
 
   @override
-  double computeMaxIntrinsicHeight(double width) =>
-      computeMinIntrinsicHeight(width);
+  double computeMaxIntrinsicHeight(double width) => _height(width);
 
   @override
-  Size computeDryLayout(BoxConstraints constraints) => _size(constraints);
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _arrange(constraints, ChildLayoutHelper.dryLayoutChild).size;
 
   @override
   void performLayout() {
-    size = _size(constraints);
-    final split = _split(size.width);
-    _title.layout(
-      _constraintsFor(split.title, constraints.maxHeight),
-      parentUsesSize: true,
-    );
-    _action.layout(
-      _constraintsFor(split.action, constraints.maxHeight),
-      parentUsesSize: true,
-    );
-    final ltr = _textDirection == TextDirection.ltr;
-    final titleX = ltr ? 0.0 : size.width - _title.size.width;
-    final actionX = ltr ? size.width - _action.size.width : 0.0;
-    (_title.parentData! as _TitleActionParentData).offset = Offset(
-      titleX,
-      (size.height - _title.size.height) / 2,
-    );
-    (_action.parentData! as _TitleActionParentData).offset = Offset(
-      actionX,
-      (size.height - _action.size.height) / 2,
-    );
+    final arrangement = _arrange(constraints, ChildLayoutHelper.layoutChild);
+    size = arrangement.size;
+    for (final (child, offset) in [
+      (_leading, arrangement.leading),
+      (_title, arrangement.title),
+      (_action, arrangement.action),
+    ]) {
+      (child.parentData! as _TitleActionParentData).offset = offset;
+    }
   }
 
   @override

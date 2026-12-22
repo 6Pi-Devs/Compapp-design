@@ -63,15 +63,17 @@ class RenderTitleButtons extends RenderBox
     final leading = layoutChild(_leading, loose);
     final trailing = layoutChild(_trailing, loose);
     final before = leading.width + _spacing;
-    final after = _spacing + trailing.width;
-    final below =
-        _stacked ||
-        before + _title.getMinIntrinsicWidth(double.infinity) + after >
-            maxWidth;
+    final hasTrailing = !trailing.isEmpty;
+    final after = hasTrailing ? _spacing + trailing.width : 0.0;
+    final longestWord = _title.getMinIntrinsicWidth(double.infinity);
+    final under = before + longestWord > maxWidth;
+    final below = _stacked || before + longestWord + after > maxWidth;
     final taken = before + (below ? 0 : after);
-    final titleWidth = maxWidth.isFinite
-        ? math.max<double>(0, maxWidth - taken)
-        : _title.getMaxIntrinsicWidth(double.infinity);
+    final titleWidth = !maxWidth.isFinite
+        ? _title.getMaxIntrinsicWidth(double.infinity)
+        : under
+        ? maxWidth
+        : math.max<double>(0, maxWidth - taken);
     final title = layoutChild(
       _title,
       BoxConstraints.tightFor(width: titleWidth),
@@ -80,12 +82,18 @@ class RenderTitleButtons extends RenderBox
     final width = maxWidth.isFinite
         ? maxWidth
         : math.max(taken + titleWidth, trailing.width);
-    final row = math.max(
-      math.max(leading.height, title.height),
-      below ? 0.0 : trailing.height,
-    );
+    final row = under
+        ? leading.height
+        : math.max(
+            math.max(leading.height, title.height),
+            below ? 0.0 : trailing.height,
+          );
+    final titled = under ? row + _spacing + title.height : row;
     final size = constraints.constrain(
-      Size(width, below ? row + _spacing + trailing.height : row),
+      Size(
+        width,
+        below && hasTrailing ? titled + _spacing + trailing.height : titled,
+      ),
     );
 
     Offset place(double x, double y, Size child) => Offset(
@@ -95,10 +103,12 @@ class RenderTitleButtons extends RenderBox
     return (
       size: size,
       leading: place(0, (row - leading.height) / 2, leading),
-      title: place(before, (row - title.height) / 2, title),
+      title: under
+          ? place(0, row + _spacing, title)
+          : place(before, (row - title.height) / 2, title),
       trailing: place(
         size.width - trailing.width,
-        below ? row + _spacing : (row - trailing.height) / 2,
+        below ? titled + _spacing : (row - trailing.height) / 2,
         trailing,
       ),
     );
@@ -111,9 +121,10 @@ class RenderTitleButtons extends RenderBox
 
   @override
   double computeMinIntrinsicWidth(double height) => math.max(
-    _leading.getMinIntrinsicWidth(height) +
-        _spacing +
-        _title.getMinIntrinsicWidth(height),
+    math.max(
+      _leading.getMinIntrinsicWidth(height),
+      _title.getMinIntrinsicWidth(height),
+    ),
     _trailing.getMinIntrinsicWidth(height),
   );
 
@@ -124,7 +135,9 @@ class RenderTitleButtons extends RenderBox
         _spacing +
         _title.getMaxIntrinsicWidth(height);
     final trailing = _trailing.getMaxIntrinsicWidth(height);
-    return _stacked ? math.max(row, trailing) : row + _spacing + trailing;
+    return _stacked || trailing == 0
+        ? math.max(row, trailing)
+        : row + _spacing + trailing;
   }
 
   @override

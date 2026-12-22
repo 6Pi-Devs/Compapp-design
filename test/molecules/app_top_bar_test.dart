@@ -956,6 +956,182 @@ void main() {
     });
   });
 
+  group('pushed title under the back button', () {
+    setUpAll(loadBundledFonts);
+
+    const title = 'Invitar a una persona';
+
+    AppTopBar bar({
+      String title = title,
+      String? actionLabel,
+      List<TopBarAction> actions = const [],
+    }) => AppTopBar.pushed(
+      title: title,
+      backLabel: 'Atrás',
+      onBack: _noop,
+      actionLabel: actionLabel,
+      onAction: _noop,
+      actions: actions,
+    );
+
+    const invite = TopBarAction(
+      id: 'invite',
+      icon: AppIcons.invite,
+      semanticLabel: 'Invitaciones',
+      onPressed: _noop,
+    );
+
+    void expectUnderBack(WidgetTester tester, {required String reason}) {
+      expectNoMidWordBreaks(tester, _key('title'), reason: reason);
+      expect(
+        tester.getRect(_key('title')).top,
+        greaterThanOrEqualTo(tester.getRect(_key('back')).bottom),
+        reason: reason,
+      );
+      expect(tester.takeException(), isNull, reason: reason);
+    }
+
+    testWidgets('at 2.0 and 390 the title takes the full width and breaks '
+        'only between words', (tester) async {
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          barHost(bar(), width: 390, textScale: 2, direction: direction),
+        );
+
+        expectUnderBack(tester, reason: '$direction');
+        expect(
+          tester.getSize(_key('title')).width,
+          390 - AppSpacing.md - AppSpacing.sm,
+        );
+        // The side padding of the bar does not mirror.
+        final back = tester.getRect(_key('back'));
+        direction == TextDirection.ltr
+            ? expect(back.left, AppSpacing.md)
+            : expect(back.right, 390 - AppSpacing.sm);
+      }
+    });
+
+    testWidgets('a text action stays beside the back button', (tester) async {
+      await tester.pumpWidget(
+        barHost(bar(actionLabel: 'Invitar'), width: 390, textScale: 2),
+      );
+
+      expectUnderBack(tester, reason: 'text action');
+      expect(
+        tester.getCenter(_key('action')).dy,
+        tester.getCenter(_key('back')).dy,
+      );
+      expect(tester.getRect(_key('action')).right, 390 - AppSpacing.sm);
+    });
+
+    testWidgets('round actions stay under the title', (tester) async {
+      await tester.pumpWidget(
+        barHost(bar(actions: [invite]), width: 390, textScale: 2),
+      );
+
+      expectUnderBack(tester, reason: 'round action');
+      expect(
+        tester.getRect(_key('action.invite')).top,
+        greaterThanOrEqualTo(tester.getRect(_key('title')).bottom),
+      );
+    });
+
+    testWidgets('at the default scale the title stays beside the back button', (
+      tester,
+    ) async {
+      for (final actionLabel in [null, 'Invitar']) {
+        await tester.pumpWidget(
+          barHost(bar(actionLabel: actionLabel), width: 390),
+        );
+
+        final back = tester.getRect(_key('back'));
+        final text = tester.getRect(_key('title'));
+        expect(text.left, back.right + 12, reason: '$actionLabel');
+        expect(text.center.dy, back.center.dy, reason: '$actionLabel');
+        expectNoMidWordBreaks(tester, _key('title'));
+      }
+    });
+
+    testWidgets('no word breaks at any width that holds it, also in bold', (
+      tester,
+    ) async {
+      for (final bold in [false, true]) {
+        for (var width = 420.0; width <= 480; width += 4) {
+          for (final actionLabel in [null, 'Invitar']) {
+            await tester.pumpWidget(
+              barHost(
+                Builder(
+                  builder: (context) => MediaQuery(
+                    data: MediaQuery.of(context).copyWith(boldText: bold),
+                    child: bar(actionLabel: actionLabel),
+                  ),
+                ),
+                width: width,
+                textScale: 2,
+              ),
+            );
+
+            expectNoMidWordBreaks(
+              tester,
+              _key('title'),
+              bold: bold,
+              reason: '$width $bold $actionLabel',
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('a word wider than the whole bar breaks, and nothing '
+        'overflows', (tester) async {
+      await tester.pumpWidget(
+        barHost(bar(title: 'Electrodomésticos'), width: 320, textScale: 2),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(_key('title')).width,
+        320 - AppSpacing.md - AppSpacing.sm,
+      );
+    });
+
+    testWidgets('the intrinsic height is the laid out height', (tester) async {
+      for (final textScale in [1.0, 2.0]) {
+        for (final (actionLabel, actions) in [
+          (null, const <TopBarAction>[]),
+          ('Invitar', const <TopBarAction>[]),
+          (null, [invite]),
+        ]) {
+          await tester.pumpWidget(
+            barHost(
+              bar(actionLabel: actionLabel, actions: actions),
+              width: 390,
+              textScale: textScale,
+            ),
+          );
+
+          final box = tester.renderObject<RenderBox>(find.byType(AppTopBar));
+          final reason = '$textScale $actionLabel ${actions.length}';
+          expect(
+            box.getMinIntrinsicHeight(390),
+            box.size.height,
+            reason: reason,
+          );
+          expect(
+            box.getMaxIntrinsicHeight(390),
+            box.size.height,
+            reason: reason,
+          );
+          expect(
+            box.getDryLayout(const BoxConstraints(maxWidth: 390)).height,
+            box.size.height,
+            reason: reason,
+          );
+        }
+      }
+    });
+  });
+
   group('large text', () {
     setUpAll(loadBundledFonts);
 

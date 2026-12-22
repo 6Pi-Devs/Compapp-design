@@ -51,7 +51,9 @@ enum AppTopBarVariant { home, pushed, tab }
 /// [AppTopBar.pushed] shows a round Glass back button beside the title and, at
 /// the end, either an optional text action such as "Mark all as read" or up to
 /// two round [actions], never both. The round actions also move under the
-/// title when its longest word does not fit beside them.
+/// title when its longest word does not fit beside them. When that word does
+/// not fit beside the back button (and the text action), the title takes the
+/// full width on a row under it, so only a word wider than the bar breaks.
 ///
 /// Each of the [actions] of the pushed and tab bars shows its spoken label as a
 /// tooltip.
@@ -512,36 +514,35 @@ class AppTopBar extends StatelessWidget {
       );
     }
 
+    final leading = AppGlassGroup(child: back);
     return Padding(
       padding: padding,
-      child: Row(
-        children: [
-          AppGlassGroup(child: back),
-          const SizedBox(width: _gap),
-          Expanded(
-            child: textAction
-                ? TitleAction(
-                    spacing: AppSpacing.sm,
-                    textDirection: Directionality.of(context),
-                    title: heading,
-                    action: TextButton(
-                      key: const Key('topBar.action'),
-                      onPressed: onAction,
-                      style: const ButtonStyle(
-                        textStyle: WidgetStatePropertyAll(
-                          AppTypography.labelSm,
-                        ),
-                      ),
-                      child: Semantics(
-                        sortKey: const OrdinalSortKey(2),
-                        child: Text(actionLabel, textAlign: TextAlign.center),
-                      ),
-                    ),
-                  )
-                : heading,
-          ),
-        ],
-      ),
+      child: textAction
+          ? TitleAction(
+              leading: leading,
+              leadingSpacing: _gap,
+              spacing: AppSpacing.sm,
+              textDirection: Directionality.of(context),
+              title: heading,
+              action: TextButton(
+                key: const Key('topBar.action'),
+                onPressed: onAction,
+                style: const ButtonStyle(
+                  textStyle: WidgetStatePropertyAll(AppTypography.labelSm),
+                ),
+                child: Semantics(
+                  sortKey: const OrdinalSortKey(2),
+                  child: Text(actionLabel, textAlign: TextAlign.center),
+                ),
+              ),
+            )
+          : TitleButtons(
+              leading: leading,
+              title: heading,
+              stacked: false,
+              spacing: _gap,
+              textDirection: Directionality.of(context),
+            ),
     );
   }
 }

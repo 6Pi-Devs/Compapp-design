@@ -1304,10 +1304,9 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(0, -120),
-      );
+      // Not the middle of the scroll view, which can be off screen when a
+      // tall bar scrolls with the fields.
+      await tester.drag(intro, const Offset(0, -120));
       await tester.pumpAndSettle();
 
       expect(tester.getTopLeft(intro).dy, lessThan(before));
