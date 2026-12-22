@@ -19,12 +19,14 @@ const _monthly = PlanOptionView(
   title: 'Monthly',
   price: '€4.99',
   period: 'per month',
+  semanticLabel: 'Monthly, €4.99 per month',
 );
 const _yearly = PlanOptionView(
   id: 'yearly',
   title: 'Yearly',
   price: '€39.99',
   period: 'per year',
+  semanticLabel: 'Yearly, €39.99 per year',
   badge: 'Best value',
 );
 const _lifetime = PlanOptionView(
@@ -32,6 +34,7 @@ const _lifetime = PlanOptionView(
   title: 'Lifetime',
   price: '€99',
   period: 'one time',
+  semanticLabel: 'Lifetime, €99 one time',
 );
 
 PlanSelector _selector({
@@ -346,6 +349,36 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('an option says its own label, not one built from its parts', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(
+          _selector(
+            options: const [
+              PlanOptionView(
+                id: 'monthly',
+                title: 'Mensual',
+                price: '4,99 €',
+                period: 'al mes',
+                semanticLabel: 'Plan mensual por 4,99 € al mes',
+              ),
+              _yearly,
+            ],
+          ),
+        ),
+      );
+
+      expect(semanticsLabels(tester), [
+        _group,
+        'Plan mensual por 4,99 € al mes',
+        'Yearly, €39.99 per year',
+      ]);
+      expect(find.bySemanticsLabel('Mensual, 4,99 € al mes'), findsNothing);
+      handle.dispose();
+    });
+
     testWidgets('the group is a radio group', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(host(_selector()));
@@ -446,6 +479,7 @@ void main() {
         title: longTitle,
         price: '4,99 €',
         period: longPeriod,
+        semanticLabel: '$longTitle, 4,99 €, $longPeriod',
         badge: 'Mejor valor del año',
       ),
       _yearly,

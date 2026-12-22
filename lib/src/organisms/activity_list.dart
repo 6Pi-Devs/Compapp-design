@@ -29,10 +29,9 @@ import 'package:material_ui/material_ui.dart';
 /// headings are heading nodes for assistive technology, the first one saying
 /// the count in words ([ActivityListView.unreadSemanticLabel]). Every group is
 /// a container with its heading, then a list whose items are single button
-/// nodes named by the entry's spoken label, with
-/// [ActivityListView.unreadPrefix] before it for the unread ones, so nothing
-/// is said twice. A group with no entries is left out, and when both are empty
-/// the list is an [AppEmptyState] with no action.
+/// nodes named by the entry's spoken label, so nothing is said twice. A group
+/// with no entries is left out, and when both are empty the list is an
+/// [AppEmptyState] with no action.
 ///
 /// When the action is activated while it has focus and the app takes it away
 /// (nothing is unread any more), focus moves to the second heading, so the
@@ -380,7 +379,6 @@ class _GroupData {
       headingLabel = view.unreadSemanticLabel,
       count = view.unreadCount,
       markAllReadLabel = view.markAllReadLabel,
-      spokenPrefix = view.unreadPrefix,
       entries = view.unread;
 
   new earlier(ActivityListView view)
@@ -390,7 +388,6 @@ class _GroupData {
       headingLabel = view.earlierTitle,
       count = null,
       markAllReadLabel = null,
-      spokenPrefix = null,
       entries = view.earlier;
 
   final String id;
@@ -398,7 +395,6 @@ class _GroupData {
   final String headingLabel;
   final int? count;
   final String? markAllReadLabel;
-  final String? spokenPrefix;
   final List<ActivityEntry> entries;
   final bool unread;
 }
@@ -480,7 +476,6 @@ Widget _item(
   ValueChanged<String> onOpen, {
   Key? key,
 }) {
-  final prefix = data.spokenPrefix;
   return Semantics(
     key: key,
     container: true,
@@ -489,9 +484,7 @@ Widget _item(
     child: ActivityRow(
       entry: entry.view,
       unread: data.unread,
-      semanticLabel: prefix == null
-          ? entry.semanticLabel
-          : '$prefix. ${entry.semanticLabel}',
+      semanticLabel: entry.semanticLabel,
       onTap: () => onOpen(entry.view.id),
     ),
   );

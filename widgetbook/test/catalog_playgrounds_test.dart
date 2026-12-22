@@ -210,7 +210,6 @@ void main() {
           'unreadEntries': '-3',
           'earlierEntries': '99',
           'moreUnread': '-4',
-          'unreadPrefix': '',
           'unreadTitle': '',
           'unreadSemanticLabel': '',
           'earlierTitle': '',

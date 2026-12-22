@@ -59,6 +59,10 @@ List<PlanOptionView> _options(
     title: context.sample(en: 'Monthly', es: 'Mensual'),
     price: context.sample(en: '€4.99', es: '4,99 €'),
     period: context.sample(en: 'per month', es: 'al mes'),
+    semanticLabel: context.sample(
+      en: 'Monthly, €4.99 per month',
+      es: 'Mensual, 4,99 € al mes',
+    ),
   );
   final yearly = PlanOptionView(
     id: _yearly,
@@ -75,6 +79,19 @@ List<PlanOptionView> _options(
             es: 'al año, se renueva hasta que canceles',
           )
         : context.sample(en: 'per year', es: 'al año'),
+    semanticLabel: long
+        ? context.sample(
+            en:
+                'Yearly, billed once a year, €39.99 per year, renews until you '
+                'cancel',
+            es:
+                'Anual, con un solo cobro al año, 39,99 € al año, se renueva '
+                'hasta que canceles',
+          )
+        : context.sample(
+            en: 'Yearly, €39.99 per year',
+            es: 'Anual, 39,99 € al año',
+          ),
     badge: context.sample(en: 'Best value', es: 'Mejor valor'),
   );
   final lifetime = PlanOptionView(
@@ -82,6 +99,10 @@ List<PlanOptionView> _options(
     title: context.sample(en: 'Lifetime', es: 'De por vida'),
     price: context.sample(en: '€99', es: '99 €'),
     period: context.sample(en: 'one time', es: 'pago único'),
+    semanticLabel: context.sample(
+      en: 'Lifetime, €99 one time',
+      es: 'De por vida, 99 € pago único',
+    ),
   );
   return [monthly, yearly, lifetime].take(count).toList();
 }
@@ -107,9 +128,9 @@ WidgetbookUseCase _fixed(
 }
 
 /// Every prop of [PlanSelector] as a knob: how many options, the text of the
-/// first one, the badge of the second, which one is selected, and whether the
-/// selector is enabled. The selected knob is the initial value: tapping
-/// another option then selects it (see [SeededState]).
+/// first one and what it says, the badge of the second, which one is selected,
+/// and whether the selector is enabled. The selected knob is the initial value:
+/// tapping another option then selects it (see [SeededState]).
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
@@ -139,6 +160,13 @@ WidgetbookUseCase _playground() {
         'firstPeriod',
         samples.first.period,
         description: 'Must not be empty: an empty one falls back to the sample',
+      );
+      final firstSemanticLabel = context.textKnob(
+        'firstSemanticLabel',
+        samples.first.semanticLabel,
+        description:
+            'What assistive technology says for the first option: it does not '
+            'follow the other texts. An empty one falls back to the sample',
       );
       final badge = context.textKnobOrNull(
         'badge',
@@ -177,6 +205,9 @@ WidgetbookUseCase _playground() {
             period: index == 0 && firstPeriod.isNotEmpty
                 ? firstPeriod
                 : option.period,
+            semanticLabel: index == 0 && firstSemanticLabel.isNotEmpty
+                ? firstSemanticLabel
+                : option.semanticLabel,
             badge: index == 1 ? (badge == '' ? null : badge) : null,
           ),
       ];

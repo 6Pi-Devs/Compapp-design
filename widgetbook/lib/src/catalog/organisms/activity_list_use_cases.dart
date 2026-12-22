@@ -58,20 +58,28 @@ void _noop() {}
 
 void _ignore(String id) {}
 
+/// An entry whose spoken label is its text, said as unread when [unread] is
+/// set: the list adds nothing, so the label carries the word.
 ActivityEntry _entry({
+  required BuildContext context,
   required String id,
   required AppIcons icon,
   required List<ActivityText> text,
   required String meta,
   ActivityTone tone = ActivityTone.neutral,
+  bool unread = false,
 }) => ActivityEntry(
   view: ActivityView(id: id, icon: icon, tone: tone, text: text, meta: meta),
-  semanticLabel: text.map((run) => run.text).join(),
+  semanticLabel:
+      '${unread ? '${context.sample(en: 'Unread', es: 'Sin leer')}. ' : ''}'
+      '${text.map((run) => run.text).join()}',
 );
 
 /// The new entries of the board, then a third. The first two are the board's.
 List<ActivityEntry> _unreadPool(BuildContext context) => [
   _entry(
+    context: context,
+    unread: true,
     id: 'oven',
     icon: AppIcons.oven,
     tone: ActivityTone.busy,
@@ -87,6 +95,8 @@ List<ActivityEntry> _unreadPool(BuildContext context) => [
     meta: context.sample(en: 'Oven · 4 min ago', es: 'Horno · hace 4 min'),
   ),
   _entry(
+    context: context,
+    unread: true,
     id: 'calendar',
     icon: AppIcons.calendar,
     text: [
@@ -101,6 +111,8 @@ List<ActivityEntry> _unreadPool(BuildContext context) => [
     meta: context.sample(en: 'Calendar · 1 h ago', es: 'Calendario · hace 1 h'),
   ),
   _entry(
+    context: context,
+    unread: true,
     id: 'dishwasher',
     icon: AppIcons.dishwasher,
     tone: ActivityTone.busy,
@@ -123,6 +135,7 @@ List<ActivityEntry> _unreadPool(BuildContext context) => [
 /// The earlier entries: the board's room draw first.
 List<ActivityEntry> _earlierPool(BuildContext context) => [
   _entry(
+    context: context,
     id: 'draw',
     icon: AppIcons.draw,
     text: [
@@ -137,6 +150,7 @@ List<ActivityEntry> _earlierPool(BuildContext context) => [
     meta: context.sample(en: 'Rooms · Yesterday', es: 'Dormitorios · Ayer'),
   ),
   _entry(
+    context: context,
     id: 'washer',
     icon: AppIcons.washer,
     tone: ActivityTone.busy,
@@ -149,6 +163,7 @@ List<ActivityEntry> _earlierPool(BuildContext context) => [
     meta: context.sample(en: 'Washer · Yesterday', es: 'Lavadora · Ayer'),
   ),
   _entry(
+    context: context,
     id: 'joined',
     icon: AppIcons.add,
     text: [
@@ -168,7 +183,6 @@ ActivityListView _view(
   int moreUnread = 0,
   String? unreadTitle,
   String? unreadSemanticLabel,
-  String? unreadPrefix,
   String? earlierTitle,
   String? markAllReadLabel,
   String? emptyTitle,
@@ -185,7 +199,6 @@ ActivityListView _view(
           en: 'New, ${unread + moreUnread} unread',
           es: 'Nuevas, ${unread + moreUnread} sin leer',
         ),
-    unreadPrefix: unreadPrefix ?? context.sample(en: 'Unread', es: 'Sin leer'),
     earlierTitle:
         earlierTitle ?? context.sample(en: 'Earlier', es: 'Anteriores'),
     markAllReadLabel:
@@ -264,7 +277,6 @@ WidgetbookUseCase _playground() {
               unread: sample.unread,
               earlier: sample.earlier,
               unreadCount: sample.unreadCount,
-              unreadPrefix: text('unreadPrefix', sample.unreadPrefix),
               unreadTitle: text('unreadTitle', sample.unreadTitle),
               unreadSemanticLabel: text(
                 'unreadSemanticLabel',

@@ -50,6 +50,7 @@ WidgetbookUseCase _fixed(String state, int value, {bool enabled = true}) {
           onChanged: enabled ? (_) {} : null,
           semanticLabel: _rowLabel(context),
           valueLabel: _spoken(context, value),
+          valueLabelOf: (number) => _spoken(context, number),
           decrementLabel: context.sample(
             en: 'Fewer bedrooms',
             es: 'Menos habitaciones',
@@ -95,8 +96,9 @@ String _nonEmpty(String value, String fallback) =>
 /// Every prop of [AppCounter] as a knob. `value` is the initial number: the
 /// counter stays interactive, driven by [SeededState], and the preview is
 /// rebuilt from the knobs when any of them changes. `{}` in `valueLabel` stands
-/// for the current number. `min`, `max` and `value` are kept in order (the
-/// component asserts it), and `enabled` off is the null callback.
+/// for the number, in the current value and in the next and previous ones of
+/// `valueLabelOf`. `min`, `max` and `value` are kept in order (the component
+/// asserts it), and `enabled` off is the null callback.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
@@ -154,8 +156,9 @@ WidgetbookUseCase _playground() {
           'valueLabel',
           sampleValue,
           description:
-              'The spoken value. {} stands for the current number. Must not '
-              'be empty',
+              'The spoken value. {} stands for the number: the current one, '
+              'and the next and previous ones it announces. Must not be '
+              'empty',
         ),
         sampleValue,
       );
@@ -192,6 +195,8 @@ WidgetbookUseCase _playground() {
                 onChanged: enabled ? onChanged : null,
                 semanticLabel: semanticLabel,
                 valueLabel: valueLabel.replaceAll('{}', '$shown'),
+                valueLabelOf: (number) =>
+                    valueLabel.replaceAll('{}', '$number'),
                 decrementLabel: decrementLabel,
                 incrementLabel: incrementLabel,
               );

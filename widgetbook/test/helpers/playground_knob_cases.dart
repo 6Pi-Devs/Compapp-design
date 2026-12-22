@@ -778,6 +778,12 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<PlanSelector>(t).options.first.period, 'Zed'),
     ),
     KnobCase(
+      'firstSemanticLabel',
+      'Zed',
+      (t) =>
+          expect(_widget<PlanSelector>(t).options.first.semanticLabel, 'Zed'),
+    ),
+    KnobCase(
       'badge',
       'Zed',
       (t) => expect(_widget<PlanSelector>(t).options[1].badge, 'Zed'),
@@ -1271,11 +1277,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'Zed',
       (t) => expect(_widget<AppCounter>(t).semanticLabel, 'Zed'),
     ),
-    KnobCase(
-      'valueLabel',
-      'Zed',
-      (t) => expect(_widget<AppCounter>(t).valueLabel, 'Zed'),
-    ),
+    KnobCase('valueLabel', 'Zed', (t) {
+      final counter = _widget<AppCounter>(t);
+      expect(counter.valueLabel, 'Zed');
+      expect(counter.valueLabelOf!(counter.value + 1), 'Zed');
+    }),
     KnobCase(
       'decrementLabel',
       'Zed',
@@ -1438,11 +1444,6 @@ final playgroundKnobCases = <String, List<KnobCase>>{
         _widget<ActivityList>(t).view.unreadCount,
         _widget<ActivityList>(t).view.unread.length + 5,
       ),
-    ),
-    KnobCase(
-      'unreadPrefix',
-      'Zed',
-      (t) => expect(_widget<ActivityList>(t).view.unreadPrefix, 'Zed'),
     ),
     KnobCase(
       'unreadTitle',
