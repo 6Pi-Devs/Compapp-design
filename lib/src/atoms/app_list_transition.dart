@@ -1,5 +1,6 @@
 import 'package:compapp_design/src/foundation/accessibility_preferences.dart';
 import 'package:compapp_design/src/foundation/height_factor.dart';
+import 'package:compapp_design/src/foundation/list_row_scope.dart';
 import 'package:compapp_design/src/foundation/moving_sliver_list.dart';
 import 'package:compapp_design/src/foundation/render_moving_sliver_list.dart';
 import 'package:compapp_design/src/foundation/transition_child.dart';
@@ -20,6 +21,10 @@ import 'package:flutter/widgets.dart';
 ///
 /// A row that is not built is not seen: when it goes, or one is added above
 /// the built ones, nothing moves on the screen.
+///
+/// A row that left by itself, as a swiped `ShoppingRow` does, is not built
+/// again: only the room it still takes, its gap, closes (at once under reduce
+/// motion), and an item with its id that returns gets a new row.
 ///
 /// Under reduce motion nothing moves or grows: new rows fade in at their full
 /// height, removed ones fade out in place and then the rest jump. The gap
@@ -51,6 +56,14 @@ class _Row<T> {
   final Object id;
   T item;
   bool leaving = false;
+
+  /// The height, at a factor of 1, of a row that left by itself. Set for the
+  /// frame in which the items can drop it.
+  double? left;
+
+  /// The empty room a leaving row that left by itself closes.
+  double? gap;
+
   Animation<double> opacity = kAlwaysCompleteAnimation;
   Animation<double> height = kAlwaysCompleteAnimation;
 }
@@ -107,7 +120,7 @@ class _AppListTransitionState<T> extends State<AppListTransition<T>>
     final reduced = AccessibilityPreferences.reduceMotionOf(context);
     final list = _list;
     final staying = ids.toSet();
-    final leaving = _leavingAfter(staying, list.builtRange);
+    final leaving = _leavingAfter(staying, list.builtRange, reduced: reduced);
 
     var growing = 0;
     final rows = <_Row<T>>[...?leaving[null]];
@@ -115,7 +128,7 @@ class _AppListTransitionState<T> extends State<AppListTransition<T>>
       final item = widget.items[index];
       final known = _indexes[id];
       final _Row<T> row;
-      if (known != null) {
+      if (known != null && _rows[known].gap == null) {
         row = _rows[known]..item = item;
       } else {
         row = _Row(id, item)..opacity = kAlwaysDismissedAnimation;
@@ -148,11 +161,13 @@ class _AppListTransitionState<T> extends State<AppListTransition<T>>
 
   /// The rows that are leaving, by the id of the row they follow (null at the
   /// start): the nearest one before them that stays. A row that is not built
-  /// is not seen, so it goes at once.
+  /// is not seen, so it goes at once, and so does one that left by itself when
+  /// [reduced], as nothing of it is left to fade.
   Map<Object?, List<_Row<T>>> _leavingAfter(
     Set<Object> staying,
-    (int, int)? built,
-  ) {
+    (int, int)? built, {
+    required bool reduced,
+  }) {
     final leaving = <Object?, List<_Row<T>>>{};
     Object? previous;
     for (final (index, row) in _rows.indexed) {
@@ -160,7 +175,11 @@ class _AppListTransitionState<T> extends State<AppListTransition<T>>
         previous = row.id;
       } else if (row.leaving ||
           (built != null && index >= built.$1 && index <= built.$2)) {
-        (leaving[previous] ??= []).add(row..leaving = true);
+        if (reduced && row.left != null) continue;
+        row
+          ..leaving = true
+          ..gap ??= row.left;
+        (leaving[previous] ??= []).add(row);
       }
     }
     return leaving;
@@ -185,6 +204,21 @@ class _AppListTransitionState<T> extends State<AppListTransition<T>>
     );
   }
 
+  /// Something in [row] has left by itself and must not be built again if the
+  /// row goes, or now if it is already going. What is left of it is the height
+  /// of [rowContext].
+  void _onRowLeft(_Row<T> row, BuildContext rowContext) {
+    final height = rowContext.size!.height;
+    if (row.leaving) {
+      setState(() => row.gap = height);
+      return;
+    }
+    row.left = height;
+    // An item that stays, such as a section that lost one of its rows, is
+    // animated as any other when it goes later.
+    WidgetsBinding.instance.addPostFrameCallback((_) => row.left = null);
+  }
+
   Widget _buildRow(BuildContext context, int index) {
     final row = _rows[index];
     return TransitionChild(
@@ -195,7 +229,15 @@ class _AppListTransitionState<T> extends State<AppListTransition<T>>
         factor: row.height,
         child: IndexedSemantics(
           index: _semanticIndexes[index],
-          child: widget.itemBuilder(context, row.item),
+          child: switch (row.gap) {
+            final gap? => SizedBox(height: gap),
+            null => Builder(
+              builder: (rowContext) => ListRowScope(
+                onLeft: () => _onRowLeft(row, rowContext),
+                child: widget.itemBuilder(context, row.item),
+              ),
+            ),
+          },
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/atoms/app_tick.dart';
 import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/foundation/clay_row_surface.dart';
+import 'package:compapp_design/src/foundation/list_row_scope.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/models/shopping_entry_view.dart';
@@ -36,8 +37,10 @@ import 'package:material_ui/material_ui.dart';
 /// surface with the trash glyph, never a danger colour, and calls [onDelete]
 /// once the row has left. The row is a `Dismissible`, so the app must drop
 /// the entry from the list it builds in the same frame as [onDelete]; a
-/// dismissed row that is built again is an error. There is no swipe while
-/// the entry is [ShoppingEntryView.busy] or the tick is disabled.
+/// dismissed row that is built again is an error. Inside an
+/// `AppListTransition` that is enough: the list does not keep a swiped row to
+/// fade it out, it only closes the gap around it. There is no swipe while the
+/// entry is [ShoppingEntryView.busy] or the tick is disabled.
 ///
 /// While busy the tick shows a spinner, the tick and the row ignore taps, and
 /// [busyLabel] is the value of the row's node, in a live region.
@@ -188,7 +191,10 @@ class ShoppingRow extends StatelessWidget {
       direction: enabled && !busy
           ? DismissDirection.endToStart
           : DismissDirection.none,
-      onDismissed: (_) => onDelete(),
+      onDismissed: (_) {
+        ListRowScope.leftOf(context);
+        onDelete();
+      },
       background: const _SwipeBackground(),
       child: node,
     );

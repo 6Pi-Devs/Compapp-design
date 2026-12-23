@@ -839,6 +839,7 @@
         "The list transition of Compapp-app#609, a vertical sliver for a CustomScrollView. Over motion.row-change (220 ms ease-out) a new row fades and grows in, a removed one fades and shrinks out and the others move to their new place. The first build does not animate, a change during another continues from where every row is, and no ticker runs at rest.",
         "Rows are built lazily. A row that is not built goes or arrives at once and the rows on screen stay where they are. At most 20 new rows of one change grow (maxGrowingRows); the rest fade in at their full height, because rows of no height would all be built.",
         "Reduce motion: a 150 ms fade and nothing moves or changes size over time. New rows take their place at once, removed ones fade out in place and then the rest jump.",
+        "A row that left by itself (a swiped ShoppingRow) is not built again: only the room it still takes, its gap, closes over motion.row-change, at once under reduce motion. An item with its id that returns gets a new row.",
         "The story shows the list at rest; the buttons of the playground add, remove and move rows."
       ]
     },
@@ -1625,7 +1626,7 @@
         "A tap anywhere on the row but the tick and the delete button (the Clay padding included) calls onToggle with the other value, with the PressFeedback of the house; a press on the tick or the delete button scales only that control. A disabled or busy row ignores the tap and does not scale.",
         "Ticked: the name is struck through in ink-muted, which keeps 4.5:1 on Clay in both themes, and the check of the tick is the cue that is not colour. The app moves ticked entries under a ShoppingGroupHeader (\"Bought\").",
         "A swipe from the end towards the start removes the entry (a Dismissible, endToStart, mirrored in right-to-left). It uncovers clay-sunken with the trash glyph in ink-muted, never the danger colour: removing an entry is undoable from the snackbar of the app. There is no swipe while busy or disabled.",
-        "Dismissible contract: the app removes the entry from the list it builds in the same frame as onDelete; a dismissed row that is built again is an error. The stories drop the row when it is deleted.",
+        "Dismissible contract: the app removes the entry from the list it builds in the same frame as onDelete; a dismissed row that is built again is an error. Inside an AppListTransition that is enough: a swiped row is not kept to fade out, only the gap around it closes, and an entry that returns gets a new row. The stories drop the row when it is deleted.",
         "The delete button is excluded from semantics because the custom action of the row offers it to screen readers; keyboard focus does not depend on semantics, so Tab still reaches it after the tick."
       ],
       "stories": [

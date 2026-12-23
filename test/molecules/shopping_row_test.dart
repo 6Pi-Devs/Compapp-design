@@ -81,6 +81,68 @@ class _RemovableState extends State<_Removable> {
   }
 }
 
+/// A shopping list as the app builds it: rows with their gap inside an
+/// [AppListTransition], and an entry dropped in the same frame as `onDelete`.
+class _ShoppingList extends StatefulWidget {
+  const new({required this.entries, this.onDelete, super.key});
+
+  /// The ids of the entries at first, each a list of the ids of its rows.
+  final List<List<String>> entries;
+
+  /// Called instead of dropping the row.
+  final void Function(String id)? onDelete;
+
+  @override
+  State<_ShoppingList> createState() => _ShoppingListState();
+}
+
+class _ShoppingListState extends State<_ShoppingList> {
+  late List<List<String>> _entries = widget.entries;
+
+  bool has(String id) => _entries.any((rows) => rows.contains(id));
+
+  void remove(String id) => setState(
+    () => _entries = [
+      for (final rows in _entries)
+        if (rows.any((row) => row != id))
+          [
+            for (final row in rows)
+              if (row != id) row,
+          ],
+    ],
+  );
+
+  void restore(int index, String id) =>
+      setState(() => _entries = [..._entries]..insert(index, [id]));
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 500,
+      child: CustomScrollView(
+        slivers: [
+          AppListTransition<List<String>>(
+            items: _entries,
+            idOf: (rows) => rows.last,
+            itemBuilder: (context, rows) => Column(
+              children: [
+                for (final id in rows)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: _row(
+                      entry: _entry(id: id, name: id),
+                      onDelete: () => (widget.onDelete ?? remove)(id),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 Finder _rowKey(String id) => find.byKey(Key('shopping.row.$id'));
 Finder _tickKey(String id) => find.byKey(Key('shopping.tick.$id'));
 Finder _deleteKey(String id) => find.byKey(Key('shopping.delete.$id'));
@@ -557,6 +619,212 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
     });
+  });
+
+  group('inside a list transition', () {
+    final list = GlobalKey<_ShoppingListState>();
+    const step = Duration(milliseconds: 16);
+    final half = AppMotion.rowChange ~/ 2;
+    final eased = AppMotion.rowChangeCurve.transform(0.5);
+
+    Widget shoppingList({
+      List<List<String>> entries = const [
+        ['a'],
+        ['b'],
+        ['c'],
+      ],
+      void Function(String id)? onDelete,
+      bool reduceMotion = false,
+    }) => host(
+      AppAccessibilityScope(
+        reduceMotion: reduceMotion ? true : null,
+        child: _ShoppingList(key: list, entries: entries, onDelete: onDelete),
+      ),
+    );
+
+    double top(WidgetTester tester, String id) =>
+        tester.getTopLeft(_rowKey(id)).dy;
+
+    Future<void> settle(WidgetTester tester) async {
+      await tester.pump(AppMotion.rowChange);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    }
+
+    /// Swipes [id] away and pumps up to the frame that drops it. Returns where
+    /// [below] was in the frame before.
+    Future<double> swipe(
+      WidgetTester tester,
+      String id, {
+      required String below,
+    }) async {
+      await tester.drag(find.text(id), const Offset(-300, 0));
+      var before = top(tester, below);
+      while (list.currentState!.has(id)) {
+        before = top(tester, below);
+        await tester.pump(step);
+      }
+      return before;
+    }
+
+    testWidgets('a swipe throws nothing and only the gap is left to close', (
+      tester,
+    ) async {
+      await tester.pumpWidget(shoppingList());
+      final place = top(tester, 'b');
+
+      final before = await swipe(tester, 'b', below: 'c');
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('b'), findsNothing);
+      expect(top(tester, 'c'), closeTo(before, 0.01));
+      final gap = before - place;
+      expect(gap, closeTo(AppSpacing.sm, 1));
+
+      await tester.pump(half);
+      expect(top(tester, 'c'), closeTo(before - gap * eased, 0.01));
+
+      await settle(tester);
+      expect(top(tester, 'c'), place);
+    });
+
+    for (final semantic in [false, true]) {
+      final name = semantic ? 'the delete action' : 'the delete button';
+      testWidgets('$name fades and shrinks the row out', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(shoppingList());
+        final place = top(tester, 'b');
+        final start = top(tester, 'c');
+
+        if (semantic) {
+          tester.semantics.performAction(
+            find.semantics.byLabel('b\n2 litres\nAdded by Ana'),
+            SemanticsAction.customAction,
+            args: _deleteId,
+          );
+        } else {
+          await tester.tap(_deleteKey('b'));
+        }
+        await tester.pump();
+        expect(find.text('b'), findsOneWidget);
+        expect(top(tester, 'c'), start);
+
+        await tester.pump(half);
+        expect(find.text('b'), findsOneWidget);
+        expect(
+          top(tester, 'c'),
+          closeTo(start - (start - place) * eased, 0.01),
+        );
+
+        await settle(tester);
+        expect(find.text('b'), findsNothing);
+        expect(top(tester, 'c'), place);
+        handle.dispose();
+      });
+    }
+
+    for (final (moment, wait) in [
+      ('while it leaves', half),
+      ('after it left', AppMotion.rowChange * 2),
+    ]) {
+      testWidgets('a swiped entry restored $moment shows in full and can be '
+          'swiped again', (tester) async {
+        await tester.pumpWidget(shoppingList());
+        final size = tester.getSize(_rowKey('b'));
+        final place = top(tester, 'b');
+        final start = top(tester, 'c');
+        await swipe(tester, 'b', below: 'c');
+        await tester.pump(wait);
+        final before = top(tester, 'c');
+
+        list.currentState!.restore(1, 'b');
+        await tester.pump();
+        expect(top(tester, 'c'), closeTo(before, 0.01));
+        await settle(tester);
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_rowKey('b')), size);
+        expect(top(tester, 'b'), place);
+        expect(top(tester, 'c'), start);
+
+        await swipe(tester, 'b', below: 'c');
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.text('b'), findsNothing);
+        expect(top(tester, 'c'), place);
+      });
+    }
+
+    testWidgets('an entry dropped by the app during the swipe leaves too', (
+      tester,
+    ) async {
+      var swiped = 0;
+      await tester.pumpWidget(shoppingList(onDelete: (_) => swiped++));
+      final place = top(tester, 'b');
+
+      await tester.drag(find.text('b'), const Offset(-300, 0));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(step);
+      }
+      expect(swiped, 0);
+      list.currentState!.remove('b');
+      await tester.pump();
+      while (swiped == 0) {
+        await tester.pump(step);
+      }
+      // Any rebuild of the list would build the leaving rows again.
+      await tester.pumpWidget(shoppingList(onDelete: (_) => swiped++));
+
+      expect(tester.takeException(), isNull);
+      await settle(tester);
+      expect(find.text('b'), findsNothing);
+      expect(top(tester, 'c'), place);
+    });
+
+    testWidgets('an entry that stays after one of its rows is swiped still '
+        'animates when it goes', (tester) async {
+      await tester.pumpWidget(
+        shoppingList(
+          entries: const [
+            ['a', 'b'],
+            ['c'],
+          ],
+        ),
+      );
+      await swipe(tester, 'a', below: 'c');
+      await settle(tester);
+
+      await tester.tap(_deleteKey('b'));
+      await tester.pump();
+      await tester.pump(half);
+
+      expect(find.text('b'), findsOneWidget);
+      await settle(tester);
+      expect(find.text('b'), findsNothing);
+    });
+
+    for (final motion in [false, true]) {
+      testWidgets('under reduce motion (scope: $motion) a swipe leaves no gap '
+          'to close', (tester) async {
+        if (!motion) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(disableAnimations: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        await tester.pumpWidget(shoppingList(reduceMotion: motion));
+        final place = top(tester, 'b');
+
+        await swipe(tester, 'b', below: 'c');
+
+        expect(tester.takeException(), isNull);
+        expect(top(tester, 'c'), place);
+        await tester.pump(AppMotion.reducedFade);
+        await settle(tester);
+        expect(top(tester, 'c'), place);
+      });
+    }
   });
 
   group('semantics', () {
