@@ -17,28 +17,60 @@ const _cellHeight = 104.0;
 
 /// One use case per state of the Molecules board: a bedroom whose owner is
 /// home, one whose owner is away, an occupied bathroom and a free kitchen with
-/// an oven pinned to it.
+/// an oven pinned to it. `tile-draw` adds the draw form of a bedroom that
+/// receives someone.
 WidgetbookComponent buildRoomTile() {
   return WidgetbookComponent(
     name: 'RoomTile',
     useCases: [
       _playground(),
       for (final state in RoomTileState.values)
-        WidgetbookUseCase(
-          name: 'tile-${state.name}',
-          builder: (context) => useCaseFrame(
-            child: FrozenMotion(
-              child: SizedBox(
-                width: _tileWidth,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: _cellHeight),
-                  child: _tile(context, state),
-                ),
-              ),
-            ),
+        _story('tile-${state.name}', (context) => _tile(context, state)),
+      _story('tile-draw', _drawTile),
+    ],
+  );
+}
+
+/// A tile in a cell of the plan.
+WidgetbookUseCase _story(String name, WidgetBuilder tile) {
+  return WidgetbookUseCase(
+    name: name,
+    builder: (context) => useCaseFrame(
+      child: FrozenMotion(
+        child: SizedBox(
+          width: _tileWidth,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _cellHeight),
+            child: tile(context),
           ),
         ),
+      ),
+    ),
+  );
+}
+
+Widget _drawTile(BuildContext context) {
+  return RoomTile(
+    room: RoomView(
+      id: 'bedroom-1',
+      name: context.sample(en: 'Bedroom 1', es: 'Dormitorio 1'),
+    ),
+    state: RoomTileState.home,
+    caption: context.sample(en: 'from Bedroom 3', es: 'desde Dormitorio 3'),
+    semanticLabel: context.sample(
+      en: 'Bedroom 1: Carlos, from Bedroom 3',
+      es: 'Dormitorio 1: Carlos, desde Dormitorio 3',
+    ),
+    occupants: const [
+      MemberView(
+        id: 'carlos',
+        name: 'Carlos',
+        initials: 'C',
+        joinOrder: 1,
+        semanticLabel: 'Carlos',
+      ),
     ],
+    draw: true,
   );
 }
 
