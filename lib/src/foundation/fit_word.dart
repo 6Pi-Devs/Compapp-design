@@ -5,14 +5,37 @@ import 'package:flutter/widgets.dart';
 /// Shrinks a text just enough for its longest word to fit the width, and
 /// leaves it alone while it does. A `FittedBox` would put a text of several
 /// words on one line, and a `LayoutBuilder` cannot answer intrinsic sizes.
+///
+/// Texts that must keep one size, such as the day numbers of a month, pass the
+/// same [longest]: the width of the longest word of them all, measured with
+/// the text scale applied, never narrower than the longest word of the child.
+/// Each then shrinks as far as that word needs, given the same width.
 class FitWord extends SingleChildRenderObjectWidget {
-  const new({required Text super.child, super.key});
+  const new({required Text super.child, this.longest, super.key});
+
+  final double? longest;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderFitWord();
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderFitWord(longest);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderFitWord).longest = longest;
+  }
 }
 
 class _RenderFitWord extends RenderProxyBox {
+  new(this._longest);
+
+  double? _longest;
+  double? get longest => _longest;
+  set longest(double? value) {
+    if (value == _longest) return;
+    _longest = value;
+    markNeedsLayout();
+  }
+
   double _scale = 1;
 
   Matrix4 get _transform => Matrix4.diagonal3Values(_scale, _scale, 1);
@@ -21,7 +44,7 @@ class _RenderFitWord extends RenderProxyBox {
     BoxConstraints constraints,
     ChildLayouter layoutChild,
   ) {
-    final longest = child!.getMinIntrinsicWidth(double.infinity);
+    final longest = _longest ?? child!.getMinIntrinsicWidth(double.infinity);
     // Rounded up only to lay out a word that is scaled: one that fits, even
     // by a fraction of a pixel, keeps its size.
     final fits = longest <= constraints.maxWidth + precisionErrorTolerance;

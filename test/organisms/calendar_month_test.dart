@@ -163,6 +163,8 @@ const _next = Key('calendar.next');
 
 Finder _day(String date) => find.byKey(Key('calendar.day.$date'));
 Finder _disc(String date) => find.byKey(Key('calendar.disc.$date'));
+Finder _numberOf(String date) =>
+    find.descendant(of: _disc(date), matching: find.byType(Text));
 Finder _band(String firstDate) =>
     find.byKey(Key('calendar.ribbons.$firstDate'));
 
@@ -190,9 +192,34 @@ BoxDecoration? _decoration(WidgetTester tester, String date) =>
             .decoration
         as BoxDecoration?;
 
-Text _numberText(WidgetTester tester, String date) => tester.widget<Text>(
-  find.descendant(of: _day(date), matching: find.text(_number(date))),
-);
+Text _numberText(WidgetTester tester, String date) =>
+    tester.widget<Text>(_numberOf(date));
+
+/// The width a number is painted at over the width it is laid out at: 1 for
+/// one that is not shrunk.
+double _shrink(WidgetTester tester, String date) =>
+    tester.getRect(_numberOf(date)).width /
+    tester.getSize(_numberOf(date)).width;
+
+/// The dates of [_days] with other numbers, so two-digit ones stand side by
+/// side, among them today and the day after it.
+const _numbers = [
+  ['1', '8', '10', '20', '28', '30', '31'],
+  ['9', '11', '12', '23', '24', '25', '26'],
+];
+
+List<CalendarMonthDay> _numberedDays({Set<String> turns = const {}}) {
+  final numbers = [for (final week in _numbers) ...week];
+  return [
+    for (final (i, date) in _dates.indexed)
+      CalendarMonthDay(
+        date: date,
+        dayNumber: numbers[i],
+        semanticLabel: 'Day ${numbers[i]}',
+        hasTurn: turns.contains(date),
+      ),
+  ];
+}
 
 ButtonStyle _style(WidgetTester tester, String date) =>
     tester.widget<TextButton>(_day(date)).style!;
@@ -235,7 +262,7 @@ void main() {
       );
       for (final date in _dates) {
         expect(
-          find.descendant(of: _day(date), matching: find.text(_number(date))),
+          find.descendant(of: _disc(date), matching: find.text(_number(date))),
           findsOneWidget,
         );
       }
@@ -516,7 +543,8 @@ void main() {
         ),
       );
 
-      await tester.tap(_disc('2026-11-04'));
+      // The disc is drawn over the button and ignores the pointer.
+      await tester.tapAt(tester.getCenter(_disc('2026-11-04')));
       final band = tester.getRect(_band('2026-11-02'));
       final cell = tester.getRect(_day('2026-11-06'));
       await tester.tapAt(Offset(cell.center.dx, band.center.dy));
@@ -776,6 +804,17 @@ void main() {
         return (point - nearest).distance <= radius - inset;
       }
 
+      /// The baseline of the number of [date] as painted, from the metrics of
+      /// the font: the same on every platform, unlike the rasterised ink.
+      double baseline(WidgetTester tester, String date) {
+        final paragraph = tester.renderObject<RenderParagraph>(_numberOf(date));
+        final offset = paragraph.getDryBaseline(
+          paragraph.constraints,
+          TextBaseline.alphabetic,
+        )!;
+        return paragraph.localToGlobal(Offset(0, offset)).dy;
+      }
+
       /// The bottom of the lowest row where the number of [date] covers at
       /// least half a pixel of its disc.
       Future<double> numberBottom(
@@ -810,21 +849,31 @@ void main() {
       }
 
       for (final (name, theme) in themes) {
-        for (final scale in [1.0, 1.3, 1.5, 1.9, 2.0, 3.0]) {
+        for (final (scale, width) in const [
+          (1.0, hostWidth),
+          (1.3, hostWidth),
+          (1.5, hostWidth),
+          (1.9, hostWidth),
+          (2.0, hostWidth),
+          (2.0, 288.0),
+          (3.0, hostWidth),
+          (3.1, hostWidth),
+          (3.1, 288.0),
+        ]) {
           for (final selected in ['2026-11-06', _today]) {
             _widgets('is centred in the disc, clear of the number and the '
-                'edge ($name, text scale $scale, $selected selected)', (
-              tester,
-            ) async {
+                'edge ($name, text scale $scale, width $width, $selected '
+                'selected)', (tester) async {
               Widget month(Set<String> turns) => host(
                 _month(
                   view: _view(
-                    days: _days(turns: turns),
+                    days: _numberedDays(turns: turns),
                     selected: selected,
                   ),
                 ),
                 theme: theme,
                 textScale: scale,
+                width: width,
               );
               final scheme = theme.colorScheme;
 
@@ -832,7 +881,7 @@ void main() {
               final numbers = <String, (Rect, Rect, double)>{};
               for (final date in marked) {
                 numbers[date] = (
-                  tester.getRect(find.text(_number(date)).first),
+                  tester.getRect(_numberOf(date)),
                   tester.getRect(_disc(date)),
                   await numberBottom(
                     tester,
@@ -852,7 +901,7 @@ void main() {
                 final (number, disc, inkBottom) = numbers[date]!;
                 final rect = tester.getRect(marker(date));
                 expect(
-                  tester.getRect(find.text(_number(date)).first),
+                  tester.getRect(_numberOf(date)),
                   number,
                   reason: 'the number of $date moves',
                 );
@@ -862,6 +911,11 @@ void main() {
                   rect.top,
                   greaterThanOrEqualTo(inkBottom),
                   reason: 'the marker covers the number of $date',
+                );
+                expect(
+                  rect.top - baseline(tester, date),
+                  greaterThanOrEqualTo(AppSpacing.xs / 2),
+                  reason: 'no room for the rounding of a glyph on $date',
                 );
                 expect(rect.bottom, lessThan(disc.bottom), reason: date);
                 for (final corner in [rect.bottomLeft, rect.bottomRight]) {
@@ -1020,18 +1074,167 @@ void main() {
       });
     }
 
-    _widgets('can be measured by intrinsic sizing, as the goldens do', (
+    for (final width in [hostWidth, 288.0, 358.0]) {
+      final column = (width - 2 * (AppSpacing.sm + AppSpacing.xs)) / 7;
+
+      _widgets('keeps every number whole on one line, all at one size, at '
+          'text scale 3.1 and $width wide', (tester) async {
+        final today = _dates[9];
+        final selected = _dates[10];
+        await tester.pumpWidget(
+          host(
+            _month(
+              view: _view(
+                days: _numberedDays(),
+                today: today,
+                selected: selected,
+              ),
+            ),
+            textScale: 3.1,
+            width: width,
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        final line = tester.getSize(_numberOf(_dates.first)).height;
+        final shrink = _shrink(tester, _dates.first);
+        expect(shrink, lessThan(1));
+        var widest = 0.0;
+        for (final date in _dates) {
+          final number = tester.getRect(_numberOf(date));
+          final disc = tester.getRect(_disc(date));
+          widest = math.max(widest, number.width);
+          expect(tester.getSize(_numberOf(date)).height, line, reason: date);
+          expectNoMidWordBreaks(tester, _numberOf(date), reason: date);
+          expect(
+            _shrink(tester, date),
+            moreOrLessEquals(shrink, epsilon: 0.001),
+            reason: date,
+          );
+          expect(number.left, greaterThanOrEqualTo(disc.left), reason: date);
+          expect(number.top, greaterThanOrEqualTo(disc.top), reason: date);
+          expect(number.right, lessThanOrEqualTo(disc.right), reason: date);
+          expect(number.bottom, lessThanOrEqualTo(disc.bottom), reason: date);
+          expect(
+            disc.width,
+            lessThanOrEqualTo(column + AppSpacing.xs + 0.01),
+            reason: date,
+          );
+          expect(
+            tester.getSize(_day(date)).width,
+            greaterThanOrEqualTo(AppSizes.minTarget),
+            reason: date,
+          );
+        }
+        // The widest number takes its column, xs short, and no more.
+        expect(widest, moreOrLessEquals(column - AppSpacing.xs, epsilon: 1));
+        for (var i = 1; i < 7; i++) {
+          for (final start in [0, 7]) {
+            expect(
+              tester.getRect(_numberOf(_dates[start + i])).left,
+              greaterThan(
+                tester.getRect(_numberOf(_dates[start + i - 1])).right,
+              ),
+              reason: _dates[start + i],
+            );
+          }
+        }
+        // Neither filled disc covers a number beside it.
+        expect(
+          tester.getRect(_disc(today)).left,
+          greaterThanOrEqualTo(
+            tester.getRect(_numberOf(_dates[8])).right - 0.5,
+          ),
+        );
+        expect(
+          tester.getRect(_disc(selected)).right,
+          lessThanOrEqualTo(tester.getRect(_numberOf(_dates[11])).left + 0.5),
+        );
+      });
+    }
+
+    for (final (scale, width) in const [
+      (1.0, 288.0),
+      (1.5, 288.0),
+      (2.0, hostWidth),
+    ]) {
+      _widgets('leaves numbers that fit their columns at their size, at text '
+          'scale $scale and $width wide', (tester) async {
+        await tester.pumpWidget(
+          host(
+            _month(view: _view(days: _numberedDays())),
+            textScale: scale,
+            width: width,
+          ),
+        );
+
+        for (final date in _dates) {
+          expect(_shrink(tester, date), moreOrLessEquals(1), reason: date);
+        }
+      });
+    }
+
+    _widgets('draws the selected number on the line of the others', (
       tester,
     ) async {
-      await tester.pumpWidget(host(_month(view: _view(ribbons: _ribbons))));
-      final box = tester.renderObject<RenderBox>(find.byType(CalendarMonth));
-
-      expect(box.getMinIntrinsicHeight(hostWidth), box.size.height);
-      expect(
-        box.getDryLayout(const BoxConstraints.tightFor(width: hostWidth)),
-        box.size,
+      await tester.pumpWidget(
+        host(
+          _month(
+            view: _view(days: _numberedDays(), selected: _dates[11]),
+          ),
+        ),
       );
+
+      // Where the glyphs sit in their line, which the leading decides.
+      double glyphTop(String date) => tester
+          .renderObject<RenderParagraph>(_numberOf(date))
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 2),
+          )
+          .first
+          .top;
+
+      expect(glyphTop(_dates[11]), glyphTop(_dates[10]));
     });
+
+    _widgets('fits the numbers again when the text scale changes', (
+      tester,
+    ) async {
+      final month = _month(view: _view(days: _numberedDays()));
+      await tester.pumpWidget(host(month, textScale: 2.5));
+      final before = _shrink(tester, _dates.first);
+
+      await tester.pumpWidget(host(month, textScale: 3.1));
+      await tester.pumpAndSettle();
+
+      expect(_shrink(tester, _dates.first), lessThan(before));
+    });
+
+    for (final scale in [1.0, 3.1]) {
+      _widgets('can be measured by intrinsic sizing, as the goldens do, at '
+          'text scale $scale', (tester) async {
+        await tester.pumpWidget(
+          host(
+            _month(view: _view(ribbons: _ribbons)),
+            textScale: scale,
+          ),
+        );
+        final box = tester.renderObject<RenderBox>(find.byType(CalendarMonth));
+
+        expect(box.getMinIntrinsicHeight(hostWidth), box.size.height);
+        expect(
+          box.getDryLayout(const BoxConstraints.tightFor(width: hostWidth)),
+          box.size,
+        );
+        // Unbounded, every column asks for a tap target.
+        expect(
+          box.getMaxIntrinsicWidth(double.infinity),
+          greaterThanOrEqualTo(
+            7 * AppSizes.minTarget + 2 * (AppSpacing.sm + AppSpacing.xs),
+          ),
+        );
+      });
+    }
   });
 
   group('month name', () {
