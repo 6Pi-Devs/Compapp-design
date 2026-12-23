@@ -1,5 +1,6 @@
 import 'package:compapp_design/compapp_design.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,6 +35,9 @@ AppTextField _field(
   bool? enableSuggestions,
   TextCapitalization textCapitalization = TextCapitalization.none,
   bool readOnly = false,
+  List<TextInputFormatter>? inputFormatters,
+  String? prefixText,
+  String? suffixText,
 }) {
   return AppTextField(
     label: 'Email',
@@ -52,6 +56,9 @@ AppTextField _field(
     enableSuggestions: enableSuggestions,
     textCapitalization: textCapitalization,
     readOnly: readOnly,
+    inputFormatters: inputFormatters,
+    prefixText: prefixText,
+    suffixText: suffixText,
   );
 }
 
@@ -488,6 +495,39 @@ void main() {
       await tester.pumpWidget(_host(_field(controller, enabled: false)));
 
       expect(tester.widget<TextField>(_input).enabled, isFalse);
+    });
+
+    testWidgets('filters typed and pasted text with the formatters', (
+      tester,
+    ) async {
+      final changes = <String>[];
+      await tester.pumpWidget(
+        _host(
+          _field(
+            controller,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            onChanged: changes.add,
+          ),
+        ),
+      );
+
+      await tester.enterText(_input, '4');
+      await tester.enterText(_input, '4a');
+      expect(controller.text, '4');
+
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(text: '4 12,5 EUR'),
+      );
+      await tester.pump();
+
+      expect(controller.text, '4125');
+      expect(changes, ['4', '4125']);
+    });
+
+    testWidgets('has no formatters by default', (tester) async {
+      await tester.pumpWidget(_host(_field(controller)));
+
+      expect(tester.widget<TextField>(_input).inputFormatters, isNull);
     });
 
     testWidgets('shows the hint', (tester) async {
@@ -1116,6 +1156,233 @@ void main() {
       expect(find.bySemanticsLabel('Email'), findsOneWidget);
       handle.dispose();
     });
+  });
+
+  group('prefix and suffix', () {
+    Finder affix(String text) => find.text(text);
+
+    double opacityOf(WidgetTester tester, String text) => tester
+        .widget<AnimatedOpacity>(
+          find.ancestor(
+            of: affix(text),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .opacity;
+
+    testWidgets('leave the decoration as it was when not given', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_field(controller)));
+
+      final decoration = tester.widget<TextField>(_input).decoration!;
+      expect(decoration.prefix, isNull);
+      expect(decoration.suffix, isNull);
+      expect(decoration.floatingLabelBehavior, isNull);
+    });
+
+    testWidgets('show on an empty field without focus, with the hint', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          _field(controller, hint: '0.00', prefixText: '~', suffixText: '€'),
+        ),
+      );
+
+      expect(opacityOf(tester, '~'), 1);
+      expect(opacityOf(tester, '€'), 1);
+      expect(opacityOf(tester, '0.00'), 1);
+    });
+
+    for (final (name, theme) in [
+      ('light', CompappTheme.light),
+      ('dark', CompappTheme.dark),
+    ]) {
+      for (final enabled in [true, false]) {
+        testWidgets('are muted, in the style of the typed text '
+            '($name, enabled: $enabled)', (tester) async {
+          await tester.pumpWidget(
+            _host(
+              _field(
+                controller,
+                prefixText: '~',
+                suffixText: '€',
+                enabled: enabled,
+              ),
+              theme: theme,
+            ),
+          );
+
+          final typed = tester.widget<TextField>(_input).style!;
+          for (final text in ['~', '€']) {
+            expect(
+              tester.widget<Text>(affix(text)).style,
+              typed.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            );
+          }
+        });
+      }
+    }
+
+    for (final direction in TextDirection.values) {
+      testWidgets('follow the reading direction (${direction.name})', (
+        tester,
+      ) async {
+        controller.text = '12';
+        await tester.pumpWidget(
+          _host(
+            Directionality(
+              textDirection: direction,
+              child: _field(controller, prefixText: '~', suffixText: '€'),
+            ),
+          ),
+        );
+
+        final field = tester.getRect(_input);
+        final typed = tester.getRect(find.byType(EditableText));
+        final prefix = tester.getRect(affix('~'));
+        final suffix = tester.getRect(affix('€'));
+        final (left, right) = direction == TextDirection.ltr
+            ? (prefix, suffix)
+            : (suffix, prefix);
+
+        expect(left.left, greaterThanOrEqualTo(field.left));
+        expect(right.right, lessThanOrEqualTo(field.right));
+        expect(typed.left - left.right, AppSpacing.xs);
+        expect(right.left - typed.right, AppSpacing.xs);
+      });
+    }
+
+    testWidgets('keep the box 52 tall and the baseline of the text', (
+      tester,
+    ) async {
+      controller.text = '12';
+      await tester.pumpWidget(_host(_field(controller)));
+      final plain = tester.getRect(find.byType(EditableText));
+
+      await tester.pumpWidget(
+        _host(_field(controller, prefixText: '~', suffixText: '€')),
+      );
+
+      expect(tester.getSize(_input).height, AppSizes.controlLg);
+      final typed = tester.getRect(find.byType(EditableText));
+      expect(typed.top, plain.top);
+      expect(tester.getRect(affix('€')).top, typed.top);
+      expect(tester.getRect(affix('€')).bottom, typed.bottom);
+    });
+
+    testWidgets('sit before the reveal toggle', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _field(
+            controller,
+            suffixText: '€',
+            obscure: true,
+            reveal: 'Show password',
+            conceal: 'Hide password',
+          ),
+        ),
+      );
+
+      expect(
+        tester.getRect(affix('€')).right,
+        lessThanOrEqualTo(tester.getRect(find.byType(IconButton)).left),
+      );
+    });
+
+    for (final scale in [2.0, 3.12]) {
+      testWidgets('are not clipped at ${scale}x text in a narrow column', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: CompappTheme.light,
+            builder: (context, app) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: app!,
+            ),
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 240,
+                  child: _field(
+                    controller,
+                    hint: '0.00',
+                    prefixText: '~',
+                    suffixText: '€',
+                    obscure: true,
+                    reveal: 'Show password',
+                    conceal: 'Hide password',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        final field = tester.getRect(_input);
+        for (final text in ['~', '€']) {
+          final rect = tester.getRect(affix(text));
+          expect(field.contains(rect.topLeft), isTrue, reason: text);
+          expect(field.contains(rect.bottomRight), isTrue, reason: text);
+          expect(
+            rect.height,
+            greaterThanOrEqualTo(
+              tester
+                  .renderObject<RenderParagraph>(affix(text))
+                  .getMaxIntrinsicHeight(rect.width),
+            ),
+          );
+        }
+        expect(tester.getSize(find.byType(EditableText)).width, greaterThan(0));
+      });
+    }
+
+    for (final (name, focused, value, errorText, toggle) in [
+      ('empty', false, '', null, false),
+      ('focused with a value', true, '12', null, false),
+      ('with an error', false, '12', 'Enter an amount', false),
+      ('with the reveal toggle', true, '12', null, true),
+    ]) {
+      testWidgets('are read as part of the one field node, $name', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        controller.text = value;
+        await tester.pumpWidget(
+          _host(
+            _field(
+              controller,
+              prefixText: '~',
+              suffixText: '€',
+              errorText: errorText,
+              obscure: toggle,
+              reveal: toggle ? 'Show password' : null,
+              conceal: toggle ? 'Hide password' : null,
+              autofocus: focused,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.getSemantics(find.byType(EditableText)),
+          isSemantics(
+            label: 'Email\n~\n€',
+            value: toggle ? '••' : value,
+            hint: errorText ?? '',
+            isTextField: true,
+            isFocused: focused,
+          ),
+        );
+        expect(find.semantics.byLabel(RegExp('[~€]')), findsOne);
+        handle.dispose();
+      });
+    }
   });
 
   group('Clay', () {
