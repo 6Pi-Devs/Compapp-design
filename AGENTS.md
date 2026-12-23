@@ -293,7 +293,24 @@ Goldens use [`alchemist`](https://pub.dev/packages/alchemist), configured in `wi
 To add or update a golden (a new atom, or an intentional visual change):
 
 1. Commit the code and push. CI fails the golden check.
-2. The failed run renders the proposed goldens on Linux and uploads them as the `ci-goldens` artifact. The artifact holds every CI golden and `gh run download` refuses to overwrite files, so replace the folder: `rm -rf widgetbook/test/goldens/ci && gh run download <run-id> -n ci-goldens -D widgetbook/test/goldens/ci`. Then review with `git status` and `git diff --stat`: only the goldens you meant to change should differ.
+2. The failed run renders the proposed goldens on Linux and uploads them as the `ci-goldens` artifact. The artifact holds every CI golden, not only the ones that changed, so copying all of it can put back older goldens of components you never touched. Copy only the goldens the failed tests name, from the run of your current head commit.
+
+   First check that `main` did not move any of them: after `git fetch origin`, `git diff --name-only HEAD...origin/main -- widgetbook/test/goldens/ci` must not list a golden that a failed test names. If it does, copy nothing: merge `origin/main` (a conflicting golden takes the file of `main`), push and use the new run.
+
+   Then download the artifact to a scratch folder, never into the golden folder, and copy from there. From the repository root:
+
+   ```sh
+   d=$(mktemp -d)
+   gh run download <run-id> -n ci-goldens -D "$d"
+   gh run view <run-id> --log-failed \
+     | sed -n 's/.*catalog_goldens_test\.dart: \(.*\) (variant: CI) (failed).*/\1/p' \
+     | while read -r name; do
+         mkdir -p "widgetbook/test/goldens/ci/$(dirname "$name")"
+         cp "$d/$name.png" "widgetbook/test/goldens/ci/$name.png"
+       done
+   ```
+
+   A new golden is named too: its test fails on a missing file. A removed or renamed use case is not: no test fails for its old golden, so `git rm` it. Review with `git status` and `git diff --stat`: only the goldens you meant to change should differ.
 3. Review every image, commit them with the code that changed them, and push.
 
 **Never commit a golden rendered outside Linux.**

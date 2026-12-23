@@ -69,7 +69,7 @@ Use the addons to switch light and dark, English and Spanish, text scale and pho
 
 The published catalog is built by the `Widgetbook Pages` workflow (`flutter build web --release --base-href /Compapp-design/`). It waits for a green `ci.yml` run on the same commit before it deploys.
 
-The committed goldens are Linux renders: Linux CI is the only reference platform. On other operating systems a local run compares with a tolerance and cannot write CI goldens. To add or update one, push, let CI fail, then run `rm -rf widgetbook/test/goldens/ci && gh run download <run-id> -n ci-goldens -D widgetbook/test/goldens/ci` (the artifact holds every golden and `gh` will not overwrite files), review the images with `git status` and `git diff --stat`, and commit them. Never commit a golden rendered outside Linux. See [AGENTS.md](AGENTS.md) for the details.
+The committed goldens are Linux renders: Linux CI is the only reference platform. On other operating systems a local run compares with a tolerance and cannot write CI goldens. To add or update one, push, let CI fail, then copy from the `ci-goldens` artifact of that run only the goldens the failed tests name (the artifact holds every golden), review the images and commit them. Never commit a golden rendered outside Linux. See [Golden tooling](AGENTS.md#golden-tooling) for the commands.
 
 ## Release
 
