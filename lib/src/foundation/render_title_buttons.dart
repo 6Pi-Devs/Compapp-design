@@ -62,11 +62,12 @@ class RenderTitleButtons extends RenderBox
     final loose = BoxConstraints(maxWidth: maxWidth);
     final leading = layoutChild(_leading, loose);
     final trailing = layoutChild(_trailing, loose);
-    final before = leading.width + _spacing;
+    final hasLeading = !leading.isEmpty;
+    final before = hasLeading ? leading.width + _spacing : 0.0;
     final hasTrailing = !trailing.isEmpty;
     final after = hasTrailing ? _spacing + trailing.width : 0.0;
     final longestWord = _title.getMinIntrinsicWidth(double.infinity);
-    final under = before + longestWord > maxWidth;
+    final under = hasLeading && before + longestWord > maxWidth;
     final below = _stacked || before + longestWord + after > maxWidth;
     final taken = before + (below ? 0 : after);
     final titleWidth = !maxWidth.isFinite
@@ -130,9 +131,9 @@ class RenderTitleButtons extends RenderBox
 
   @override
   double computeMaxIntrinsicWidth(double height) {
+    final leading = _leading.getMaxIntrinsicWidth(height);
     final row =
-        _leading.getMaxIntrinsicWidth(height) +
-        _spacing +
+        (leading == 0 ? 0 : leading + _spacing) +
         _title.getMaxIntrinsicWidth(height);
     final trailing = _trailing.getMaxIntrinsicWidth(height);
     return _stacked || trailing == 0

@@ -7,6 +7,7 @@ import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/equal_row.dart';
 import 'package:compapp_design/src/foundation/focus_last.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
+import 'package:compapp_design/src/foundation/title_buttons.dart';
 import 'package:compapp_design/src/foundation/turn_marker.dart';
 import 'package:compapp_design/src/foundation/widen.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
@@ -22,6 +23,7 @@ import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A month on a Clay card: a row of weekdays, then one row per week, each day
@@ -62,6 +64,11 @@ import 'package:material_ui/material_ui.dart';
 /// focus draws the theme's ink ring around its cell and paints after its
 /// neighbors, so the ring is never hidden. A press springs the cell through
 /// `PressFeedback`.
+///
+/// When the longest word of the name of the month does not fit beside the two
+/// buttons, the name and its subtitle take the full width and the buttons go
+/// on a row below. A name with a word wider than that full width shrinks just
+/// enough to fit it; otherwise it is never shrunk.
 ///
 /// The title is a heading: the name of the month and its subtitle are read
 /// together. Each button is named by its label and shows only an arrow, which
@@ -209,54 +216,141 @@ class _Title extends StatelessWidget {
         start: AppSpacing.xs,
         bottom: AppSpacing.sm + AppSpacing.xs,
       ),
-      child: Row(
+      child: TitleButtons(
+        stacked: false,
         spacing: AppSpacing.sm,
-        children: [
-          Expanded(
-            child: MergeSemantics(
-              child: Semantics(
-                key: const Key('calendar.title'),
-                header: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title.title,
-                      style: AppTypography.display.copyWith(
-                        color: scheme.onSurface,
-                      ),
+        textDirection: Directionality.of(context),
+        title: MergeSemantics(
+          child: Semantics(
+            key: const Key('calendar.title'),
+            header: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _FitWord(
+                  child: Text(
+                    title.title,
+                    style: AppTypography.display.copyWith(
+                      color: scheme.onSurface,
                     ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle,
-                        style: AppTypography.label.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
+                if (subtitle != null)
+                  Text(
+                    subtitle,
+                    style: AppTypography.label.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
             ),
           ),
-          AppButton.icon(
-            key: const Key('calendar.previous'),
-            icon: AppIcons.back,
-            semanticLabel: title.previousLabel,
-            onPressed: onPrevious,
-            variant: AppButtonVariant.glass,
-          ),
-          AppButton.icon(
-            key: const Key('calendar.next'),
-            icon: AppIcons.forward,
-            semanticLabel: title.nextLabel,
-            onPressed: onNext,
-            variant: AppButtonVariant.glass,
-          ),
-        ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.sm,
+          children: [
+            AppButton.icon(
+              key: const Key('calendar.previous'),
+              icon: AppIcons.back,
+              semanticLabel: title.previousLabel,
+              onPressed: onPrevious,
+              variant: AppButtonVariant.glass,
+            ),
+            AppButton.icon(
+              key: const Key('calendar.next'),
+              icon: AppIcons.forward,
+              semanticLabel: title.nextLabel,
+              onPressed: onNext,
+              variant: AppButtonVariant.glass,
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Shrinks a text just enough for its longest word to fit the width, and
+/// leaves it alone while it does. A `FittedBox` would put a name of several
+/// words on one line, and a `LayoutBuilder` cannot answer intrinsic sizes.
+class _FitWord extends SingleChildRenderObjectWidget {
+  const new({required Text super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFitWord();
+}
+
+class _RenderFitWord extends RenderProxyBox {
+  double _scale = 1;
+
+  Matrix4 get _transform => Matrix4.diagonal3Values(_scale, _scale, 1);
+
+  ({double scale, Size size}) _arrange(
+    BoxConstraints constraints,
+    ChildLayouter layoutChild,
+  ) {
+    final word = child!.getMinIntrinsicWidth(double.infinity).ceilToDouble();
+    final fits = word <= constraints.maxWidth;
+    final scale = fits ? 1.0 : constraints.maxWidth / word;
+    final text = layoutChild(
+      child!,
+      fits ? constraints : BoxConstraints(maxWidth: word),
+    );
+    return (scale: scale, size: constraints.constrain(text * scale));
+  }
+
+  double _height(double width) => _arrange(
+    BoxConstraints(maxWidth: width),
+    ChildLayoutHelper.dryLayoutChild,
+  ).size.height;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _height(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _height(width);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _arrange(constraints, ChildLayoutHelper.dryLayoutChild).size;
+
+  @override
+  void performLayout() {
+    final arrangement = _arrange(constraints, ChildLayoutHelper.layoutChild);
+    _scale = arrangement.scale;
+    size = arrangement.size;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_scale == 1) {
+      layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      _transform,
+      super.paint,
+      oldLayer: layer is TransformLayer ? layer! as TransformLayer : null,
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.multiply(_transform);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintTransform(
+        transform: _transform,
+        position: position,
+        hitTest: (result, position) =>
+            super.hitTestChildren(result, position: position),
+      );
 }
 
 /// The seven weekdays over the columns, muted.
