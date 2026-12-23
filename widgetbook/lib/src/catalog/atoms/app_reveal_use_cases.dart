@@ -22,9 +22,10 @@ WidgetbookComponent buildAppReveal() {
 }
 
 class _Page extends StatelessWidget {
-  const new({required this.shown});
+  const new({required this.shown, this.animateFirstBuild = false, super.key});
 
   final bool shown;
+  final bool animateFirstBuild;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +34,7 @@ class _Page extends StatelessWidget {
       children: [
         _Block(context.sample(en: 'Repeats', es: 'Se repite')),
         AppReveal(
+          animateFirstBuild: animateFirstBuild,
           child: shown
               ? Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.sm),
@@ -66,8 +68,8 @@ class _Block extends StatelessWidget {
   }
 }
 
-/// The knob says whether it starts with its child and the button shows or
-/// hides it.
+/// The knobs say whether it starts with its child and whether that first child
+/// animates, and the button shows or hides it.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
@@ -76,6 +78,12 @@ WidgetbookUseCase _playground() {
         label: 'child',
         initialValue: true,
         description: 'Whether it starts with its child, or with null',
+      );
+      final animateFirstBuild = context.knobs.boolean(
+        label: 'animateFirstBuild',
+        description:
+            'Whether a child it starts with appears; changing it '
+            'starts over',
       );
       return barFrame(
         child: SeededState<bool>(
@@ -90,7 +98,12 @@ WidgetbookUseCase _playground() {
                     : context.sample(en: 'Show', es: 'Mostrar'),
                 onPressed: () => onChanged(!shown),
               ),
-              _Page(shown: shown),
+              // Only a new reveal has a first build.
+              _Page(
+                key: ValueKey(animateFirstBuild),
+                shown: shown,
+                animateFirstBuild: animateFirstBuild,
+              ),
             ],
           ),
         ),

@@ -2457,6 +2457,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       'false',
       (t) => expect(_widget<AppReveal>(t).child, isNull),
     ),
+    KnobCase(
+      'animateFirstBuild',
+      'true',
+      (t) => expect(_widget<AppReveal>(t).animateFirstBuild, isTrue),
+    ),
   ],
   'ShoppingRow': [
     KnobCase(

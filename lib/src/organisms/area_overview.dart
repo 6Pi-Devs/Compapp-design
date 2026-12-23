@@ -1,3 +1,4 @@
+import 'package:compapp_design/src/atoms/app_reveal.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/clay_group_scope.dart';
 import 'package:compapp_design/src/foundation/clay_row_surface.dart';
@@ -21,7 +22,8 @@ import 'package:material_ui/material_ui.dart';
 /// then a list whose items are the rows, each one node.
 ///
 /// It needs a bounded width, grows with large text and mirrors in
-/// right-to-left. It has no motion.
+/// right-to-left. Its one motion is the row of the tasks without an area, which
+/// opens and closes through [AppReveal] when it comes or goes.
 class AreaOverview extends StatelessWidget {
   const new({required this.view, super.key});
 
@@ -41,17 +43,10 @@ class AreaOverview extends StatelessWidget {
       '"$unassignedId"',
     );
 
-    final rows = <Widget>[
-      for (final area in view.areas) _item(area),
-      if (unassigned != null)
-        _item(
-          AreaEntryView(
-            id: unassignedId,
-            title: unassigned.title,
-            lastCleaned: unassigned.lastCleaned,
-          ),
-        ),
-    ];
+    final hairline = SizedBox(
+      height: AppSizes.hairline,
+      child: ColoredBox(color: scheme.outlineVariant),
+    );
 
     return Semantics(
       key: const Key('area.overview'),
@@ -88,14 +83,30 @@ class AreaOverview extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (var i = 0; i < rows.length; i++) ...[
-                        if (i > 0)
-                          SizedBox(
-                            height: AppSizes.hairline,
-                            child: ColoredBox(color: scheme.outlineVariant),
-                          ),
-                        rows[i],
+                      for (var i = 0; i < view.areas.length; i++) ...[
+                        if (i > 0) hairline,
+                        _item(view.areas[i]),
                       ],
+                      AppReveal(
+                        // Keeps its state when areas come or go above it.
+                        key: const ValueKey(#unassigned),
+                        child: unassigned == null
+                            ? null
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (view.areas.isNotEmpty) hairline,
+                                  _item(
+                                    AreaEntryView(
+                                      id: unassignedId,
+                                      title: unassigned.title,
+                                      lastCleaned: unassigned.lastCleaned,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
                     ],
                   ),
                 ),

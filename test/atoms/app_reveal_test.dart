@@ -9,11 +9,12 @@ void main() {
     Widget? child, {
     ReduceMotion motion = ReduceMotion.off,
     bool ticking = true,
+    bool animateFirstBuild = false,
   }) => transitionHost(
     Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AppReveal(child: child),
+        AppReveal(animateFirstBuild: animateFirstBuild, child: child),
         const ProbeBox('below'),
       ],
     ),
@@ -29,6 +30,96 @@ void main() {
     expect(opacityOf(tester, 'block'), 1);
     expect(probeTop(tester, 'below'), 100);
     await expectAtRest(tester);
+  });
+
+  group('animateFirstBuild', () {
+    Widget first(
+      Widget? child, {
+      ReduceMotion motion = ReduceMotion.off,
+      bool ticking = true,
+    }) =>
+        page(child, motion: motion, ticking: ticking, animateFirstBuild: true);
+
+    testWidgets('a child there from the start opens over motion.reveal', (
+      tester,
+    ) async {
+      await tester.pumpWidget(first(const ProbeBox('block')));
+      expect(probeTop(tester, 'below'), 0);
+      expect(opacityOf(tester, 'block'), 0);
+      final state = probeState(tester, 'block');
+
+      await tester.pump(AppMotion.reveal ~/ 2);
+      expect(probeTop(tester, 'below'), closeTo(100 * eased, 0.01));
+      expect(opacityOf(tester, 'block'), closeTo(eased, 0.001));
+      await tester.pump(AppMotion.reveal ~/ 2);
+      await expectAtRest(tester);
+      expect(probeTop(tester, 'below'), 100);
+      expect(opacityOf(tester, 'block'), 1);
+
+      await tester.pumpWidget(first(const ProbeBox('block')));
+      expect(probeState(tester, 'block'), same(state));
+      await expectAtRest(tester);
+    });
+
+    testWidgets('without a child stays at rest, and a later one opens', (
+      tester,
+    ) async {
+      await tester.pumpWidget(first(null));
+      expect(probeTop(tester, 'below'), 0);
+      await expectAtRest(tester);
+
+      await tester.pumpWidget(first(const ProbeBox('block')));
+      await tester.pump(AppMotion.reveal ~/ 2);
+      expect(probeTop(tester, 'below'), closeTo(100 * eased, 0.01));
+    });
+
+    for (final motion in [ReduceMotion.android, ReduceMotion.scope]) {
+      testWidgets('reduce motion (${motion.name}): fades without resizing', (
+        tester,
+      ) async {
+        await tester.pumpWidget(first(const ProbeBox('block'), motion: motion));
+        expect(probeTop(tester, 'below'), 100);
+        expect(opacityOf(tester, 'block'), 0);
+        await tester.pump(AppMotion.reducedFade ~/ 2);
+        expect(probeTop(tester, 'below'), 100);
+        expect(opacityOf(tester, 'block'), closeTo(0.5, 0.001));
+        await tester.pump(AppMotion.reducedFade ~/ 2);
+        await expectAtRest(tester);
+        expect(opacityOf(tester, 'block'), 1);
+      });
+    }
+
+    testWidgets('nobody sees is done at once', (tester) async {
+      await tester.pumpWidget(first(const ProbeBox('block'), ticking: false));
+      await tester.pump();
+      expect(opacityOf(tester, 'block'), 1);
+      expect(probeTop(tester, 'below'), 100);
+      await expectAtRest(tester);
+    });
+
+    testWidgets('a live region appears once, on one node', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        first(Semantics(liveRegion: true, child: const ProbeBox('error'))),
+      );
+      final node = find.semantics.byLabel('error');
+      expect(node, findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(node, findsOne);
+      expect(
+        node.evaluate().single,
+        isSemantics(label: 'error', isLiveRegion: true),
+      );
+      final id = node.evaluate().single.id;
+
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(node.evaluate().single.id, id);
+      }
+      await expectAtRest(tester);
+      semantics.dispose();
+    });
   });
 
   testWidgets('opens and closes over motion.reveal', (tester) async {
