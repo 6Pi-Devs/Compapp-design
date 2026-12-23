@@ -1525,6 +1525,88 @@ void main() {
       );
       handle.dispose();
     });
+
+    group('a long word of the title', () {
+      setUpAll(loadBundledFonts);
+
+      AppTopBar calendar({int actions = 0}) => AppTopBar.tab(
+        title: 'Calendario',
+        actions: [
+          for (var i = 0; i < actions; i++)
+            TopBarAction(
+              id: '$i',
+              icon: AppIcons.add,
+              semanticLabel: '$i',
+              onPressed: _noop,
+            ),
+        ],
+      );
+
+      double shrink(WidgetTester tester) =>
+          tester.getRect(_key('title')).width /
+          tester.getSize(_key('title')).width;
+
+      testWidgets('shrinks to fit at the largest text, on one line', (
+        tester,
+      ) async {
+        for (final width in [320.0, 390.0]) {
+          for (final actions in [0, 1]) {
+            for (final direction in TextDirection.values) {
+              await tester.pumpWidget(
+                barHost(
+                  calendar(actions: actions),
+                  width: width,
+                  textScale: 3.1,
+                  direction: direction,
+                ),
+              );
+
+              final reason = '$width $actions $direction';
+              expect(tester.takeException(), isNull, reason: reason);
+              expectNoMidWordBreaks(tester, _key('title'), reason: reason);
+              expect(shrink(tester), lessThan(1), reason: reason);
+              expect(
+                tester.getSize(_key('title')).height,
+                moreOrLessEquals(
+                  AppTypography.display.fontSize! *
+                      AppTypography.display.height! *
+                      3.1,
+                  epsilon: 1,
+                ),
+                reason: reason,
+              );
+              expect(
+                tester.getRect(_key('title')).width,
+                moreOrLessEquals(width - 2 * AppSpacing.md, epsilon: 1),
+                reason: reason,
+              );
+            }
+          }
+        }
+      });
+
+      testWidgets('is never shrunk beside the buttons', (tester) async {
+        await tester.pumpWidget(
+          barHost(calendar(actions: 3), width: 320, textScale: 1.2),
+        );
+
+        expect(shrink(tester), 1);
+        expect(
+          tester.getRect(_key('title')).right,
+          lessThan(tester.getRect(_key('action.0')).left),
+        );
+      });
+
+      testWidgets('keeps its size while it fits', (tester) async {
+        for (final textScale in [1.0, 1.3]) {
+          await tester.pumpWidget(
+            barHost(calendar(), width: 390, textScale: textScale),
+          );
+
+          expect(shrink(tester), 1, reason: '$textScale');
+        }
+      });
+    });
   });
 
   group('pushed actions', () {
