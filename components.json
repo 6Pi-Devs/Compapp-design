@@ -869,15 +869,17 @@
       "playground": "Atoms/AppReveal/playground",
       "path": "atoms/app_reveal.dart",
       "props": [
-        { "name": "child", "type": "Widget?", "required": true, "default": "null hides the block and takes no space; the gap that comes and goes with the block belongs inside it" }
+        { "name": "child", "type": "Widget?", "required": true, "default": "null hides the block and takes no space; the gap that comes and goes with the block belongs inside it" },
+        { "name": "animateFirstBuild", "type": "bool", "required": false, "default": "false; true makes a child that is there on the first build appear as if it had come later. Read on the first build only" }
       ],
       "variants": ["block"],
       "states": ["shown", "hidden"],
-      "semantics": "Adds no semantics; the child keeps its own. A leaving child is hidden from screen readers and takes no taps or focus",
+      "semantics": "Adds no semantics; the child keeps its own. A leaving child is hidden from screen readers and takes no taps or focus. An appearing child has no node on the first frame of its fade, while it is fully transparent, so a live region in it is added once, on the next frame",
       "key": "none",
       "stories": ["Atoms/AppReveal/block-shown", "Atoms/AppReveal/block-hidden"],
       "notes": [
-        "The reveal of Compapp-app#609: over motion.reveal (200 ms ease-out) the block fades while its place opens or closes. The first build does not animate and no ticker runs at rest.",
+        "The reveal of Compapp-app#609: over motion.reveal (200 ms ease-out) the block fades while its place opens or closes. The first build does not animate, unless animateFirstBuild is true and the child is there, and no ticker runs at rest.",
+        "animateFirstBuild is for a block that only exists while it has something to say, such as a message a stateless widget builds together with it.",
         "Reduce motion: a 150 ms fade. The place opens at once before the block fades in, and closes at once after it has faded out."
       ]
     },
@@ -2256,6 +2258,7 @@
       "key": "area.overview (also area.card, area.item.<areaId> on the list item of a row, area.row.<areaId> on a row, and area.row.unassigned on the row of the tasks without an area)",
       "notes": [
         "The overview of the areas on the Tasks tab (Compapp-app#456), no artboard: it follows the cards of ActivityList. The heading in the Title style (Unbounded 700, 18/24) in ink on the Air, the rows in one Clay card (ClayDecoration, radius.tile 32) with ClayGroupScope, 12 of padding at its sides, and 1 px line hairlines between them.",
+        "The row of unassigned opens and closes through AppReveal (motion.reveal) with its hairline, when it comes or goes after the first build. Reduce motion: the reveal's fade, so nothing slides or resizes while the row is visible. Nothing else in the overview moves.",
         "The row of unassigned is keyed area.row.unassigned whatever its id, and drawn without a freshness bar even when the view gives it an age. No area may have the id unassigned and the area ids are unique: asserts check both in debug builds, and that there is at least one row.",
         "The heading is a private copy, as in ActivityList and PresencePanel: an organism may not import another, and the planned SectionHeader molecule would replace them all."
       ],

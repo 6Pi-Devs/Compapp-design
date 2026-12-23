@@ -10,7 +10,8 @@ import 'package:widgetbook/widgetbook.dart';
 const _poolSize = 4;
 
 /// One use case per state: the areas of a home, and some areas with the row
-/// of the tasks without an area last. Nothing moves.
+/// of the tasks without an area last. The stories are at rest; in the
+/// playground that row opens and closes.
 WidgetbookComponent buildAreaOverview() {
   return WidgetbookComponent(
     name: 'AreaOverview',

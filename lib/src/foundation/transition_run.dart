@@ -4,9 +4,10 @@ import 'package:flutter/widgets.dart';
 
 /// The clock of a component that animates only when it changes.
 ///
-/// [progress] rests at 1, so a first build shows the final state, and goes
-/// from 0 to 1 on each [run]. It goes straight to 1 when nobody can see it
-/// (its tickers are off) and when reduce motion turns on halfway.
+/// [progress] rests at 1, so a first build shows the final state unless it
+/// calls [run], and goes from 0 to 1 on each [run]. It goes straight to 1 when
+/// nobody can see it (its tickers are off) and when reduce motion turns on
+/// halfway.
 mixin TransitionRun<T extends StatefulWidget>
     on State<T>, SingleTickerProviderStateMixin<T> {
   /// It keeps its durations when the platform disables animations: reduce
