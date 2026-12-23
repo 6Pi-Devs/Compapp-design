@@ -20,6 +20,7 @@ const _marta = MemberView(
 RoomChip _chip({
   String name = 'Kitchen',
   MemberView? occupant,
+  String? takenLabel,
   bool selected = false,
   AppIcons? icon = AppIcons.oven,
   String label = 'Kitchen, free. Tap to use it.',
@@ -28,6 +29,7 @@ RoomChip _chip({
 }) => RoomChip(
   room: RoomView(id: 'kitchen', name: name),
   occupant: occupant,
+  takenLabel: takenLabel,
   freeLabel: 'free',
   icon: icon,
   selected: selected,
@@ -83,6 +85,30 @@ void main() {
       );
     });
 
+    testWidgets('a taken room with nobody drawn shows the taken word alone', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(_chip(takenLabel: 'In use')));
+
+      expect(find.text('Kitchen'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text('In use')).style!.fontSize,
+        AppTypography.caption.fontSize,
+      );
+      expect(find.text('free'), findsNothing);
+      expect(find.byType(AppStatusDot), findsNothing);
+      expect(find.byType(AppPebble), findsNothing);
+    });
+
+    testWidgets('an occupant wins over the taken word', (tester) async {
+      await tester.pumpWidget(
+        host(_chip(occupant: _marta, takenLabel: 'In use')),
+      );
+
+      expect(find.byType(AppPebble), findsOneWidget);
+      expect(find.text('In use'), findsNothing);
+    });
+
     testWidgets('without a glyph it starts with the name', (tester) async {
       await tester.pumpWidget(host(_chip(icon: null)));
 
@@ -130,6 +156,21 @@ void main() {
             scheme.onPrimary,
           );
         }
+      });
+
+      testWidgets('the taken word is muted, and on iris when selected '
+          '($name)', (tester) async {
+        Color color() => tester.widget<Text>(find.text('In use')).style!.color!;
+
+        await tester.pumpWidget(
+          host(_chip(takenLabel: 'In use'), theme: theme),
+        );
+        expect(color(), scheme.onSurfaceVariant);
+
+        await tester.pumpWidget(
+          host(_chip(takenLabel: 'In use', selected: true), theme: theme),
+        );
+        expect(color(), scheme.onPrimary);
       });
 
       test('its texts reach 4.5:1 ($name)', () {
@@ -243,6 +284,31 @@ void main() {
       expect(tester.getSize(_key).width, lessThanOrEqualTo(220));
       expect(
         tester.getRect(find.byType(AppPebble)).bottom,
+        lessThanOrEqualTo(tester.getRect(_key).bottom),
+      );
+    });
+
+    testWidgets('a long taken word wraps at 2.0 and the chip grows', (
+      tester,
+    ) async {
+      const word = 'Ocupada ahora mismo';
+      await tester.pumpWidget(
+        host(
+          _chip(name: 'Sala de estar y comedor', takenLabel: word),
+          textScale: 2,
+          width: 220,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_key).height, greaterThan(AppSizes.minTarget));
+      expect(tester.getSize(_key).width, lessThanOrEqualTo(220));
+      expect(
+        tester.getRect(find.text(word)).right,
+        lessThanOrEqualTo(tester.getRect(_key).right),
+      );
+      expect(
+        tester.getRect(find.text(word)).bottom,
         lessThanOrEqualTo(tester.getRect(_key).bottom),
       );
     });

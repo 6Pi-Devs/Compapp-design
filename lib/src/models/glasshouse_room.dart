@@ -14,7 +14,8 @@ import 'package:flutter/foundation.dart';
 /// oven running", "Kitchen, free. Tap to use it."). It must contain the
 /// visible name of the room in the same words (WCAG 2.5.3, label in name).
 /// The [occupants] are drawn as orbs in the room, each in their own light,
-/// and the [beacons] float above it.
+/// and the [beacons] float above it. A room that is taken with nobody drawn in
+/// it has a [takenLabel] and no [occupants].
 /// The app decides who is where and what glows; the design system only draws
 /// it.
 @immutable
@@ -28,6 +29,7 @@ class GlasshouseRoom {
     this.beacons = const [],
     this.status,
     this.actionLabel,
+    this.takenLabel,
   }) : assert(semanticLabel != '', 'A room needs a spoken label');
 
   final RoomView room;
@@ -45,6 +47,10 @@ class GlasshouseRoom {
   /// or null for none: the callout then shows the orb of its first occupant.
   final String? actionLabel;
 
+  /// The word the chip of a taken room shows when it has no [occupants]
+  /// ("In use"), or null for none: the chip then says it is free.
+  final String? takenLabel;
+
   /// The stable id of the room, which keys and the plan are built from.
   String get id => room.id;
 
@@ -58,7 +64,8 @@ class GlasshouseRoom {
       listEquals(other.occupants, occupants) &&
       listEquals(other.beacons, beacons) &&
       other.status == status &&
-      other.actionLabel == actionLabel;
+      other.actionLabel == actionLabel &&
+      other.takenLabel == takenLabel;
 
   @override
   int get hashCode => Object.hash(
@@ -70,5 +77,6 @@ class GlasshouseRoom {
     Object.hashAll(beacons),
     status,
     actionLabel,
+    takenLabel,
   );
 }
