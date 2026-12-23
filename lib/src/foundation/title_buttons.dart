@@ -1,24 +1,30 @@
 import 'package:compapp_design/src/foundation/render_title_buttons.dart';
 import 'package:flutter/widgets.dart';
 
-/// Lays out a leading widget, a title and an optional trailing one in a row,
-/// the title taking the width the other two leave. The trailing one moves to a
-/// row of its own under them, at the end, when [stacked] is set or the longest
-/// word of the title does not fit between the two, so a word is not broken to
-/// make room for it. When that word does not fit beside the leading one
-/// either, the title takes the full width on a row under it. A `Row` cannot
-/// ask that, and a `LayoutBuilder` cannot answer the intrinsic sizes the
-/// golden harness measures, so this render object does.
+/// Lays out an optional leading widget, a title and an optional trailing one
+/// in a row, the title taking the width the other two leave. The trailing one
+/// moves to a row of its own under them, at the end, when [stacked] is set or
+/// the longest word of the title does not fit between the two, so a word is not
+/// broken to make room for it. When that word does not fit beside the leading
+/// one either, the title takes the full width on a row under it. A `Row`
+/// cannot ask that, and a `LayoutBuilder` cannot answer the intrinsic sizes
+/// the golden harness measures, so this render object does.
 class TitleButtons extends MultiChildRenderObjectWidget {
   new({
-    required Widget leading,
     required Widget title,
     required this.stacked,
     required this.spacing,
     required this.textDirection,
+    Widget? leading,
     Widget? trailing,
     super.key,
-  }) : super(children: [leading, title, trailing ?? const SizedBox.shrink()]);
+  }) : super(
+         children: [
+           leading ?? const SizedBox.shrink(),
+           title,
+           trailing ?? const SizedBox.shrink(),
+         ],
+       );
 
   final bool stacked;
 
