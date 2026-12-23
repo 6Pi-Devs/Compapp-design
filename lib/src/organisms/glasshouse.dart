@@ -60,10 +60,10 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Under the house a `RoomChip` stands for each room, in creation order,
 /// wrapping onto more lines as it needs: its name, its first occupant's orb
-/// or [freeLabel], and the room's `semanticLabel` as its spoken label, which
-/// says the whole state. The chips are the semantic twin of the house: the
-/// house is excluded from semantics, and everything it shows is reached
-/// through them.
+/// or else its `takenLabel` or [freeLabel], and the room's `semanticLabel` as
+/// its spoken label, which says the whole state. The chips are the semantic
+/// twin of the house: the house is excluded from semantics, and everything it
+/// shows is reached through them.
 ///
 /// Selection is a prop and a callback: the organism owns no state the app
 /// needs. The selected room of [view] has its chip selected and its floor
@@ -212,6 +212,7 @@ class _RoomChips extends StatelessWidget {
           RoomChip(
             room: room.room,
             occupant: room.occupants.firstOrNull,
+            takenLabel: room.takenLabel,
             freeLabel: freeLabel,
             semanticLabel: room.semanticLabel,
             selected: room.id == selected,

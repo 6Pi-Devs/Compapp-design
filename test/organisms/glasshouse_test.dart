@@ -930,6 +930,56 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a taken room with nobody in it says so on its chip and '
+        'draws no orb', (tester) async {
+      _tall(tester);
+      final rooms = home().rooms;
+      final view = GlasshouseView(
+        rooms: [
+          rooms[0],
+          GlasshouseRoom(
+            room: rooms[1].room,
+            kind: rooms[1].kind,
+            semanticLabel: 'Room 1, in use by Ana',
+            takenLabel: 'In use',
+          ),
+          rooms[2],
+        ],
+      );
+      for (final collapsed in [false, true]) {
+        await tester.pumpWidget(
+          host(
+            Glasshouse(
+              freeLabel: 'free',
+              onAction: null,
+              onSelect: null,
+              view: view,
+              collapsed: collapsed,
+            ),
+          ),
+        );
+
+        expect(
+          [for (final chip in chips(tester)) chip.takenLabel],
+          [null, 'In use', null],
+        );
+        expect(find.text('In use'), findsOneWidget);
+        expect(find.text('free'), findsOneWidget);
+        // Ana's orb on her chip, and in the collapsed row of orbs.
+        expect(find.byType(AppPebble), findsNWidgets(collapsed ? 2 : 1));
+        if (!collapsed) {
+          expect(
+            [
+              for (final sprite in _sprites(tester))
+                if (sprite.dweller.key.startsWith('member:'))
+                  sprite.dweller.key,
+            ],
+            ['member:ana'],
+          );
+        }
+      }
+    });
+
     testWidgets('a tap on a chip selects its room, and on the selected one '
         'clears it', (tester) async {
       _tall(tester);

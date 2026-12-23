@@ -14,10 +14,12 @@ import 'package:compapp_design/src/tokens/app_typography.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A room as a chip: a pill with its [icon], its name and who is in it, the
-/// [occupant]'s orb, or the [freeLabel] ("free") beside a mint dot when nobody
-/// is. It is how a screen reader, a small screen or a large text size reaches
-/// a room of the home: the semantic twin of a room of the Glasshouse house
-/// (Compapp-design#74), so the app keeps both in sync through [selected].
+/// [occupant]'s orb. With no [occupant] it shows the [takenLabel] ("In use")
+/// when the room is taken, or the [freeLabel] ("free") beside a mint dot when
+/// it is not. It is how a screen reader, a small screen or a large text size
+/// reaches a room of the home: the semantic twin of a room of the Glasshouse
+/// house (Compapp-design#74), so the app keeps both in sync through
+/// [selected].
 ///
 /// The pill is Clay, and [selected] turns it iris with white content and the
 /// iris glow of an active control. Free is said in words, never by the mint
@@ -37,6 +39,7 @@ class RoomChip extends StatelessWidget {
     required this.semanticLabel,
     required this.onTap,
     this.occupant,
+    this.takenLabel,
     this.icon,
     this.selected = false,
     super.key,
@@ -44,8 +47,12 @@ class RoomChip extends StatelessWidget {
 
   final RoomView room;
 
-  /// Who is in the room now, drawn as their orb. Null when nobody is.
+  /// Who is in the room now, drawn as their orb. Null when nobody is drawn.
   final MemberView? occupant;
+
+  /// The word shown when the room is taken but has no [occupant] to draw
+  /// ("In use"). Null when the room is free.
+  final String? takenLabel;
 
   /// The word shown when nobody is in the room ("free").
   final String freeLabel;
@@ -67,6 +74,7 @@ class RoomChip extends StatelessWidget {
     final ink = selected ? scheme.onPrimary : scheme.onSurface;
     final muted = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
     final occupant = this.occupant;
+    final takenLabel = this.takenLabel;
     final icon = this.icon;
 
     final content = Row(
@@ -86,6 +94,13 @@ class RoomChip extends StatelessWidget {
             joinOrder: occupant.joinOrder,
             semanticLabel: occupant.semanticLabel,
             size: AppPebbleSize.s28,
+          )
+        else if (takenLabel != null)
+          Flexible(
+            child: Text(
+              takenLabel,
+              style: AppTypography.caption.copyWith(color: muted),
+            ),
           )
         else ...[
           const AppStatusDot(status: AppDotStatus.home),

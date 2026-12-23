@@ -18,24 +18,25 @@ const _marta = MemberView(
   semanticLabel: 'Marta',
 );
 
+enum _RoomState { occupied, free, taken }
+
 /// One use case per room state and selection of the chips under the house of
-/// the Dashboard artboard: the bathroom in use by Marta and the free kitchen,
-/// each as it rests on Clay and as the selected iris chip.
+/// the Dashboard artboard: the bathroom in use by Marta, the free kitchen and
+/// the kitchen taken with nobody drawn in it, each as it rests on Clay and as
+/// the selected iris chip.
 WidgetbookComponent buildRoomChip() {
   return WidgetbookComponent(
     name: 'RoomChip',
     useCases: [
       _playground(),
-      for (final occupied in const [true, false])
+      for (final state in _RoomState.values)
         for (final selected in const [false, true])
           WidgetbookUseCase(
-            name:
-                '${occupied ? 'occupied' : 'free'}-'
-                '${selected ? 'selected' : 'default'}',
+            name: '${state.name}-${selected ? 'selected' : 'default'}',
             builder: (context) => useCaseFrame(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: _maxWidth),
-                child: occupied
+                child: state == _RoomState.occupied
                     ? RoomChip(
                         room: RoomView(
                           id: 'bathroom',
@@ -58,11 +59,19 @@ WidgetbookComponent buildRoomChip() {
                         ),
                         icon: AppIcons.oven,
                         freeLabel: context.sample(en: 'free', es: 'libre'),
+                        takenLabel: state == _RoomState.taken
+                            ? context.sample(en: 'In use', es: 'En uso')
+                            : null,
                         selected: selected,
-                        semanticLabel: context.sample(
-                          en: 'Kitchen, free. Tap to use it.',
-                          es: 'Cocina, libre. Toca para usarla.',
-                        ),
+                        semanticLabel: state == _RoomState.taken
+                            ? context.sample(
+                                en: 'Kitchen, in use by Marta',
+                                es: 'Cocina, en uso por Marta',
+                              )
+                            : context.sample(
+                                en: 'Kitchen, free. Tap to use it.',
+                                es: 'Cocina, libre. Toca para usarla.',
+                              ),
                         onTap: () {},
                       ),
               ),
@@ -73,9 +82,9 @@ WidgetbookComponent buildRoomChip() {
 }
 
 /// Every prop of [RoomChip] as a knob: the room name, its glyph (none for no
-/// glyph), whether Marta is in it, the free word, the selection, whether it
-/// can be tapped and the spoken label. The id is fixed and the callback is
-/// plumbing: the story owns them.
+/// glyph), whether Marta is in it, the free word, the taken word, the
+/// selection, whether it can be tapped and the spoken label. The id is fixed
+/// and the callback is plumbing: the story owns them.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
@@ -96,6 +105,11 @@ WidgetbookUseCase _playground() {
       final freeLabel = context.textKnob(
         'freeLabel',
         context.sample(en: 'free', es: 'libre'),
+      );
+      final takenLabel = context.textKnobOrNull(
+        'takenLabel',
+        null,
+        description: 'Shown instead of the free word when nobody is drawn',
       );
       final selected = context.knobs.boolean(label: 'selected');
       final enabled = context.knobs.boolean(
@@ -121,6 +135,7 @@ WidgetbookUseCase _playground() {
             icon: icon,
             occupant: occupied ? _marta : null,
             freeLabel: freeLabel,
+            takenLabel: takenLabel,
             selected: selected,
             semanticLabel: typedLabel.isEmpty ? sampleLabel : typedLabel,
             onTap: enabled ? () {} : null,

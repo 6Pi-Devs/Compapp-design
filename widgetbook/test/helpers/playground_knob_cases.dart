@@ -656,6 +656,11 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<RoomChip>(t).freeLabel, 'Zed'),
     ),
     KnobCase(
+      'takenLabel',
+      'Zed',
+      (t) => expect(_widget<RoomChip>(t).takenLabel, 'Zed'),
+    ),
+    KnobCase(
       'selected',
       'true',
       (t) => expect(_widget<RoomChip>(t).selected, isTrue),

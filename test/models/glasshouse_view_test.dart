@@ -156,6 +156,19 @@ void main() {
       );
     });
 
+    test('the taken word counts', () {
+      const taken = GlasshouseRoom(
+        room: RoomView(id: 'bath', name: 'Bathroom'),
+        kind: GlasshouseRoomKind.bathroom,
+        semanticLabel: 'Bathroom',
+        takenLabel: 'In use',
+      );
+
+      expect(_bath.takenLabel, isNull);
+      expect(taken, isNot(_bath));
+      expect(taken.hashCode, isNot(_bath.hashCode));
+    });
+
     test('needs a spoken label', () {
       expect(
         () => GlasshouseRoom(
