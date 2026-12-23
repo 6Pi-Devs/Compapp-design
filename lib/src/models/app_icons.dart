@@ -224,6 +224,12 @@ enum AppIcons {
     'M15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z',
   ),
 
+  /// A percent sign: splitting an expense, on the Plus board.
+  split(
+    'M18 5.5l-12 13M10 7.5A2.5 2.5 0 1 1 5 7.5A2.5 2.5 0 1 1 10 7.5Z '
+    'M19 16.5A2.5 2.5 0 1 1 14 16.5A2.5 2.5 0 1 1 19 16.5Z',
+  ),
+
   /// A circle with an exclamation mark: the error mark of a text field on the
   /// Atoms board and of the error snackbar on the Molecules board.
   alert(
