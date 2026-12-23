@@ -3,6 +3,7 @@ import 'package:compapp_design/src/atoms/app_button.dart';
 import 'package:compapp_design/src/atoms/app_glass_group.dart';
 import 'package:compapp_design/src/atoms/app_icon.dart';
 import 'package:compapp_design/src/atoms/app_pebble.dart';
+import 'package:compapp_design/src/foundation/fit_word.dart';
 import 'package:compapp_design/src/foundation/glass_group_registry.dart';
 import 'package:compapp_design/src/foundation/text_scale.dart';
 import 'package:compapp_design/src/foundation/title_action.dart';
@@ -54,7 +55,8 @@ enum AppTopBarVariant { home, pushed, tab }
 /// two round [actions], never both. The round actions also move under the
 /// title when its longest word does not fit beside them. When that word does
 /// not fit beside the back button (and the text action), the title takes the
-/// full width on a row under it, so only a word wider than the bar breaks.
+/// full width on a row under it, and a word wider than that shrinks the title
+/// just enough to fit, so no word breaks.
 ///
 /// Each of the [actions] of the pushed and tab bars shows its spoken label as a
 /// tooltip.
@@ -82,10 +84,12 @@ enum AppTopBarVariant { home, pushed, tab }
 /// The bar takes the top inset of the screen (the status bar) into its own
 /// padding, as Material's `AppBar` does, so it needs no `SafeArea` above it.
 ///
-/// Text grows with the system text scale and never shrinks, so a long title
-/// wraps onto more lines and the bar grows with it. From a scale of 1.3 the
-/// round buttons of the bars, back aside, move to a row of their own under the
-/// title, so the title keeps the width instead of breaking inside its words.
+/// Text grows with the system text scale, so a long title wraps onto more lines
+/// and the bar grows with it. The one limit is the title of the pushed bar,
+/// which grows no further than its longest word fits the bar. From a scale of
+/// 1.3 the round buttons of the bars, back aside, move to a row of their own
+/// under the title, so the title keeps the width instead of breaking inside its
+/// words.
 /// The count badge of the bell grows to the side of the glyph, never over it,
 /// and the bell takes the room it needs.
 class AppTopBar extends StatelessWidget {
@@ -229,16 +233,17 @@ class AppTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final inset = MediaQuery.paddingOf(context).top;
+    final text = Text(
+      title,
+      key: const Key('topBar.title'),
+      style: _titleStyle.copyWith(color: scheme.onSurface),
+    );
     final heading = Semantics(
       container: true,
       header: true,
       namesRoute: namesRoute,
       sortKey: const OrdinalSortKey(0),
-      child: Text(
-        title,
-        key: const Key('topBar.title'),
-        style: _titleStyle.copyWith(color: scheme.onSurface),
-      ),
+      child: variant == AppTopBarVariant.pushed ? FitWord(child: text) : text,
     );
 
     return Semantics(
