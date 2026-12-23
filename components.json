@@ -120,7 +120,8 @@
         "Compapp-app#403 adds trash (an outline can with a lid and two ribs) for removing an entry of the shopping list, on the 24 grid with the 1.75 stroke; it is not mirrored.",
         "Compapp-app#436 adds fridge, microwave, hob, vacuum, iron, dryingRack, television, gameConsole and shower for the item types of the quick home setup; OTHER keeps the generic glyph. They are drawn on the 24 grid with the 1.75 stroke in the style of the appliance glyphs and are not mirrored.",
         "Compapp-app#498 adds invite (a head over a shoulder arc with a plus beside it) for inviting a person, drawn on the 24 grid with the 1.75 stroke from the G2TopBar board; it is not mirrored.",
-        "Compapp-app#553 adds split (a percent sign: a slanted line between two circles) for splitting expenses, drawn on the 24 grid with the 1.75 stroke from the Plus board; it is not mirrored."
+        "Compapp-app#553 adds split (a percent sign: a slanted line between two circles) for splitting expenses, drawn on the 24 grid with the 1.75 stroke from the Plus board; it is not mirrored.",
+        "Compapp-app#564 adds export (an arrow down into a tray) for the export row, drawn on the 24 grid with the 1.75 stroke from the Plus board; it is not mirrored."
       ]
     },
     {

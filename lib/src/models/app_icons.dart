@@ -230,6 +230,12 @@ enum AppIcons {
     'M19 16.5A2.5 2.5 0 1 1 14 16.5A2.5 2.5 0 1 1 19 16.5Z',
   ),
 
+  /// An arrow down into a tray: the export row on the Plus board.
+  export(
+    'M12 4.5V15M8 11.5l4 4 4-4 '
+    'M5.5 15v2.5a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V15',
+  ),
+
   /// A circle with an exclamation mark: the error mark of a text field on the
   /// Atoms board and of the error snackbar on the Molecules board.
   alert(
