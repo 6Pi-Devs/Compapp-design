@@ -491,6 +491,16 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<ItemBeacon>(t).onLongPress, isNotNull),
     ),
     KnobCase(
+      'actionEnabled',
+      'true',
+      (t) => expect(_widget<ItemBeacon>(t).onAction, isNotNull),
+    ),
+    KnobCase(
+      'actionSemanticLabel',
+      'Zed',
+      (t) => expect(_widget<ItemBeacon>(t).actionSemanticLabel, 'Zed'),
+    ),
+    KnobCase(
       'busy',
       'true',
       (t) => expect(_widget<ItemBeacon>(t).busy, isTrue),
@@ -2355,7 +2365,7 @@ final playgroundKnobCases = <String, List<KnobCase>>{
     KnobCase(
       'enabled',
       'false',
-      (t) => expect(_widget<TaskBubbles>(t).onPop, isNull),
+      (t) => expect(_widget<TaskBubbles>(t).onTap, isNull),
     ),
   ],
   'AppTick': [

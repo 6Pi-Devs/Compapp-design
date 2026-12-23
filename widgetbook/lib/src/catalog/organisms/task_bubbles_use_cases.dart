@@ -72,9 +72,9 @@ const List<_Task> _longTasks = [
 
 /// One story per number of bubbles and state, the five with long names and
 /// three in Spanish. Each has a fixed width ([barStoryWidth]) and the packed
-/// layout at rest; a tap pops a bubble for real, and as these stories keep
-/// the task, it comes back once the pop ends. At text scale 2.0 every golden
-/// shows the caption alone, the signal for the app's plain list.
+/// layout at rest; a tap reports the task, which these stories ignore. At text
+/// scale 2.0 every golden shows the caption alone, the signal for the app's
+/// plain list.
 WidgetbookComponent buildTaskBubbles() {
   return WidgetbookComponent(
     name: 'TaskBubbles',
@@ -143,7 +143,7 @@ Widget _bubbles(
           days: task.days,
         ),
     ],
-    onPop: (_) {},
+    onTap: (_) {},
   );
 }
 
@@ -161,11 +161,10 @@ TaskBubbleView _view({
   daysWaiting: days,
 );
 
-const _captionEn =
-    'Bigger bubbles have waited longer. Tap one when it is done.';
+const _captionEn = 'Bigger bubbles have waited longer. Tap one to open it.';
 const _captionEs =
-    'Las burbujas más grandes llevan más tiempo esperando. Toca una cuando '
-    'esté hecha.';
+    'Las burbujas más grandes llevan más tiempo esperando. Toca una para '
+    'abrirla.';
 
 String _ageEn(int days) => switch (days) {
   0 => 'today',
@@ -181,7 +180,7 @@ String _ageEs(int days) => switch (days) {
 
 /// Every prop of [TaskBubbles]: how many bubbles, how long the first one has
 /// waited (each next one [_daysStep] days less), its name and age text, the
-/// caption, the width, and whether a tap pops (onPop is set).
+/// caption, the width, and whether the bubbles can be tapped (onTap is set).
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
     name: playgroundUseCaseName,
@@ -237,7 +236,7 @@ WidgetbookUseCase _playground() {
           : barStoryWidth;
       final enabled = context.knobs.boolean(
         label: 'enabled',
-        description: 'A tap pops a bubble (onPop is set)',
+        description: 'onTap is set: null disables the bubbles',
         initialValue: true,
       );
       final waiting = context.sample(en: 'waiting', es: 'esperando');
@@ -278,7 +277,7 @@ WidgetbookUseCase _playground() {
                     days: task.days,
                   ),
             ],
-            onPop: enabled ? (_) {} : null,
+            onTap: enabled ? (_) {} : null,
           ),
         ),
       );

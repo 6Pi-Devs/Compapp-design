@@ -32,7 +32,7 @@ import 'package:material_ui/material_ui.dart';
 enum ItemBeaconSize { regular, large }
 
 /// A shared thing of the home: its glyph, its name and who has it, as one
-/// button.
+/// button, or two on a tile whose pill acts (see [onAction]).
 ///
 /// The [status] says who has it. It is calm on purpose: in use is ember or
 /// iris, never a danger color, and the beacon never says who is late.
@@ -82,9 +82,16 @@ enum ItemBeaconSize { regular, large }
 /// named by [semanticLabel], with [busySemanticLabel] as its value in a live
 /// region (Flutter has no busy flag).
 ///
-/// [onTap] is the main action. [onLongPress] is an optional secondary one
-/// (it is also a semantic long press action), such as choosing for how long
-/// to start a free item.
+/// [onTap] is the tap on the beacon. [onLongPress] is an optional secondary
+/// action (it is also a semantic long press action), such as choosing for how
+/// long to start a free item.
+///
+/// [onAction] makes the pill of a tile a button of its own, over the tile and
+/// never inside its button: [onTap] is then the tap on the body, such as
+/// opening the item, and never runs the action, and the pill, named by
+/// [actionSemanticLabel], runs [onAction] and takes [onLongPress] with it.
+/// Each has its own press feedback. A beacon with no pill (the chip, the
+/// untracked row, a tile without [actionLabel]) ignores it.
 ///
 /// [onWatch] adds a bell to a tile held by someone else, so a member can ask
 /// to be told when the item is free. It is a round button of its own, beside
@@ -95,13 +102,12 @@ enum ItemBeaconSize { regular, large }
 /// of an item in use by someone else draws it; every other beacon ignores
 /// these props.
 ///
-/// The beacon is one button named by [semanticLabel] ("Washer, in use by
-/// Carlos, 34 minutes"; "Start Washer. Hold to choose for how long."), which
-/// replaces the visible texts for assistive technology, so the ring, the
-/// orb, the glyphs, the pill and the texts add nothing of their own. It is
-/// at least `AppSizes.minDrawn` (44) drawn and 48 to hit, and grows with
-/// large text: the texts wrap, nothing is clamped. It mirrors in
-/// right-to-left except the ring, which is a clock face.
+/// The beacon is a button named by [semanticLabel] ("Washer, in use by
+/// Carlos, 34 minutes"), which replaces the visible texts for assistive
+/// technology, so the ring, the orb, the glyphs, the pill and the texts add
+/// nothing of their own. It is at least `AppSizes.minDrawn` (44) drawn and 48
+/// to hit, and grows with large text: the texts wrap, nothing is clamped. It
+/// mirrors in right-to-left except the ring, which is a clock face.
 class ItemBeacon extends StatelessWidget {
   const new({
     required this.item,
@@ -110,6 +116,8 @@ class ItemBeacon extends StatelessWidget {
     required this.semanticLabel,
     required this.onTap,
     this.onLongPress,
+    this.onAction,
+    this.actionSemanticLabel,
     this.busy = false,
     this.busySemanticLabel,
     this.size = ItemBeaconSize.regular,
@@ -134,6 +142,11 @@ class ItemBeacon extends StatelessWidget {
          'A busy beacon needs a spoken label for its busy state',
        ),
        assert(
+         onAction == null ||
+             (actionSemanticLabel != null && actionSemanticLabel != ''),
+         'The pill button needs a spoken label',
+       ),
+       assert(
          onWatch == null ||
              (watchSemanticLabel != null && watchSemanticLabel != ''),
          'The bell needs a spoken label',
@@ -156,8 +169,18 @@ class ItemBeacon extends StatelessWidget {
   final String semanticLabel;
   final VoidCallback onTap;
 
-  /// An optional secondary action. Null: a long press does nothing.
+  /// An optional secondary action. Null: a long press does nothing. With
+  /// [onAction] on a tile with a pill it is the pill's long press, not the
+  /// body's.
   final VoidCallback? onLongPress;
+
+  /// Tile only: the action of the pill, apart from [onTap]. Null draws the
+  /// pill inside the tile's one button.
+  final VoidCallback? onAction;
+
+  /// Names the pill button ("Start Washer. Hold to choose for how long.",
+  /// "Finish Washer"). Required (and not empty) with [onAction].
+  final String? actionSemanticLabel;
 
   /// An action started from the beacon is running: it shows a ring and
   /// ignores every activation.
@@ -187,8 +210,8 @@ class ItemBeacon extends StatelessWidget {
   final MemberView? holder;
 
   /// Tile only: the word of the pill at the bottom ("Start", "Finish",
-  /// "Nudge"). It shows what a tap does; the whole tile is the button. Null
-  /// draws no pill.
+  /// "Nudge"). With [onAction] the pill is the button that does it; without,
+  /// it shows what a tap on the tile does. Null draws no pill.
   final String? actionLabel;
 
   /// Tile only: set on a running item that should have finished, the words
@@ -237,6 +260,12 @@ class ItemBeacon extends StatelessWidget {
       tracked &&
       status == ItemStatus.others &&
       onWatch != null;
+
+  bool get _pillActs =>
+      size == ItemBeaconSize.large &&
+      tracked &&
+      actionLabel != null &&
+      onAction != null;
 
   static void _ignore() {}
 
@@ -325,18 +354,9 @@ class ItemBeacon extends StatelessWidget {
       key: Key('item.beacon.${item.id}'),
       onPressed: busy ? _ignore : onTap,
       onLongPress: busy && onLongPress != null ? _ignore : onLongPress,
-      style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(
-          Size.square(AppSizes.minDrawn),
-        ),
-        // A busy beacon stays focusable but is inert: no ink and no click
-        // sound on Enter, Space or a switch-access activation.
-        overlayColor: busy
-            ? const WidgetStatePropertyAll(Colors.transparent)
-            : null,
-        splashFactory: busy ? NoSplash.splashFactory : null,
-        enableFeedback: busy ? false : null,
-        padding: const WidgetStatePropertyAll(
+      style: const ButtonStyle(
+        minimumSize: WidgetStatePropertyAll(Size.square(AppSizes.minDrawn)),
+        padding: WidgetStatePropertyAll(
           EdgeInsetsDirectional.fromSTEB(
             AppSpacing.xs,
             AppSpacing.xs,
@@ -344,12 +364,12 @@ class ItemBeacon extends StatelessWidget {
             AppSpacing.xs,
           ),
         ),
-        shape: const WidgetStatePropertyAll(
+        shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(AppRadius.row)),
           ),
         ),
-      ),
+      ).merge(_quietWhile(busy)),
       child: Semantics(
         label: semanticLabel,
         value: busy ? busySemanticLabel : null,
@@ -361,6 +381,14 @@ class ItemBeacon extends StatelessWidget {
     return IgnorePointer(ignoring: busy, child: button);
   }
 }
+
+/// A busy beacon stays focusable but is inert: no ink and no click sound on
+/// Enter, Space or a switch-access activation.
+ButtonStyle _quietWhile(bool busy) => ButtonStyle(
+  overlayColor: busy ? const WidgetStatePropertyAll(Colors.transparent) : null,
+  splashFactory: busy ? NoSplash.splashFactory : null,
+  enableFeedback: busy ? false : null,
+);
 
 /// The liquid timer tile, [ItemBeaconSize.large].
 ///
@@ -539,6 +567,10 @@ class _LiquidTileState extends State<_LiquidTile>
     };
 
     final actionLabel = beacon.actionLabel;
+    final pill = actionLabel == null
+        ? null
+        : _Pill(label: actionLabel, status: beacon.status, onIris: mine);
+    final pillActs = beacon._pillActs;
     final watch = beacon._showsWatch;
     final plusLabel = watch ? beacon.watchPlusLabel : null;
     final orbInset = holder == null ? 0.0 : AppSizes.orbSm + AppSpacing.sm;
@@ -575,24 +607,45 @@ class _LiquidTileState extends State<_LiquidTile>
             ),
           const Spacer(),
           if (mine && line != null) line,
-          if (actionLabel != null) ...[
+          if (pill != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            _Pill(label: actionLabel, status: beacon.status, onIris: mine),
+            // With a pill button, only the room it takes over the tile's.
+            Visibility(
+              visible: !pillActs,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: pill,
+            ),
           ],
         ],
       ),
     );
 
-    final button = _TileButton(
-      beacon,
-      ink: ink,
-      radius: _radius,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: AppSizes.itemTile - 2 * _padding,
+    // The pill button is a sibling of the tile's, for the reason the bell is
+    // one. This stack is as big as the tile's button, so the pill stays on its
+    // room when the tile is stretched.
+    final button = Stack(
+      children: [
+        _TileButton(
+          beacon,
+          ink: ink,
+          radius: _radius,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppSizes.itemTile - 2 * _padding,
+            ),
+            child: content,
+          ),
         ),
-        child: content,
-      ),
+        if (pill != null && pillActs)
+          PositionedDirectional(
+            start: _padding,
+            end: _padding,
+            bottom: _padding - _PillButton.margin,
+            child: _PillButton(beacon, child: pill),
+          ),
+      ],
     );
 
     final tile = PressFeedback(
@@ -814,9 +867,9 @@ class _FreeChip extends StatelessWidget {
   }
 }
 
-/// The pill at the bottom of a tile. It is drawn, not a button: the whole
-/// tile is the button. Free is iris with a play glyph, mine a light pill on
-/// iris, others outlined in ink with the nudge glyph.
+/// The look of the pill at the bottom of a tile. Free is iris with a play
+/// glyph, mine a light pill on iris, others outlined in ink with the nudge
+/// glyph.
 class _Pill extends StatelessWidget {
   const new({required this.label, required this.status, required this.onIris});
 
@@ -876,6 +929,45 @@ class _Pill extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The pill of a tile with [ItemBeacon.onAction], as a button of its own:
+/// [margin] taller above and below than the drawn pill, so it is 48 to hit.
+class _PillButton extends StatelessWidget {
+  const new(this.beacon, {required this.child});
+
+  final ItemBeacon beacon;
+  final Widget child;
+
+  static const double margin = (AppSizes.minTarget - AppSizes.controlMd) / 2;
+
+  @override
+  Widget build(BuildContext context) {
+    final busy = beacon.busy;
+    final longPress = beacon.onLongPress;
+    return PressFeedback(
+      enabled: !busy,
+      child: TextButton(
+        key: Key('item.beacon.${beacon.item.id}.action'),
+        onPressed: busy ? ItemBeacon._ignore : beacon.onAction,
+        onLongPress: busy && longPress != null ? ItemBeacon._ignore : longPress,
+        style: const ButtonStyle(
+          minimumSize: WidgetStatePropertyAll(Size.square(AppSizes.minTarget)),
+          padding: WidgetStatePropertyAll(
+            EdgeInsets.symmetric(vertical: margin),
+          ),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          // A compact density would shrink the hit area under 48.
+          visualDensity: VisualDensity.standard,
+        ).merge(_quietWhile(busy)),
+        child: Semantics(
+          label: beacon.actionSemanticLabel,
+          excludeSemantics: true,
+          child: child,
         ),
       ),
     );
@@ -1032,12 +1124,11 @@ class _TileButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final busy = beacon.busy;
+    final longPress = beacon._pillActs ? null : beacon.onLongPress;
     return TextButton(
       key: Key('item.beacon.${beacon.item.id}'),
       onPressed: busy ? ItemBeacon._ignore : beacon.onTap,
-      onLongPress: busy && beacon.onLongPress != null
-          ? ItemBeacon._ignore
-          : beacon.onLongPress,
+      onLongPress: busy && longPress != null ? ItemBeacon._ignore : longPress,
       style: ButtonStyle(
         minimumSize: const WidgetStatePropertyAll(
           Size(AppSizes.minTarget, AppSizes.minTarget),
@@ -1051,14 +1142,7 @@ class _TileButton extends StatelessWidget {
         alignment: AlignmentDirectional.topStart,
         foregroundColor: WidgetStatePropertyAll(ink),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        // A busy beacon stays focusable but is inert: no ink and no click
-        // sound on Enter, Space or a switch-access activation.
-        overlayColor: busy
-            ? const WidgetStatePropertyAll(Colors.transparent)
-            : null,
-        splashFactory: busy ? NoSplash.splashFactory : null,
-        enableFeedback: busy ? false : null,
-      ),
+      ).merge(_quietWhile(busy)),
       child: Semantics(
         label: beacon.semanticLabel,
         value: busy ? beacon.busySemanticLabel : null,
