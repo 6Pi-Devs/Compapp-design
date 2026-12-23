@@ -2436,6 +2436,28 @@ final playgroundKnobCases = <String, List<KnobCase>>{
       (t) => expect(_widget<AppSelectableTile>(t).semanticLabel, 'Zed'),
     ),
   ],
+  'AppListTransition': [
+    KnobCase(
+      'items',
+      '5',
+      (t) => expect(_widget<AppListTransition<int>>(t).items, hasLength(5)),
+    ),
+  ],
+  'AppContentSwap': [
+    KnobCase(
+      'child',
+      'loaded',
+      (t) =>
+          expect(_widget<AppContentSwap>(t).child, isNot(isA<AppSkeleton>())),
+    ),
+  ],
+  'AppReveal': [
+    KnobCase(
+      'child',
+      'false',
+      (t) => expect(_widget<AppReveal>(t).child, isNull),
+    ),
+  ],
   'ShoppingRow': [
     KnobCase(
       'name',
