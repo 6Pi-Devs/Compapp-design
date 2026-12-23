@@ -6,6 +6,7 @@ import 'package:compapp_design/src/foundation/focus_halo.dart';
 import 'package:compapp_design/src/models/app_icons.dart';
 import 'package:compapp_design/src/tokens/app_radius.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A labeled single-line text field on top of Material's `TextField`, which
@@ -32,6 +33,13 @@ import 'package:material_ui/material_ui.dart';
 /// Smart quotes and dashes are off for hidden, email and url fields, and stay
 /// off while a password is revealed.
 ///
+/// [prefixText] and [suffixText] are fixed texts inside the field, such as a
+/// currency sign, at its start and its end in the reading direction. They show
+/// whether or not the field has a value or focus, are no part of what
+/// [controller] holds and are read with the label, so a word or a sign that
+/// still makes sense there suits them. [inputFormatters] restrict what can be
+/// typed or pasted; they do not touch a text set on the [controller].
+///
 /// [readOnly] refuses edits but, unlike [enabled], keeps focus and the enabled
 /// look. The soft keyboard closes until the field is editable again, and
 /// hidden [obscure] text cannot be selected.
@@ -51,6 +59,9 @@ class AppTextField extends StatefulWidget {
     this.textCapitalization = TextCapitalization.none,
     this.textInputAction,
     this.autofillHints,
+    this.inputFormatters,
+    this.prefixText,
+    this.suffixText,
     this.enabled = true,
     this.readOnly = false,
     this.autofocus = false,
@@ -87,6 +98,9 @@ class AppTextField extends StatefulWidget {
   final TextCapitalization textCapitalization;
   final TextInputAction? textInputAction;
   final Iterable<String>? autofillHints;
+  final List<TextInputFormatter>? inputFormatters;
+  final String? prefixText;
+  final String? suffixText;
 
   /// False renders the disabled state and refuses focus and input.
   final bool enabled;
@@ -162,8 +176,17 @@ class _AppTextFieldState extends State<AppTextField> {
     final isUrl = keyboardType == TextInputType.url;
     final plainTyping = widget.obscure || isEmail || isUrl;
 
+    final prefix = widget.prefixText;
+    final suffix = widget.suffixText;
+    final inputStyle = text.bodyMedium!.copyWith(
+      color: enabled ? scheme.onSurface : scheme.onSurfaceVariant,
+    );
+    final affixStyle = inputStyle.copyWith(color: scheme.onSurfaceVariant);
+
     final field = Semantics(
-      label: widget.label,
+      // Material would give each affix a node of its own, so they are silent
+      // in the decoration and named here.
+      label: [widget.label, ?prefix, ?suffix].join('\n'),
       hint: widget.errorText,
       validationResult: hasError
           ? SemanticsValidationResult.invalid
@@ -186,13 +209,31 @@ class _AppTextFieldState extends State<AppTextField> {
         textCapitalization: widget.textCapitalization,
         textInputAction: widget.textInputAction,
         autofillHints: widget.autofillHints,
+        inputFormatters: widget.inputFormatters,
         onChanged: widget.onChanged,
         onSubmitted: widget.onSubmitted,
-        style: text.bodyMedium!.copyWith(
-          color: enabled ? scheme.onSurface : scheme.onSurfaceVariant,
-        ),
+        style: inputStyle,
         decoration: InputDecoration(
           hintText: widget.hint,
+          // Material hides the affixes of an empty field without focus unless
+          // the label floats. The decoration has no label of its own.
+          floatingLabelBehavior: prefix != null || suffix != null
+              ? FloatingLabelBehavior.always
+              : null,
+          prefix: prefix == null
+              ? null
+              : _Affix(
+                  prefix,
+                  style: affixStyle,
+                  gap: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
+                ),
+          suffix: suffix == null
+              ? null
+              : _Affix(
+                  suffix,
+                  style: affixStyle,
+                  gap: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+                ),
           enabledBorder: hasError ? decorations.errorBorder : null,
           focusedBorder: hasError ? decorations.focusedErrorBorder : null,
           suffixIcon: showToggle
@@ -245,6 +286,25 @@ class _AppTextFieldState extends State<AppTextField> {
         else if (widget.helperText != null)
           _Message(widget.helperText!, color: scheme.onSurfaceVariant),
       ],
+    );
+  }
+}
+
+/// A fixed text inside the field, spaced from what is typed.
+class _Affix extends StatelessWidget {
+  const new(this.text, {required this.style, required this.gap});
+
+  final String text;
+  final TextStyle style;
+  final EdgeInsetsDirectional gap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Padding(
+        padding: gap,
+        child: Text(text, style: style),
+      ),
     );
   }
 }
