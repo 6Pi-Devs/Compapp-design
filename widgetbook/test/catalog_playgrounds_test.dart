@@ -56,8 +56,9 @@ Future<void> _setKnob(
 Set<String> _registeredKnobs(WidgetTester tester, Finder anchor) =>
     WidgetbookState.of(tester.element(anchor)).knobs.keys.toSet();
 
+/// A generic component is found whatever its type arguments are.
 Finder _byClassName(String className) => find.byWidgetPredicate(
-  (widget) => widget.runtimeType.toString() == className,
+  (widget) => widget.runtimeType.toString().split('<').first == className,
 );
 
 String _pathOf(String component) =>
@@ -176,6 +177,8 @@ void main() {
       ('AppProgressRing', {'value': '7', 'size': '1000'}),
       ('AppFreshnessBar', {'ageDays': '-5'}),
       ('AppIcon', {'size': '0'}),
+      ('AppListTransition', {'items': '-3'}),
+      ('AppListTransition', {'items': '99'}),
       ('MemberRow', {'joinOrder': '-1'}),
       ('MemberRow', {'semanticLabel': ''}),
       ('EventRibbon', {'semanticLabel': '', 'kind': 'other'}),

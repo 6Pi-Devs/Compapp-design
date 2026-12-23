@@ -820,6 +820,67 @@
       ]
     },
     {
+      "id": "app-list-transition",
+      "level": "atom",
+      "class": "AppListTransition",
+      "playground": "Atoms/AppListTransition/playground",
+      "path": "atoms/app_list_transition.dart",
+      "props": [
+        { "name": "items", "type": "List<T>", "required": true, "default": "pass a new list for each change, never the same one mutated" },
+        { "name": "idOf", "type": "Object Function(T item)", "required": true, "default": "stable and unique in items: a row keeps its state while its id stays" },
+        { "name": "itemBuilder", "type": "Widget Function(BuildContext context, T item)", "required": true, "default": "one row, with the gap to the next one inside it" }
+      ],
+      "variants": ["list"],
+      "states": ["rest"],
+      "semantics": "Adds only the index of each row, which skips leaving ones. A leaving row is hidden from screen readers and takes no taps or focus",
+      "key": "none (each row is keyed by its id)",
+      "stories": ["Atoms/AppListTransition/list-rest"],
+      "notes": [
+        "The list transition of Compapp-app#609, a vertical sliver for a CustomScrollView. Over motion.row-change (220 ms ease-out) a new row fades and grows in, a removed one fades and shrinks out and the others move to their new place. The first build does not animate, a change during another continues from where every row is, and no ticker runs at rest.",
+        "Rows are built lazily. A row that is not built goes or arrives at once and the rows on screen stay where they are. At most 20 new rows of one change grow (maxGrowingRows); the rest fade in at their full height, because rows of no height would all be built.",
+        "Reduce motion: a 150 ms fade and nothing moves or changes size over time. New rows take their place at once, removed ones fade out in place and then the rest jump.",
+        "The story shows the list at rest; the buttons of the playground add, remove and move rows."
+      ]
+    },
+    {
+      "id": "app-content-swap",
+      "level": "atom",
+      "class": "AppContentSwap",
+      "playground": "Atoms/AppContentSwap/playground",
+      "path": "atoms/app_content_swap.dart",
+      "props": [
+        { "name": "child", "type": "Widget", "required": true, "default": "a box, not a sliver; another key or type swaps it, the same one updates it in place" }
+      ],
+      "variants": ["swap"],
+      "states": ["skeleton", "loaded"],
+      "semantics": "Adds no semantics; the child keeps its own. The old child is hidden from screen readers and takes no taps or focus while it leaves",
+      "key": "none (the child carries the key that tells contents apart)",
+      "stories": ["Atoms/AppContentSwap/swap-skeleton", "Atoms/AppContentSwap/swap-loaded"],
+      "notes": [
+        "The content swap of Compapp-app#609: over motion.content-swap (200 ms ease-out, a 150 ms fade under reduce motion) the old child fades out under the new one, which fades in. The first build does not animate and no ticker runs at rest.",
+        "It is always the size of the current child, from the first frame, so what follows takes its place at once; the old child hangs from the top start corner and may paint outside the box while it fades."
+      ]
+    },
+    {
+      "id": "app-reveal",
+      "level": "atom",
+      "class": "AppReveal",
+      "playground": "Atoms/AppReveal/playground",
+      "path": "atoms/app_reveal.dart",
+      "props": [
+        { "name": "child", "type": "Widget?", "required": true, "default": "null hides the block and takes no space; the gap that comes and goes with the block belongs inside it" }
+      ],
+      "variants": ["block"],
+      "states": ["shown", "hidden"],
+      "semantics": "Adds no semantics; the child keeps its own. A leaving child is hidden from screen readers and takes no taps or focus",
+      "key": "none",
+      "stories": ["Atoms/AppReveal/block-shown", "Atoms/AppReveal/block-hidden"],
+      "notes": [
+        "The reveal of Compapp-app#609: over motion.reveal (200 ms ease-out) the block fades while its place opens or closes. The first build does not animate and no ticker runs at rest.",
+        "Reduce motion: a 150 ms fade. The place opens at once before the block fades in, and closes at once after it has faded out."
+      ]
+    },
+    {
       "id": "member-row",
       "level": "molecule",
       "class": "MemberRow",

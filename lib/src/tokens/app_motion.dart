@@ -50,6 +50,26 @@ abstract final class AppMotion {
     reducedFade,
   );
 
+  /// A list changes: a new row fades and grows in, a removed one fades and
+  /// shrinks out, the others move to their place. Reduced, rows only fade.
+  static const Duration rowChange = Duration(milliseconds: 220);
+  static const Curve rowChangeCurve = Curves.easeOut;
+  static const ReducedMotion rowChangeReduced = ReducedMotion.fade(reducedFade);
+
+  /// One content replaces another: the old one fades out while the new one
+  /// fades in.
+  static const Duration contentSwap = Duration(milliseconds: 200);
+  static const Curve contentSwapCurve = Curves.easeOut;
+  static const ReducedMotion contentSwapReduced = ReducedMotion.fade(
+    reducedFade,
+  );
+
+  /// A block appears inside a page or leaves it: it fades and its height opens
+  /// or closes. Reduced, it only fades.
+  static const Duration reveal = Duration(milliseconds: 200);
+  static const Curve revealCurve = Curves.easeOut;
+  static const ReducedMotion revealReduced = ReducedMotion.fade(reducedFade);
+
   /// Select a room: the floor outline fades in.
   static const Duration roomOutline = Duration(milliseconds: 250);
   static const Curve roomOutlineCurve = Curves.ease;
@@ -200,6 +220,9 @@ abstract final class AppMotion {
     'snackbar': snackbar,
     'nav-content-out': navContentOut,
     'nav-content-in': navContentIn,
+    'row-change': rowChange,
+    'content-swap': contentSwap,
+    'reveal': reveal,
     'room-outline': roomOutline,
     'liquid-rise': liquidRise,
     'liquid-wave': liquidWave,
@@ -224,6 +247,9 @@ abstract final class AppMotion {
     'snackbar': snackbarCurve,
     'nav-content-out': navContentOutCurve,
     'nav-content-in': navContentInCurve,
+    'row-change': rowChangeCurve,
+    'content-swap': contentSwapCurve,
+    'reveal': revealCurve,
     'room-outline': roomOutlineCurve,
     'liquid-rise': liquidRiseCurve,
     'liquid-wave': liquidWaveCurve,
@@ -249,6 +275,9 @@ abstract final class AppMotion {
     'snackbar': snackbarReduced,
     'nav-content-out': navContentOutReduced,
     'nav-content-in': navContentInReduced,
+    'row-change': rowChangeReduced,
+    'content-swap': contentSwapReduced,
+    'reveal': revealReduced,
     'room-outline': roomOutlineReduced,
     'liquid-rise': liquidRiseReduced,
     'liquid-wave': liquidWaveReduced,
