@@ -65,6 +65,11 @@ import 'package:material_ui/material_ui.dart';
 /// neighbors, so the ring is never hidden. A press springs the cell through
 /// `PressFeedback`.
 ///
+/// The number of a day is one line. All of them have one size: when the widest
+/// number of the month does not fit its column, `xs` short of it so two numbers
+/// never meet, every number shrinks by the same factor (`FitWord`). The disc
+/// spills over each neighbor by half of that `xs` at most.
+///
 /// When the longest word of the name of the month does not fit beside the two
 /// buttons, the name and its subtitle take the full width and the buttons go
 /// on a row below. A name with a word wider than that full width shrinks just
@@ -78,8 +83,9 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// It is a plain column that takes its height from its content and needs a
 /// bounded width. It grows with large text instead of clipping (a disc grows
-/// with its number), never clamps the text scale and mirrors in right-to-left
-/// (the first weekday at the right).
+/// with its number, as far as the column lets the number grow), never clamps
+/// the text scale and mirrors in right-to-left (the first weekday at the
+/// right).
 class CalendarMonth extends StatelessWidget {
   const new({
     required this.view,
@@ -93,6 +99,31 @@ class CalendarMonth extends StatelessWidget {
   /// lane is left out: the spoken label of its days and the list under the
   /// grid still carry it.
   static const int ribbonLanes = CalendarBandPainter.lanes;
+
+  /// The width of the widest day number at its heaviest weight, the one size
+  /// every number is fitted by.
+  static double _widestNumber(
+    BuildContext context,
+    List<CalendarMonthDay> days,
+  ) {
+    final style = DefaultTextStyle.of(context).style
+        .merge(_numberStyle)
+        .copyWith(fontWeight: FontWeight.w800);
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+    );
+    var widest = 0.0;
+    for (final day in days) {
+      painter
+        ..text = TextSpan(text: day.dayNumber, style: style)
+        ..layout();
+      widest = math.max(widest, painter.maxIntrinsicWidth);
+    }
+    painter.dispose();
+    return widest;
+  }
 
   final CalendarMonthView view;
 
@@ -126,6 +157,7 @@ class CalendarMonth extends StatelessWidget {
       _lanesApart(view.ribbons),
       'Two ribbons of a week in the same lane never share a column',
     );
+    final widestNumber = _widestNumber(context, days);
 
     return Semantics(
       key: const Key('calendar.month'),
@@ -159,6 +191,7 @@ class CalendarMonth extends StatelessWidget {
                       ],
                       today: view.today,
                       selected: view.selected,
+                      widestNumber: widestNumber,
                       onDayTap: onDayTap,
                     ),
                 ],
@@ -193,6 +226,13 @@ class CalendarMonth extends StatelessWidget {
     return true;
   }
 }
+
+/// The style of a day number, with the leading of the label of a button rather
+/// than the page's even one. The number is measured with it too: the engine
+/// may reuse a measured layout for the drawn one, leading and all.
+final TextStyle _numberStyle = AppTypography.label.copyWith(
+  leadingDistribution: TextLeadingDistribution.proportional,
+);
 
 /// The name of the month and its subtitle as a heading, then the round Glass
 /// buttons of the month before and after.
@@ -311,6 +351,7 @@ class _Week extends StatelessWidget {
     required this.ribbons,
     required this.today,
     required this.selected,
+    required this.widestNumber,
     required this.onDayTap,
     super.key,
   });
@@ -319,6 +360,7 @@ class _Week extends StatelessWidget {
   final List<CalendarMonthRibbon> ribbons;
   final String? today;
   final String? selected;
+  final double widestNumber;
   final ValueChanged<String>? onDayTap;
 
   @override
@@ -332,14 +374,12 @@ class _Week extends StatelessWidget {
             for (final day in days)
               FocusLast(
                 key: ValueKey(day.date),
-                child: Widen(
-                  minWidth: AppSizes.minTarget,
-                  child: _DayButton(
-                    day: day,
-                    isToday: day.date == today,
-                    isSelected: day.date == selected,
-                    onTap: onDayTap == null ? null : () => onDayTap(day.date),
-                  ),
+                child: _DayButton(
+                  day: day,
+                  isToday: day.date == today,
+                  isSelected: day.date == selected,
+                  widestNumber: widestNumber,
+                  onTap: onDayTap == null ? null : () => onDayTap(day.date),
                 ),
               ),
           ],
@@ -408,19 +448,23 @@ class _Band extends StatelessWidget {
   }
 }
 
-/// The cell of a day as a button named by the spoken label of the day: its
-/// disc over room for the band.
+/// The cell of a day: its disc over room for the band, and behind them a
+/// button named by the spoken label of the day. The button is at least a tap
+/// target wide, while the disc is laid out in the column, so its number knows
+/// how wide it may be.
 class _DayButton extends StatelessWidget {
   const new({
     required this.day,
     required this.isToday,
     required this.isSelected,
+    required this.widestNumber,
     required this.onTap,
   });
 
   final CalendarMonthDay day;
   final bool isToday;
   final bool isSelected;
+  final double widestNumber;
   final VoidCallback? onTap;
 
   static const _shape = StadiumBorder();
@@ -473,86 +517,111 @@ class _DayButton extends StatelessWidget {
       ),
     };
 
-    return PressFeedback(
-      enabled: onTap != null,
-      child: TextButton(
-        key: Key('calendar.day.${day.date}'),
-        onPressed: onTap,
-        style: ButtonStyle(
-          minimumSize: const WidgetStatePropertyAll(
-            Size(AppSizes.minTarget, AppSizes.minTarget),
-          ),
-          // The tap target is the cell itself: the padded one would make a
-          // day need 48 of width in its column.
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.only(
-              top: AppSpacing.xs / 2,
-              bottom: AppSpacing.xs / 2 + AppSizes.calendarBand,
-            ),
-          ),
-          alignment: Alignment.topCenter,
-          backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-          foregroundColor: WidgetStatePropertyAll(ink),
-          // Focus is the theme's ink ring outside the cell.
-          side: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.focused)
-                ? BorderSide(
-                    color: scheme.onSurface,
-                    width: AppSizes.borderEmphasis,
-                    strokeAlign: BorderSide.strokeAlignOutside,
-                  )
-                : BorderSide.none,
-          ),
-          shape: const WidgetStatePropertyAll(_shape),
+    final button = TextButton(
+      key: Key('calendar.day.${day.date}'),
+      onPressed: onTap,
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(
+          Size(AppSizes.minTarget, AppSizes.minTarget),
         ),
-        child: Semantics(
-          label: day.semanticLabel,
-          selected: isSelected,
-          excludeSemantics: true,
-          child: ConstrainedBox(
-            key: Key('calendar.disc.${day.date}'),
-            constraints: const BoxConstraints(
-              minWidth: AppSizes.calendarDay,
-              minHeight: AppSizes.calendarDay,
-            ),
-            child: Stack(
-              fit: StackFit.passthrough,
-              clipBehavior: Clip.none,
-              children: [
-                DecoratedBox(
-                  decoration: disc ?? const BoxDecoration(),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xs,
-                    ),
-                    child: Center(
-                      widthFactor: 1,
-                      heightFactor: 1,
-                      child: Text(
-                        day.dayNumber,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.label.copyWith(
-                          color: ink,
-                          fontWeight: weight,
-                        ),
-                      ),
+        // The tap target is the cell itself: the padded one would make a
+        // day need 48 of width in its column.
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+        // Focus is the theme's ink ring outside the cell.
+        side: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? BorderSide(
+                  color: scheme.onSurface,
+                  width: AppSizes.borderEmphasis,
+                  strokeAlign: BorderSide.strokeAlignOutside,
+                )
+              : BorderSide.none,
+        ),
+        shape: const WidgetStatePropertyAll(_shape),
+      ),
+      child: Semantics(
+        label: day.semanticLabel,
+        selected: isSelected,
+        excludeSemantics: true,
+        child: const SizedBox.expand(),
+      ),
+    );
+    final face = ConstrainedBox(
+      key: Key('calendar.disc.${day.date}'),
+      constraints: const BoxConstraints(
+        minWidth: AppSizes.calendarDay,
+        minHeight: AppSizes.calendarDay,
+      ),
+      child: Stack(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          DecoratedBox(
+            decoration: disc ?? const BoxDecoration(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: FitWord(
+                  longest: widestNumber,
+                  child: Text(
+                    day.dayNumber,
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.center,
+                    style: _numberStyle.copyWith(
+                      color: ink,
+                      fontWeight: weight,
                     ),
                   ),
                 ),
-                if (day.hasTurn)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: _turnInset(context),
-                    child: Center(
-                      child: TurnMarker(key: Key('calendar.turn.${day.date}')),
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
-        ),
+          if (day.hasTurn)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: _turnInset(context),
+              child: Center(
+                child: TurnMarker(key: Key('calendar.turn.${day.date}')),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    return PressFeedback(
+      enabled: onTap != null,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Widen(minWidth: AppSizes.minTarget, child: button),
+          ),
+          // Over the button, whose hover and splash stay under the disc, and
+          // blind to the pointer, which belongs to the button.
+          IgnorePointer(
+            child: ExcludeSemantics(
+              child: ConstrainedBox(
+                // What the cell asks for when it is measured unbounded.
+                constraints: const BoxConstraints(minWidth: AppSizes.minTarget),
+                child: Widen(
+                  overhang: AppSpacing.xs,
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      top: AppSpacing.xs / 2,
+                      bottom: AppSpacing.xs / 2 + AppSizes.calendarBand,
+                    ),
+                    child: Center(heightFactor: 1, child: face),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

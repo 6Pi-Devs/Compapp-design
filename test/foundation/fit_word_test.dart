@@ -82,6 +82,50 @@ void main() {
     expect(tester.getSize(find.byType(FitWord)), const Size(80, 16));
   });
 
+  testWidgets('texts that share a longest width shrink by the same factor', (
+    tester,
+  ) async {
+    Widget pair(double? longest) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 20,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final text in ['a', 'abcd'])
+                FitWord(
+                  longest: longest,
+                  child: Text(text, style: _style),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(pair(40));
+
+    expect(tester.getRect(find.text('a')), const Rect.fromLTWH(0, 0, 5, 5));
+    expect(tester.getRect(find.text('abcd')), const Rect.fromLTWH(0, 5, 20, 5));
+    final box = tester.renderObject<RenderBox>(find.byType(FitWord).first);
+    expect(
+      box.getDryLayout(const BoxConstraints(maxWidth: 20)),
+      const Size(5, 5),
+    );
+
+    // The same elements with another width, then each by its own word.
+    await tester.pumpWidget(pair(80));
+
+    expect(tester.getRect(find.text('a')).width, 2.5);
+
+    await tester.pumpWidget(pair(null));
+
+    expect(tester.getRect(find.text('a')).width, 10);
+    expect(tester.getRect(find.text('abcd')).width, 20);
+  });
+
   testWidgets('dry layout and intrinsic heights agree with the real layout', (
     tester,
   ) async {

@@ -5,26 +5,35 @@ import 'package:flutter/widgets.dart';
 
 /// Gives its child at least [minWidth] of width, even when its parent is
 /// narrower: the child is centered and spills over the sides, so the node of a
-/// button in a narrow column is still a full tap target. It takes the width
-/// and the intrinsic widths of the column, not of the wider child.
+/// button in a narrow column is still a full tap target. With an [overhang]
+/// the child is also that much wider than the column. It takes the width and
+/// the intrinsic widths of the column, not of the wider child.
 class Widen extends SingleChildRenderObjectWidget {
-  const new({required this.minWidth, required super.child, super.key});
+  const new({
+    required super.child,
+    this.minWidth = 0,
+    this.overhang = 0,
+    super.key,
+  });
 
   final double minWidth;
+  final double overhang;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      RenderWiden(minWidth);
+      RenderWiden(minWidth, overhang);
 
   @override
   void updateRenderObject(BuildContext context, RenderWiden renderObject) {
-    renderObject.minWidth = minWidth;
+    renderObject
+      ..minWidth = minWidth
+      ..overhang = overhang;
   }
 }
 
 /// The render object of [Widen].
 class RenderWiden extends RenderShiftedBox {
-  new(this._minWidth) : super(null);
+  new(this._minWidth, this._overhang) : super(null);
 
   double _minWidth;
   double get minWidth => _minWidth;
@@ -34,9 +43,19 @@ class RenderWiden extends RenderShiftedBox {
     markNeedsLayout();
   }
 
+  double _overhang;
+  double get overhang => _overhang;
+  set overhang(double value) {
+    if (value == _overhang) return;
+    _overhang = value;
+    markNeedsLayout();
+  }
+
+  double _childWidth(double column) => math.max(_minWidth, column + _overhang);
+
   BoxConstraints _childConstraints(BoxConstraints constraints) {
     if (!constraints.hasBoundedWidth) return constraints.loosen();
-    final width = math.max(_minWidth, constraints.maxWidth);
+    final width = _childWidth(constraints.maxWidth);
     return BoxConstraints(
       minWidth: width,
       maxWidth: width,
@@ -62,11 +81,11 @@ class RenderWiden extends RenderShiftedBox {
 
   @override
   double computeMinIntrinsicHeight(double width) =>
-      child?.getMinIntrinsicHeight(math.max(_minWidth, width)) ?? 0;
+      child?.getMinIntrinsicHeight(_childWidth(width)) ?? 0;
 
   @override
   double computeMaxIntrinsicHeight(double width) =>
-      child?.getMaxIntrinsicHeight(math.max(_minWidth, width)) ?? 0;
+      child?.getMaxIntrinsicHeight(_childWidth(width)) ?? 0;
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
