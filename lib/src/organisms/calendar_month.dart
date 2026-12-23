@@ -5,6 +5,7 @@ import 'package:compapp_design/src/foundation/calendar_band_painter.dart';
 import 'package:compapp_design/src/foundation/calendar_event_style.dart';
 import 'package:compapp_design/src/foundation/clay_decoration.dart';
 import 'package:compapp_design/src/foundation/equal_row.dart';
+import 'package:compapp_design/src/foundation/fit_word.dart';
 import 'package:compapp_design/src/foundation/focus_last.dart';
 import 'package:compapp_design/src/foundation/press_feedback.dart';
 import 'package:compapp_design/src/foundation/title_buttons.dart';
@@ -23,7 +24,6 @@ import 'package:compapp_design/src/tokens/app_shadows.dart';
 import 'package:compapp_design/src/tokens/app_sizes.dart';
 import 'package:compapp_design/src/tokens/app_spacing.dart';
 import 'package:compapp_design/src/tokens/app_typography.dart';
-import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A month on a Clay card: a row of weekdays, then one row per week, each day
@@ -227,7 +227,7 @@ class _Title extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _FitWord(
+                FitWord(
                   child: Text(
                     title.title,
                     style: AppTypography.display.copyWith(
@@ -270,87 +270,6 @@ class _Title extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Shrinks a text just enough for its longest word to fit the width, and
-/// leaves it alone while it does. A `FittedBox` would put a name of several
-/// words on one line, and a `LayoutBuilder` cannot answer intrinsic sizes.
-class _FitWord extends SingleChildRenderObjectWidget {
-  const new({required Text super.child});
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderFitWord();
-}
-
-class _RenderFitWord extends RenderProxyBox {
-  double _scale = 1;
-
-  Matrix4 get _transform => Matrix4.diagonal3Values(_scale, _scale, 1);
-
-  ({double scale, Size size}) _arrange(
-    BoxConstraints constraints,
-    ChildLayouter layoutChild,
-  ) {
-    final word = child!.getMinIntrinsicWidth(double.infinity).ceilToDouble();
-    final fits = word <= constraints.maxWidth;
-    final scale = fits ? 1.0 : constraints.maxWidth / word;
-    final text = layoutChild(
-      child!,
-      fits ? constraints : BoxConstraints(maxWidth: word),
-    );
-    return (scale: scale, size: constraints.constrain(text * scale));
-  }
-
-  double _height(double width) => _arrange(
-    BoxConstraints(maxWidth: width),
-    ChildLayoutHelper.dryLayoutChild,
-  ).size.height;
-
-  @override
-  double computeMinIntrinsicHeight(double width) => _height(width);
-
-  @override
-  double computeMaxIntrinsicHeight(double width) => _height(width);
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) =>
-      _arrange(constraints, ChildLayoutHelper.dryLayoutChild).size;
-
-  @override
-  void performLayout() {
-    final arrangement = _arrange(constraints, ChildLayoutHelper.layoutChild);
-    _scale = arrangement.scale;
-    size = arrangement.size;
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (_scale == 1) {
-      layer = null;
-      super.paint(context, offset);
-      return;
-    }
-    layer = context.pushTransform(
-      needsCompositing,
-      offset,
-      _transform,
-      super.paint,
-      oldLayer: layer is TransformLayer ? layer! as TransformLayer : null,
-    );
-  }
-
-  @override
-  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
-      transform.multiply(_transform);
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      result.addWithPaintTransform(
-        transform: _transform,
-        position: position,
-        hitTest: (result, position) =>
-            super.hitTestChildren(result, position: position),
-      );
 }
 
 /// The seven weekdays over the columns, muted.

@@ -1093,21 +1093,115 @@ void main() {
       }
     });
 
-    testWidgets('a word wider than the whole bar breaks, and nothing '
-        'overflows', (tester) async {
+    // The width on screen over the width of layout: 1 for a title that is not
+    // scaled.
+    double shrink(WidgetTester tester) =>
+        tester.getRect(_key('title')).width /
+        tester.getSize(_key('title')).width;
+
+    void expectFillsBar(
+      WidgetTester tester, {
+      required double width,
+      required double end,
+      required String reason,
+    }) {
+      expectUnderBack(tester, reason: reason);
+      expect(shrink(tester), lessThan(1), reason: reason);
+      final text = tester.getRect(_key('title'));
+      expect(
+        text.left,
+        moreOrLessEquals(AppSpacing.md, epsilon: 1),
+        reason: reason,
+      );
+      expect(
+        text.right,
+        moreOrLessEquals(width - end, epsilon: 1),
+        reason: reason,
+      );
+    }
+
+    testWidgets('a word wider than the whole bar shrinks to fill it', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         barHost(bar(title: 'Electrodomésticos'), width: 320, textScale: 2),
       );
 
-      expect(tester.takeException(), isNull);
-      expect(
-        tester.getSize(_key('title')).width,
-        320 - AppSpacing.md - AppSpacing.sm,
+      expectFillsBar(
+        tester,
+        width: 320,
+        end: AppSpacing.sm,
+        reason: 'one word',
       );
     });
 
-    testWidgets('the intrinsic height is the laid out height', (tester) async {
+    testWidgets('at 3.1 and 390 a long word shrinks the title, and it breaks '
+        'only between words', (tester) async {
+      for (final direction in TextDirection.values) {
+        for (final (actionLabel, actions, end) in [
+          (null, const <TopBarAction>[], AppSpacing.sm),
+          ('Invitar', const <TopBarAction>[], AppSpacing.sm),
+          (null, [invite], AppSpacing.md),
+        ]) {
+          await tester.pumpWidget(
+            barHost(
+              bar(
+                title: 'Sorteo de habitaciones',
+                actionLabel: actionLabel,
+                actions: actions,
+              ),
+              width: 390,
+              textScale: 3.1,
+              direction: direction,
+            ),
+          );
+
+          expectFillsBar(
+            tester,
+            width: 390,
+            end: end,
+            reason: '$direction $actionLabel ${actions.length}',
+          );
+        }
+      }
+    });
+
+    testWidgets('a title whose words fit is not scaled', (tester) async {
       for (final textScale in [1.0, 2.0]) {
+        await tester.pumpWidget(
+          barHost(bar(), width: 390, textScale: textScale),
+        );
+
+        expect(shrink(tester), 1, reason: '$textScale');
+      }
+    });
+
+    testWidgets(
+      'a word a fraction of a pixel short of the bar keeps its size',
+      (tester) async {
+        const word = 'Electrodomésticos';
+        await tester.pumpWidget(
+          barHost(bar(title: word), width: 800, textScale: 2),
+        );
+        final longest = tester
+            .renderObject<RenderBox>(_key('title'))
+            .getMaxIntrinsicWidth(double.infinity);
+
+        await tester.pumpWidget(
+          barHost(
+            bar(title: word),
+            width: longest + AppSpacing.md + AppSpacing.sm,
+            textScale: 2,
+          ),
+        );
+
+        expect(shrink(tester), 1);
+        expectNoMidWordBreaks(tester, _key('title'));
+      },
+    );
+
+    testWidgets('the intrinsic height is the laid out height', (tester) async {
+      for (final textScale in [1.0, 2.0, 3.1]) {
         for (final (actionLabel, actions) in [
           (null, const <TopBarAction>[]),
           ('Invitar', const <TopBarAction>[]),
@@ -1115,7 +1209,11 @@ void main() {
         ]) {
           await tester.pumpWidget(
             barHost(
-              bar(actionLabel: actionLabel, actions: actions),
+              bar(
+                title: textScale > 2 ? 'Sorteo de habitaciones' : title,
+                actionLabel: actionLabel,
+                actions: actions,
+              ),
               width: 390,
               textScale: textScale,
             ),
@@ -1277,7 +1375,7 @@ void main() {
       }
     });
 
-    testWidgets('the title never scales down', (tester) async {
+    testWidgets('a title whose words fit never scales down', (tester) async {
       await tester.pumpWidget(barHost(_pushed()));
       final base = tester.getSize(find.text('Activity')).height;
 
