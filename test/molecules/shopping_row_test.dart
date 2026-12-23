@@ -278,6 +278,136 @@ void main() {
     });
   });
 
+  group('row tap', () {
+    // The row, not one of its controls: its texts, its padding and the space
+    // between the texts and the delete button.
+    List<Offset> body(WidgetTester tester) {
+      final row = tester.getRect(_rowKey('milk'));
+      return [
+        tester.getCenter(find.text('Milk')),
+        tester.getCenter(find.text('Added by Ana')),
+        row.centerLeft + const Offset(4, 0),
+        row.topCenter + const Offset(0, 2),
+        Offset(
+          tester.getRect(_deleteKey('milk')).left - 4,
+          tester.getCenter(_deleteKey('milk')).dy,
+        ),
+      ];
+    }
+
+    for (final (name, wrap) in <(String, Widget Function(Widget))>[
+      ('alone', (row) => row),
+      ('in a Clay group', (row) => AppClay(child: row)),
+    ]) {
+      testWidgets('calls onToggle with the other value $name', (tester) async {
+        final calls = <bool>[];
+        await tester.pumpWidget(host(wrap(_row(onToggle: calls.add))));
+        final points = body(tester);
+        for (final point in points) {
+          await tester.tapAt(point);
+        }
+
+        expect(calls, List.filled(points.length, true));
+      });
+    }
+
+    testWidgets('unticks a ticked entry', (tester) async {
+      final calls = <bool>[];
+      await tester.pumpWidget(
+        host(_row(entry: _entry(ticked: true), onToggle: calls.add)),
+      );
+      await tester.tap(find.text('Milk'));
+
+      expect(calls, [false]);
+    });
+
+    testWidgets('a tap on the delete button does not toggle', (tester) async {
+      final calls = <bool>[];
+      await tester.pumpWidget(host(_row(onToggle: calls.add)));
+      await tester.tap(_deleteKey('milk'));
+      await tester.pumpAndSettle();
+
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('a swipe does not toggle', (tester) async {
+      final calls = <bool>[];
+      await tester.pumpWidget(host(_row(onToggle: calls.add)));
+      await tester.drag(find.text('Milk'), const Offset(-100, 0));
+      await tester.pumpAndSettle();
+
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('a busy row ignores it', (tester) async {
+      final calls = <bool>[];
+      await tester.pumpWidget(
+        host(_row(entry: _entry(busy: true), onToggle: calls.add)),
+      );
+      for (final point in body(tester)) {
+        await tester.tapAt(point);
+      }
+
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('a disabled row ignores it', (tester) async {
+      await tester.pumpWidget(host(_row(enabled: false)));
+      for (final point in body(tester)) {
+        await tester.tapAt(point);
+      }
+
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('press', () {
+    Offset corner(WidgetTester tester) => tester.getTopLeft(_rowKey('milk'));
+
+    /// Whether the row moves while a pointer is down at [point]. It waits a
+    /// fixed time, since the spinner of a busy row never settles.
+    Future<bool> scales(WidgetTester tester, Offset point) async {
+      const long = Duration(seconds: 1);
+      final rest = corner(tester);
+      final gesture = await tester.startGesture(point);
+      await tester.pump();
+      await tester.pump(long);
+      final pressed = corner(tester);
+      await gesture.cancel();
+      await tester.pump();
+      await tester.pump(long);
+      return pressed != rest;
+    }
+
+    testWidgets('a press on the body scales the row', (tester) async {
+      await tester.pumpWidget(host(_row()));
+
+      expect(await scales(tester, tester.getCenter(find.text('Milk'))), isTrue);
+    });
+
+    testWidgets('a press on the tick or the delete button does not scale the '
+        'row', (tester) async {
+      await tester.pumpWidget(host(_row()));
+
+      for (final control in [_tickKey('milk'), _deleteKey('milk')]) {
+        expect(await scales(tester, tester.getCenter(control)), isFalse);
+      }
+    });
+
+    for (final (state, entry, enabled) in [
+      ('busy', _entry(busy: true), true),
+      ('disabled', _entry(), false),
+    ]) {
+      testWidgets('a $state row does not scale', (tester) async {
+        await tester.pumpWidget(host(_row(entry: entry, enabled: enabled)));
+
+        for (final target in [find.text('Milk'), _tickKey('milk')]) {
+          expect(await scales(tester, tester.getCenter(target)), isFalse);
+        }
+      });
+    }
+  });
+
   group('delete', () {
     testWidgets('the visible button calls onDelete', (tester) async {
       var deleted = 0;
@@ -388,6 +518,8 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('Milk')),
       );
+      // The first move only wins the drag over the tap of the row.
+      await gesture.moveBy(const Offset(-kDragSlopDefault, 0));
       await gesture.moveBy(const Offset(-120, 0));
       await tester.pump();
 

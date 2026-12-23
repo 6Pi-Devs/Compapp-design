@@ -198,9 +198,10 @@ ButtonStyle _style(WidgetTester tester, String date) =>
 /// A widget test on a surface tall enough for the whole grid.
 void _widgets(
   String description,
-  Future<void> Function(WidgetTester tester) body,
-) {
-  testWidgets(description, (tester) async {
+  Future<void> Function(WidgetTester tester) body, {
+  TestVariant<Object?> variant = const DefaultTestVariant(),
+}) {
+  testWidgets(description, variant: variant, (tester) async {
     tester.view
       ..physicalSize = const Size(800, 4000)
       ..devicePixelRatio = 1;
@@ -580,6 +581,37 @@ void main() {
       }
       handle.dispose();
     });
+
+    _widgets(
+      'the selected flag follows the selected day, on the button',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+
+        for (final selected in ['2026-11-05', '2026-11-06']) {
+          await tester.pumpWidget(
+            host(_month(view: _view(selected: selected))),
+          );
+
+          for (final date in ['2026-11-05', '2026-11-06']) {
+            expect(
+              tester.getSemantics(_day(date)),
+              isSemantics(
+                label: _label(date),
+                isButton: true,
+                hasSelectedState: true,
+                isSelected: date == selected,
+              ),
+              reason: '$date with $selected selected',
+            );
+          }
+        }
+        handle.dispose();
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
 
     _widgets('the button of a day is at least the least target', (
       tester,

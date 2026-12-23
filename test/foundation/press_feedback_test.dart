@@ -24,13 +24,47 @@ Widget _host({bool enabled = true, bool reduceMotion = false}) {
   );
 }
 
-/// The scale the feedback draws its child at.
-double _scale(WidgetTester tester) {
-  final transform = tester.widget<Transform>(
-    find.descendant(
-      of: find.byType(PressFeedback),
-      matching: find.byType(Transform),
+const Key _outer = Key('outer');
+const Key _inner = Key('inner');
+
+/// A feedback around a box that holds another feedback.
+Widget _nested({bool innerEnabled = true}) {
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(
+      child: PressFeedback(
+        key: _outer,
+        child: ColoredBox(
+          color: const Color(0xFF000000),
+          child: SizedBox.square(
+            dimension: 200,
+            child: Center(
+              child: PressFeedback(
+                key: _inner,
+                enabled: innerEnabled,
+                child: const ColoredBox(
+                  key: _target,
+                  color: Color(0xFFFFFFFF),
+                  child: SizedBox.square(dimension: 50),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     ),
+  );
+}
+
+/// The scale the feedback draws its child at.
+double _scale(WidgetTester tester, [Key? of]) {
+  final transform = tester.widget<Transform>(
+    find
+        .descendant(
+          of: of == null ? find.byType(PressFeedback) : find.byKey(of),
+          matching: find.byType(Transform),
+        )
+        .first,
   );
   // Transform.scale leaves z at 1, so read the x scale.
   return transform.transform.storage[0];
@@ -113,6 +147,45 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_scale(tester), closeTo(1, 0.001));
+    await gesture.up();
+  });
+
+  testWidgets('a press on a nested feedback leaves the outer one at rest', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_nested());
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(_target)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_scale(tester, _inner), closeTo(AppMotion.pressScale, 0.001));
+    expect(_scale(tester, _outer), 1);
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    final outside = await tester.startGesture(
+      tester.getCenter(find.byKey(_target)) + const Offset(60, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_scale(tester, _outer), closeTo(AppMotion.pressScale, 0.001));
+    await outside.up();
+  });
+
+  testWidgets('a disabled nested feedback leaves the press to the outer one', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_nested(innerEnabled: false));
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(_target)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_scale(tester, _outer), closeTo(AppMotion.pressScale, 0.001));
+    expect(_scale(tester, _inner), 1);
     await gesture.up();
   });
 
