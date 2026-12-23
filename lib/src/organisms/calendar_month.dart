@@ -561,7 +561,12 @@ class _DayButton extends StatelessWidget {
           DecoratedBox(
             decoration: disc ?? const BoxDecoration(),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              // Above and below, so a number as tall as its disc grows it and
+              // leaves the turn marker room under the digits.
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xs,
+                vertical: AppSpacing.xs / 2,
+              ),
               child: Center(
                 widthFactor: 1,
                 heightFactor: 1,

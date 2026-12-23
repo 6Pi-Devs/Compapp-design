@@ -804,6 +804,17 @@ void main() {
         return (point - nearest).distance <= radius - inset;
       }
 
+      /// The baseline of the number of [date] as painted, from the metrics of
+      /// the font: the same on every platform, unlike the rasterised ink.
+      double baseline(WidgetTester tester, String date) {
+        final paragraph = tester.renderObject<RenderParagraph>(_numberOf(date));
+        final offset = paragraph.getDryBaseline(
+          paragraph.constraints,
+          TextBaseline.alphabetic,
+        )!;
+        return paragraph.localToGlobal(Offset(0, offset)).dy;
+      }
+
       /// The bottom of the lowest row where the number of [date] covers at
       /// least half a pixel of its disc.
       Future<double> numberBottom(
@@ -900,6 +911,11 @@ void main() {
                   rect.top,
                   greaterThanOrEqualTo(inkBottom),
                   reason: 'the marker covers the number of $date',
+                );
+                expect(
+                  rect.top - baseline(tester, date),
+                  greaterThanOrEqualTo(AppSpacing.xs / 2),
+                  reason: 'no room for the rounding of a glyph on $date',
                 );
                 expect(rect.bottom, lessThan(disc.bottom), reason: date);
                 for (final corner in [rect.bottomLeft, rect.bottomRight]) {
