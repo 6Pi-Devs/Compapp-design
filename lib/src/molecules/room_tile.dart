@@ -27,10 +27,11 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// The look follows [state], and the text of [caption] always says it too
 /// ("home", "occupied, 12 min", "away", "free"), so the look is never the only
-/// cue. [RoomTileState.home] is a primary-soft wall with a mint
-/// edge and a soft glow, [RoomTileState.occupied] an in-use ember wall with a
-/// lock beside the name, [RoomTileState.away] a sunken wall with a muted
-/// caption, and [RoomTileState.free] an empty surface with a dashed outline.
+/// cue. [RoomTileState.home] is a primary-soft wall with a mint edge and a soft
+/// glow, [RoomTileState.occupied] an in-use ember wall with a lock beside the
+/// name (under it when the two do not fit on one line), [RoomTileState.away] a
+/// sunken wall with a muted caption, and [RoomTileState.free] an empty surface
+/// with a dashed outline.
 /// The glow, the hairline edges and the dashed outline are decoration in the
 /// hairline color: the tile is not interactive, so no edge is a control
 /// boundary, and the caption and the lock carry the state. Busy is ember,
@@ -75,6 +76,11 @@ import 'package:material_ui/material_ui.dart';
 /// and the pebbles share a line while they fit (a beacon and one pebble fit a
 /// cell 170 wide) and wrap onto more lines when they do not; a beacon cannot
 /// shrink below its glyph. It mirrors in right-to-left.
+///
+/// Text is inset by half of `AppRadius.tile` at the sides, so that it clears
+/// the rounded corners, and so is the whole draw form, whose caption shares a
+/// line with its pebbles. The beacons and the pebbles of the other form sit
+/// closer to the edge.
 class RoomTile extends StatelessWidget {
   const new({
     required this.room,
@@ -158,32 +164,30 @@ class RoomTile extends StatelessWidget {
         ? DashedBorder(borderRadius: radius, side: side)
         : RoundedRectangleBorder(borderRadius: radius, side: side);
 
+    final name = Text(
+      room.name,
+      style: AppTypography.labelSm.copyWith(color: scheme.onSurface),
+    );
     final header = ExcludeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Flexible(
-                child: Text(
-                  room.name,
-                  style: AppTypography.labelSm.copyWith(
-                    color: scheme.onSurface,
-                  ),
-                ),
-              ),
-              if (state == RoomTileState.occupied) ...[
-                const SizedBox(width: AppSpacing.xs),
+          // A Wrap, so the lock drops under a name it would otherwise cut.
+          if (state == RoomTileState.occupied)
+            Wrap(
+              spacing: AppSpacing.xs,
+              children: [
+                name,
                 AppIcon(
                   AppIcons.occupied,
                   size: AppSizes.glyphMd,
                   color: colors.emberInk,
                 ),
               ],
-            ],
-          ),
+            )
+          else
+            name,
           if (!draw)
             Text(
               caption,
@@ -273,15 +277,21 @@ class RoomTile extends StatelessWidget {
             children: [?pinned, ?pebbles],
           );
 
+    const textInset = EdgeInsets.symmetric(horizontal: AppRadius.tile / 2);
+    const footerInset = EdgeInsets.symmetric(horizontal: AppSpacing.sm);
     final wall = DecoratedBox(
       decoration: ShapeDecoration(color: fill, shape: shape, shadows: shadows),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [header, ?footer],
+          children: [
+            Padding(padding: textInset, child: header),
+            if (footer != null)
+              Padding(padding: draw ? textInset : footerInset, child: footer),
+          ],
         ),
       ),
     );

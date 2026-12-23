@@ -12,10 +12,12 @@ import '../helpers/contrast.dart';
 import '../helpers/host.dart';
 import '../helpers/painted_color.dart';
 import '../helpers/painted_pixels.dart';
+import '../helpers/rounded_outline.dart';
 import '../helpers/word_breaks.dart';
 
 const _tileWidth = 168.0;
 const _cellHeight = 104.0;
+const double _sideInset = AppRadius.tile / 2;
 
 const _carlos = MemberView(
   id: 'carlos',
@@ -187,7 +189,7 @@ void main() {
     testWidgets('without occupants and beacons there is no footer', (
       tester,
     ) async {
-      await tester.pumpWidget(host(_cell(_tile())));
+      await tester.pumpWidget(host(_cell(_tile(state: RoomTileState.home))));
 
       expect(find.byType(AppPebble), findsNothing);
       expect(find.byType(Wrap), findsNothing);
@@ -449,7 +451,7 @@ void main() {
 
       expect(
         tester.getRect(find.text('Bathroom')).right,
-        closeTo(tile.right - AppSpacing.sm, 14),
+        closeTo(tile.right - _sideInset, 14),
       );
       expect(tester.getRect(_pebble('carlos')).left, tile.left + AppSpacing.sm);
       expect(
@@ -642,6 +644,17 @@ void main() {
             greaterThanOrEqualTo(base.height * scale - 1),
             reason: '$reason: the text is scaled, never clamped',
           );
+          for (final finder in [find.text(longName), find.text(longCaption)]) {
+            final box = tester.getRect(finder);
+            expect(
+              box.left,
+              greaterThanOrEqualTo(tile.left + _sideInset - 0.01),
+            );
+            expect(
+              box.right,
+              lessThanOrEqualTo(tile.right - _sideInset + 0.01),
+            );
+          }
           for (final (label, finder) in [
             ('name', find.text(longName)),
             ('caption', find.text(longCaption)),
@@ -723,15 +736,15 @@ void main() {
       expect(pebble.bottom, tile.bottom - AppSpacing.sm);
     });
 
-    testWidgets('110 x 100 holds a beacon, or an occupant', (tester) async {
+    testWidgets('116 x 100 holds a beacon, or an occupant', (tester) async {
       for (final tile in [
         _tile(beacons: [oven()]),
         _tile(occupants: const [_carlos]),
       ]) {
-        await tester.pumpWidget(host(cell(tile, width: 110, height: 100)));
+        await tester.pumpWidget(host(cell(tile, width: 116, height: 100)));
 
         expect(tester.takeException(), isNull);
-        expect(tester.getSize(_key('bathroom')), const Size(110, 100));
+        expect(tester.getSize(_key('bathroom')), const Size(116, 100));
       }
     });
 
@@ -818,15 +831,18 @@ void main() {
 
     Finder bedroom() => _key('bedroom1');
 
+    /// [_tileWidth] plus what the side inset takes over `AppSpacing.sm`.
+    const drawWidth = _tileWidth + 2 * (_sideInset - AppSpacing.sm);
+
     testWidgets('the name is alone on top and the caption sits at the bottom, '
         'beside the pebble', (tester) async {
-      await tester.pumpWidget(host(_cell(drawTile())));
+      await tester.pumpWidget(host(_cell(drawTile(), width: drawWidth)));
 
       final tile = tester.getRect(bedroom());
       final name = tester.getRect(find.text('Bedroom 1'));
       final caption = tester.getRect(find.text('from Bedroom 3'));
       final pebble = tester.getRect(_pebble('carlos'));
-      expect(pebble.left, tile.left + AppSpacing.sm, reason: 'at the start');
+      expect(pebble.left, tile.left + _sideInset, reason: 'at the start');
       expect(pebble.bottom, tile.bottom - AppSpacing.sm);
       expect(
         caption.left,
@@ -879,7 +895,7 @@ void main() {
       final tile = tester.getRect(bedroom());
       final caption = tester.getRect(find.text('Stays free'));
       expect(find.byType(AppPebble), findsNothing);
-      expect(caption.left, tile.left + AppSpacing.sm);
+      expect(caption.left, tile.left + _sideInset);
       expect(caption.bottom, tile.bottom - AppSpacing.sm);
       expect(
         (_decoration(tester, id: 'bedroom1').shape as DashedBorder).side.color,
@@ -942,14 +958,14 @@ void main() {
       final carlos = tester.getRect(_pebble('carlos'));
       final caption = tester.getRect(find.text('from Bedroom 3'));
       expect(caption.top, greaterThanOrEqualTo(carlos.bottom));
-      expect(caption.left, tester.getRect(bedroom()).left + AppSpacing.sm);
+      expect(caption.left, tester.getRect(bedroom()).left + _sideInset);
       expect(tester.takeException(), isNull);
     });
 
     for (final scale in [1.0, 1.3, 1.5, 2.0]) {
       for (final (width, direction) in [
-        (_tileWidth, TextDirection.ltr),
-        (_tileWidth, TextDirection.rtl),
+        (drawWidth, TextDirection.ltr),
+        (drawWidth, TextDirection.rtl),
         (320.0, TextDirection.ltr),
         (360.0, TextDirection.rtl),
       ]) {
@@ -989,11 +1005,11 @@ void main() {
             final box = tester.getRect(finder);
             expect(
               box.left,
-              greaterThanOrEqualTo(tile.left + AppSpacing.sm - 0.01),
+              greaterThanOrEqualTo(tile.left + _sideInset - 0.01),
             );
             expect(
               box.right,
-              lessThanOrEqualTo(tile.right - AppSpacing.sm + 0.01),
+              lessThanOrEqualTo(tile.right - _sideInset + 0.01),
             );
             expect(
               box.bottom,
@@ -1005,7 +1021,7 @@ void main() {
           if (direction == TextDirection.rtl) {
             expect(
               tester.getRect(_pebble('ana')).right,
-              tile.right - AppSpacing.sm,
+              tile.right - _sideInset,
               reason: 'the pebbles start at the right',
             );
           }
@@ -1141,6 +1157,64 @@ void main() {
           reason: name,
         );
       });
+    }
+  });
+
+  group('rounded corners', () {
+    setUpAll(loadBundledFonts);
+
+    testWidgets('the lock moves under the name instead of cutting it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(_cell(_tile(), height: 160), textScale: 2));
+      final name = find.text('Bathroom');
+      final lock = find.byWidgetPredicate(
+        (widget) => widget is AppIcon && widget.icon == AppIcons.occupied,
+      );
+
+      expectNoMidWordBreaks(tester, name);
+      expect(
+        tester.getRect(lock).top,
+        greaterThanOrEqualTo(tester.getRect(name).bottom),
+      );
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      for (final (form, draw, state, occupants) in [
+        ('draw', true, RoomTileState.home, const [_carlos]),
+        ('draw, free', true, RoomTileState.free, const <MemberView>[]),
+        ('regular', false, RoomTileState.occupied, const [_carlos]),
+      ]) {
+        testWidgets('the text of the $form tile clears the outline at '
+            '${scale}x', (tester) async {
+          await tester.pumpWidget(
+            host(
+              Align(
+                alignment: AlignmentDirectional.topStart,
+                child: SizedBox(
+                  width: _tileWidth,
+                  child: _tile(
+                    state: state,
+                    occupants: occupants,
+                    draw: draw,
+                    label: 'Bathroom, occupied',
+                  ),
+                ),
+              ),
+              textScale: scale,
+            ),
+          );
+
+          for (final text in ['Bathroom', 'occupied']) {
+            expectClearOfTileOutline(
+              tester,
+              tile: _key('bathroom'),
+              content: find.text(text),
+              reason: text,
+            );
+          }
+        });
+      }
     }
   });
 
