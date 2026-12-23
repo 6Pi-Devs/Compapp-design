@@ -27,7 +27,7 @@ List<TaskBubbleView> _three() => [
 
 Widget _bubbles(
   List<TaskBubbleView> items, {
-  ValueChanged<String>? onPop,
+  ValueChanged<String>? onTap,
   ValueChanged<bool>? onCannotFit,
   double width = hostWidth,
   bool enabled = true,
@@ -35,33 +35,24 @@ Widget _bubbles(
   items: items,
   caption: 'Bigger bubbles have waited longer',
   width: width,
-  onPop: enabled ? (onPop ?? (_) {}) : null,
+  onTap: enabled ? (onTap ?? (_) {}) : null,
   onCannotFit: onCannotFit,
 );
 
 Widget _reduced(Widget child) =>
     AppAccessibilityScope(reduceMotion: true, child: child);
 
-/// The render object of the one painter of the bursts.
-RenderObject _burst(WidgetTester tester) => tester.renderObject(
-  find.byWidgetPredicate(
-    (widget) =>
-        widget is CustomPaint &&
-        widget.painter.runtimeType.toString() == '_BurstPainter',
-  ),
-);
-
 Finder _bubble(String id) => find.byKey(Key('task.bubble.$id'));
 
 Offset _centre(WidgetTester tester, String id) => tester.getCenter(_bubble(id));
 
-/// The scale and opacity the organism gives the bubble [id] while it pops.
+/// The scale and opacity the organism gives the bubble [id].
 double _scaleOf(WidgetTester tester, String id) => tester
     .widget<Transform>(
       find.ancestor(of: _bubble(id), matching: find.byType(Transform)).first,
     )
     .transform
-    .getMaxScaleOnAxis();
+    .entry(0, 0);
 
 double _opacityOf(WidgetTester tester, String id) => tester
     .widget<Opacity>(
@@ -85,26 +76,6 @@ List<Object?> _recordHaptics(WidgetTester tester) {
     ),
   );
   return haptics;
-}
-
-/// A host whose `onPop` removes the popped task in the same frame as the tap,
-/// as an app that drops it optimistically does.
-Widget _removingOnPop(List<TaskBubbleView> start, List<String> popped) {
-  var items = start;
-  return StatefulBuilder(
-    builder: (context, setState) => _bubbles(
-      items,
-      onPop: (id) {
-        popped.add(id);
-        setState(
-          () => items = [
-            for (final i in items)
-              if (i.id != id) i,
-          ],
-        );
-      },
-    ),
-  );
 }
 
 /// Runs [body] on a screen tall enough for every bubble and the caption.
@@ -287,182 +258,49 @@ void main() {
     }
   });
 
-  group('pop', () {
-    _testTall('a tap reports the task once and plays a medium haptic', (
-      tester,
-    ) async {
+  group('tap', () {
+    _testTall('reports the task and leaves every bubble as it was, with no '
+        'haptic', (tester) async {
       final haptics = _recordHaptics(tester);
-      final popped = <String>[];
-      await tester.pumpWidget(host(_bubbles(_three(), onPop: popped.add)));
+      final tapped = <String>[];
+      await tester.pumpWidget(host(_bubbles(_three(), onTap: tapped.add)));
+      Map<String, Rect> rects() => {
+        for (final id in ['a', 'b', 'c']) id: tester.getRect(_bubble(id)),
+      };
+      final before = rects();
 
       await tester.tap(_bubble('b'));
-      await tester.pump();
-      expect(popped, ['b']);
-      expect(haptics, ['HapticFeedbackType.mediumImpact']);
+      await tester.pumpAndSettle();
+      expect(tapped, ['b']);
+      expect(rects(), before);
+      expect(_opacityOf(tester, 'b'), 1);
+      expect(_scaleOf(tester, 'b'), 1);
+      expect(haptics, isEmpty);
 
-      await tester.tap(_bubble('b'), warnIfMissed: false);
-      await tester.pump();
-      expect(popped, ['b'], reason: 'a popping bubble ignores a second tap');
-      expect(haptics, hasLength(1));
+      await tester.tap(_bubble('b'));
+      await tester.pumpAndSettle();
+      expect(tapped, ['b', 'b'], reason: 'the bubble stays live');
     });
 
-    _testTall('swells, bursts into ember particles and fades, then comes '
-        'back when the list still holds it', (tester) async {
-      final ember = CompappTheme.light.extension<AppColors>()!.ember;
-      final popped = <String>[];
-      await tester.pumpWidget(host(_bubbles(_three(), onPop: popped.add)));
-      final others = {
-        for (final id in ['b', 'c']) id: _centre(tester, id),
-      };
-
-      await tester.tap(_bubble('a'));
-      await tester.pump();
-      await tester.pump(AppMotion.bubblePop * 0.5);
-      expect(_scaleOf(tester, 'a'), greaterThan(1));
-      await tester.pump(AppMotion.bubblePop * 0.3);
-      expect(_opacityOf(tester, 'a'), lessThan(1));
-      expect(_burst(tester), paints..circle(color: ember));
-
-      await tester.pump(AppMotion.bubblePop);
-      expect(_burst(tester), paintsNothing);
-      expect(_bubble('a'), findsOneWidget);
-      expect(_opacityOf(tester, 'a'), lessThan(1));
-
-      await tester.pumpAndSettle();
-      expect(_opacityOf(tester, 'a'), closeTo(1, 0.001));
-      expect(_scaleOf(tester, 'a'), closeTo(1, 0.001));
-      for (final MapEntry(key: id, value: centre) in others.entries) {
-        expect(_centre(tester, id), centre, reason: id);
-      }
-
-      await tester.tap(_bubble('a'));
-      await tester.pump();
-      expect(popped, ['a', 'a'], reason: 'the bubble that came back is live');
-      await tester.pumpAndSettle();
-    });
-
-    _testTall('a task the list drops in the same frame as the tap still '
-        'pops, while the others re-pack', (tester) async {
-      final ember = CompappTheme.light.extension<AppColors>()!.ember;
-      final popped = <String>[];
-      await tester.pumpWidget(host(_removingOnPop(_three(), popped)));
-      final before = {
-        for (final id in ['a', 'b', 'c']) id: _centre(tester, id),
-      };
-
-      await tester.tap(_bubble('a'));
-      await tester.pump();
-      expect(popped, ['a']);
-      expect(_bubble('a'), findsOneWidget);
-
-      await tester.pump(AppMotion.bubblePop * 0.5);
-      expect(_bubble('a'), findsOneWidget);
-      expect(_scaleOf(tester, 'a'), greaterThan(1));
-      expect(_centre(tester, 'a'), before['a']);
-      expect(_centre(tester, 'b'), isNot(before['b']));
-
-      await tester.pump(AppMotion.bubblePop * 0.3);
-      expect(_opacityOf(tester, 'a'), lessThan(1));
-      expect(_burst(tester), paints..circle(color: ember));
-      expect(_centre(tester, 'a'), before['a']);
-
-      await tester.pump(AppMotion.bubblePop);
-      expect(_bubble('a'), findsNothing);
-      expect(_burst(tester), paintsNothing);
-
-      await tester.pumpAndSettle();
-      expect(_bubble('a'), findsNothing);
-      expect(find.byType(TaskBubbles), findsOneWidget);
-    });
-
-    _testTall('the caption does not jump when the pop of the lowest bubble '
-        'ends', (tester) async {
-      final items = [for (var i = 0; i < 5; i++) _task('$i', days: 14)];
-      await tester.pumpWidget(host(_removingOnPop(items, [])));
-      final lowest = items
-          .map((item) => item.id)
-          .reduce(
-            (a, b) => _centre(tester, a).dy > _centre(tester, b).dy ? a : b,
-          );
-      double captionTop() => tester.getTopLeft(find.text(_captionText)).dy;
-      final start = captionTop();
-
-      await tester.tap(_bubble(lowest));
-      await tester.pump();
-      await tester.pump(AppMotion.bubblePop * 0.99);
-      final held = captionTop();
-      expect(
-        held,
-        closeTo(start, 0.01),
-        reason: 'it makes room for the popping bubble',
-      );
-
-      await tester.pump(AppMotion.bubblePop * 0.02);
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(_bubble(lowest), findsNothing);
-      expect(captionTop(), closeTo(held, 10));
-
-      await tester.pumpAndSettle();
-      expect(captionTop(), lessThan(held - 50));
-    });
-
-    _testTall('the last task dropped in the frame of its tap still pops', (
-      tester,
-    ) async {
-      final popped = <String>[];
-      await tester.pumpWidget(host(_removingOnPop([_task('a')], popped)));
-
-      await tester.tap(_bubble('a'));
-      await tester.pump();
-      await tester.pump(AppMotion.bubblePop * 0.5);
-      expect(_bubble('a'), findsOneWidget);
-      expect(_scaleOf(tester, 'a'), greaterThan(1));
-
-      await tester.pump(AppMotion.bubblePop);
-      expect(_bubble('a'), findsNothing);
-      await tester.pumpAndSettle();
-    });
-
-    _testTall('leaving the screen while a dropped bubble pops leaks nothing', (
-      tester,
-    ) async {
-      await tester.pumpWidget(host(_removingOnPop(_three(), [])));
-      await tester.tap(_bubble('a'));
-      await tester.pump();
-      await tester.pump(AppMotion.bubblePop * 0.5);
-
-      await tester.pumpWidget(host(const SizedBox()));
-      await tester.pumpAndSettle();
-    });
-
-    _testTall('once the list drops it, the others re-pack on a spring', (
-      tester,
-    ) async {
-      await tester.pumpWidget(host(_bubbles(_three())));
-      await tester.tap(_bubble('a'));
-      await tester.pumpAndSettle();
-      final before = _centre(tester, 'b');
-
-      await tester.pumpWidget(host(_bubbles(_three().sublist(1))));
-      await tester.pump(const Duration(milliseconds: 50));
-      final during = _centre(tester, 'b');
-      await tester.pumpAndSettle();
-      final after = _centre(tester, 'b');
-
-      expect(after, isNot(before));
-      expect(during, isNot(after), reason: 'it moves, it does not jump');
-      expect(_bubble('a'), findsNothing);
-    });
-
-    _testTall('a null onPop disables the bubbles', (tester) async {
+    _testTall('a screen reader tap reports the task', (tester) async {
       final handle = tester.ensureSemantics();
-      final haptics = _recordHaptics(tester);
+      final tapped = <String>[];
+      await tester.pumpWidget(host(_bubbles(_three(), onTap: tapped.add)));
+
+      tester.semantics.tap(find.semantics.byLabel('Task a, waiting 14 days'));
+      await tester.pumpAndSettle();
+
+      expect(tapped, ['a']);
+      expect(_bubble('a'), findsOneWidget);
+      handle.dispose();
+    });
+
+    _testTall('a null onTap disables the bubbles', (tester) async {
+      final handle = tester.ensureSemantics();
       await tester.pumpWidget(host(_bubbles(_three(), enabled: false)));
 
       await tester.tap(_bubble('a'));
       await tester.pumpAndSettle();
-      expect(_bubble('a'), findsOneWidget);
-      expect(haptics, isEmpty);
       final data = tester
           .getSemantics(find.bySemanticsLabel(RegExp('^Task a')))
           .getSemanticsData();
@@ -472,44 +310,51 @@ void main() {
     });
   });
 
-  group('reduce motion', () {
-    _testTall('the popped bubble only fades, over 150 ms, with no burst', (
+  group('changes', () {
+    _testTall('once the list drops a task, the others re-pack on a spring', (
       tester,
     ) async {
-      await tester.pumpWidget(host(_reduced(_bubbles(_three()))));
+      await tester.pumpWidget(host(_bubbles(_three())));
+      final before = _centre(tester, 'b');
 
-      await tester.tap(_bubble('a'));
-      await tester.pump();
-      await tester.pump(AppMotion.reducedFade ~/ 2);
-      expect(_scaleOf(tester, 'a'), 1);
-      expect(_opacityOf(tester, 'a'), closeTo(0.5, 0.1));
-      expect(_burst(tester), paintsNothing);
+      await tester.pumpWidget(host(_bubbles(_three().sublist(1))));
+      expect(_bubble('a'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 50));
+      final during = _centre(tester, 'b');
+      await tester.pumpAndSettle();
+      final after = _centre(tester, 'b');
+
+      expect(after, isNot(before));
+      expect(during, isNot(after), reason: 'it moves, it does not jump');
     });
 
-    _testTall('a dropped bubble still fades over 150 ms, then is gone', (
+    _testTall('a new bubble appears from motion.pop-from-scale', (
       tester,
     ) async {
-      final popped = <String>[];
-      await tester.pumpWidget(host(_reduced(_removingOnPop(_three(), popped))));
+      await tester.pumpWidget(host(_bubbles(_three().sublist(1))));
 
-      await tester.tap(_bubble('a'));
-      await tester.pump();
-      await tester.pump(AppMotion.reducedFade ~/ 2);
-      expect(popped, ['a']);
-      expect(_bubble('a'), findsOneWidget);
-      expect(_scaleOf(tester, 'a'), 1);
-      expect(_opacityOf(tester, 'a'), closeTo(0.5, 0.1));
-      expect(_burst(tester), paintsNothing);
+      await tester.pumpWidget(host(_bubbles(_three())));
+      expect(_scaleOf(tester, 'a'), AppMotion.popFromScale);
+      await tester.pumpAndSettle();
+      expect(_scaleOf(tester, 'a'), closeTo(1, 0.001));
+      expect(_opacityOf(tester, 'a'), closeTo(1, 0.001));
+    });
 
-      await tester.pump(AppMotion.reducedFade);
-      expect(_bubble('a'), findsNothing);
+    _testTall('leaving the screen while a new bubble appears leaks nothing', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(_bubbles(_three().sublist(1))));
+      await tester.pumpWidget(host(_bubbles(_three())));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      await tester.pumpWidget(host(const SizedBox()));
       await tester.pumpAndSettle();
     });
+  });
 
+  group('reduce motion', () {
     _testTall('the others jump to their new places', (tester) async {
       await tester.pumpWidget(host(_reduced(_bubbles(_three()))));
-      await tester.tap(_bubble('a'));
-      await tester.pumpAndSettle();
 
       await tester.pumpWidget(host(_reduced(_bubbles(_three().sublist(1)))));
       final first = _centre(tester, 'b');

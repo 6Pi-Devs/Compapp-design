@@ -21,7 +21,8 @@ const double _tileWidth = 160;
 /// overdue tile). The rings
 /// breathe and the liquid waves unless frozen, so the chips are frozen and
 /// the tiles have their tickers off: the wave stands at phase 0 and the level
-/// shows without the rise, so the goldens are deterministic.
+/// shows without the rise, so the goldens are deterministic. The pill of every
+/// tile is a button of its own, with its own spoken label; the chip has none.
 WidgetbookComponent buildItemBeacon() {
   return WidgetbookComponent(
     name: 'ItemBeacon',
@@ -149,14 +150,14 @@ Widget _free(BuildContext context, ItemBeaconSize size, {bool busy = false}) {
     statusLabel: large
         ? context.sample(en: 'Free', es: 'Libre')
         : context.sample(en: 'free', es: 'libre'),
-    semanticLabel: large
-        ? context.sample(
-            en: 'Start Oven. Hold to choose for how long.',
-            es: 'Encender Horno. Mantén pulsado para elegir cuánto tiempo.',
-          )
-        : context.sample(en: 'Oven, free', es: 'Horno, libre'),
+    semanticLabel: context.sample(en: 'Oven, free', es: 'Horno, libre'),
     onTap: () {},
     onLongPress: () {},
+    onAction: () {},
+    actionSemanticLabel: context.sample(
+      en: 'Start Oven. Hold to choose for how long.',
+      es: 'Encender Horno. Mantén pulsado para elegir cuánto tiempo.',
+    ),
     busy: busy,
     busySemanticLabel: busy ? _busyLabel(context) : null,
     size: size,
@@ -182,6 +183,11 @@ Widget _mine(BuildContext context, ItemBeaconSize size, {bool busy = false}) {
       es: 'Lavadora, en uso por ti, quedan 12 minutos',
     ),
     onTap: () {},
+    onAction: () {},
+    actionSemanticLabel: context.sample(
+      en: 'Finish Washer',
+      es: 'Terminar Lavadora',
+    ),
     busy: busy,
     busySemanticLabel: busy ? _busyLabel(context) : null,
     size: size,
@@ -217,6 +223,11 @@ Widget _others(
       es: 'Lavadora, en uso por Carlos, quedan 24 minutos',
     ),
     onTap: () {},
+    onAction: () {},
+    actionSemanticLabel: context.sample(
+      en: 'Nudge Carlos about the washer',
+      es: 'Avisar a Carlos sobre la lavadora',
+    ),
     busy: busy,
     busySemanticLabel: busy ? _busyLabel(context) : null,
     size: size,
@@ -253,6 +264,11 @@ Widget _overdue(BuildContext context, ItemBeaconSize size, {_Watch? watch}) {
       es: 'Secadora, en uso por Marta, ya debería haber terminado',
     ),
     onTap: () {},
+    onAction: () {},
+    actionSemanticLabel: context.sample(
+      en: 'Nudge Marta about the dryer',
+      es: 'Avisar a Marta sobre la secadora',
+    ),
     size: size,
     level: 0,
     holder: _marta,
@@ -319,13 +335,14 @@ const MemberView _carlos = MemberView(
 
 /// Every prop of [ItemBeacon] as a knob: the item (its name and glyph), who
 /// has it, the status line, the spoken label, whether a long press is wired,
-/// the busy state with its announced label, the size, and the props of the
-/// tile (caption, numeral, liquid level, holder, pill, overdue words, and
-/// the untracked row and its material), and the watch bell of a tile held by
-/// someone else (enabled, watching, busy, its spoken labels and the Plus word).
-/// The callbacks are plumbing: the story owns them, and a long press is an
-/// "enabled" switch because null means no secondary action. A used chip or a
-/// busy one breathes and a tile's liquid waves unless the system reduces
+/// whether the pill is a button of its own and its spoken label, the busy state
+/// with its announced label, the size, and the props of the tile (caption,
+/// numeral, liquid level, holder, pill, overdue words, and the untracked row
+/// and its material), and the watch bell of a tile held by someone else
+/// (enabled, watching, busy, its spoken labels and the Plus word). The
+/// callbacks are plumbing: the story owns them, and a long press and the pill's
+/// action are "enabled" switches because null means there is none. A used chip
+/// or a busy one breathes and a tile's liquid waves unless the system reduces
 /// motion.
 WidgetbookUseCase _playground() {
   return WidgetbookUseCase(
@@ -367,6 +384,22 @@ WidgetbookUseCase _playground() {
       final longPressEnabled = context.knobs.boolean(
         label: 'longPressEnabled',
         description: 'onLongPress is set: null means no secondary action',
+      );
+      final actionEnabled = context.knobs.boolean(
+        label: 'actionEnabled',
+        description:
+            'onAction is set: the pill of a tile is a button of its own, and '
+            'the body tap is apart from it',
+      );
+      final sampleActionLabel = context.sample(
+        en: 'Start Washer',
+        es: 'Encender Lavadora',
+      );
+      final typedActionLabel = context.textKnob(
+        'actionSemanticLabel',
+        sampleActionLabel,
+        description:
+            'Must not be empty with onAction: empty falls back to the sample',
       );
       final busy = context.knobs.boolean(
         label: 'busy',
@@ -472,6 +505,10 @@ WidgetbookUseCase _playground() {
         semanticLabel: typedLabel.isEmpty ? sampleLabel : typedLabel,
         onTap: () {},
         onLongPress: longPressEnabled ? () {} : null,
+        onAction: actionEnabled ? () {} : null,
+        actionSemanticLabel: typedActionLabel.isEmpty
+            ? sampleActionLabel
+            : typedActionLabel,
         busy: busy,
         busySemanticLabel: typedBusyLabel.isEmpty
             ? sampleBusyLabel

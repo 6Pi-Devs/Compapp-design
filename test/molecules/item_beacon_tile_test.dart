@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:compapp_design/compapp_design.dart';
 import 'package:compapp_design/src/foundation/glass_surface.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +13,7 @@ import '../helpers/host.dart';
 
 const _spoken = 'Washer, in use by Carlos, 24 minutes left';
 const _watchSpoken = 'Tell me when it is free';
+const _actionSpoken = 'Finish Washer. Hold to choose for how long.';
 const _width = 160.0;
 
 const _carlos = MemberView(
@@ -34,6 +36,7 @@ Widget _tile({
   String? overdueLabel,
   VoidCallback? onTap,
   VoidCallback? onLongPress,
+  VoidCallback? onAction,
   bool busy = false,
   ItemBeaconSize size = ItemBeaconSize.large,
   bool tracked = true,
@@ -56,6 +59,8 @@ Widget _tile({
   semanticLabel: _spoken,
   onTap: onTap ?? () {},
   onLongPress: onLongPress,
+  onAction: onAction,
+  actionSemanticLabel: onAction == null ? null : _actionSpoken,
   busy: busy,
   busySemanticLabel: busy ? 'Updating' : null,
   caption: caption,
@@ -859,6 +864,289 @@ void main() {
       );
       expect(() => beacon(label: 'Tell me', plus: ''), throwsAssertionError);
       expect(beacon(label: 'Tell me'), isA<ItemBeacon>());
+    });
+  });
+
+  group('action', () {
+    setUpAll(loadBundledFonts);
+
+    Finder body() => find.byKey(const Key('item.beacon.washer'));
+    Finder action() => find.byKey(const Key('item.beacon.washer.action'));
+
+    /// The drawn pill: inside the pill button, or the one of the tile.
+    Rect pill(WidgetTester tester, {bool button = true}) => tester.getRect(
+      find
+          .ancestor(
+            of: button
+                ? find.descendant(of: action(), matching: find.text('Go'))
+                : find.text('Go'),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+
+    testWidgets('a tap on the body calls only onTap, a tap on the pill only '
+        'onAction, its 48 hit area included', (tester) async {
+      var taps = 0;
+      var actions = 0;
+      await tester.pumpWidget(
+        hosted(_tile(onTap: () => taps++, onAction: () => actions++)),
+      );
+
+      await tester.tapAt(tester.getTopLeft(body()) + const Offset(12, 100));
+      await tester.pump();
+      expect((taps, actions), (1, 0));
+
+      await tester.tap(action());
+      await tester.pump();
+      expect((taps, actions), (1, 1));
+
+      final drawn = pill(tester);
+      for (final edge in [
+        drawn.topCenter - const Offset(0, 1),
+        drawn.bottomCenter + const Offset(0, 1),
+      ]) {
+        await tester.tapAt(edge);
+        await tester.pump();
+      }
+      expect((taps, actions), (1, 3));
+      final target = tester.getSize(action());
+      expect(target.height, greaterThanOrEqualTo(AppSizes.minTarget));
+      expect(target.width, greaterThanOrEqualTo(AppSizes.minTarget));
+    });
+
+    testWidgets("a long press is the pill's, never the body's", (tester) async {
+      var longs = 0;
+      var actions = 0;
+      await tester.pumpWidget(
+        hosted(_tile(onLongPress: () => longs++, onAction: () => actions++)),
+      );
+
+      await tester.longPressAt(
+        tester.getTopLeft(body()) + const Offset(12, 100),
+      );
+      await tester.pump();
+      expect(longs, 0);
+
+      await tester.longPress(action());
+      await tester.pump();
+      expect((longs, actions), (1, 0));
+    });
+
+    testWidgets('a beacon with no pill ignores onAction and keeps its long '
+        'press', (tester) async {
+      final cases = <String, Widget Function(VoidCallback, VoidCallback)>{
+        'chip': (long, act) => _tile(
+          size: ItemBeaconSize.regular,
+          onLongPress: long,
+          onAction: act,
+        ),
+        'untracked': (long, act) =>
+            _tile(tracked: false, onLongPress: long, onAction: act),
+        'no label': (long, act) =>
+            _tile(actionLabel: null, onLongPress: long, onAction: act),
+      };
+      for (final MapEntry(key: name, value: beacon) in cases.entries) {
+        var longs = 0;
+        var actions = 0;
+        await tester.pumpWidget(hosted(beacon(() => longs++, () => actions++)));
+
+        expect(action(), findsNothing, reason: name);
+        await tester.longPress(body());
+        await tester.pump();
+        expect((longs, actions), (1, 0), reason: name);
+      }
+    });
+
+    testWidgets('the pill is drawn where it is without onAction, in a '
+        'stretched tile and at large text too', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final (height, scale) in [(null, 1.0), (400.0, 1.0), (null, 2.0)]) {
+        final reason = 'height $height at ${scale}x';
+        Widget sized(Widget tile) => hosted(
+          SizedBox(height: height, child: tile),
+          textScale: scale,
+        );
+
+        await tester.pumpWidget(sized(_tile()));
+        final drawn = pill(tester, button: false);
+        final tile = tester.getRect(body());
+
+        await tester.pumpWidget(sized(_tile(onAction: () {})));
+        expect(tester.takeException(), isNull, reason: reason);
+        expect(pill(tester), drawn, reason: reason);
+        expect(tester.getRect(body()), tile, reason: reason);
+        expect(pill(tester).center, tester.getCenter(action()), reason: reason);
+      }
+    });
+
+    testWidgets('each has its own press feedback: a press on the pill leaves '
+        'the tile at rest, a press on the body leaves the pill', (
+      tester,
+    ) async {
+      await tester.pumpWidget(hosted(_tile(onAction: () {})));
+      final tile = tester.getRect(body()).width;
+      final button = tester.getRect(action()).width;
+
+      final onPill = await tester.startGesture(tester.getCenter(action()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getRect(body()).width, tile);
+      expect(tester.getRect(action()).width, lessThan(button));
+      await onPill.up();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final onBody = await tester.startGesture(
+        tester.getTopLeft(body()) + const Offset(12, 100),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final scale = tester.getRect(body()).width / tile;
+      expect(scale, lessThan(1));
+      expect(
+        tester.getRect(action()).width / button,
+        moreOrLessEquals(scale, epsilon: 0.001),
+        reason: 'the pill only moves with its tile',
+      );
+      await onBody.up();
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('a screen reader reaches both buttons, each with its own '
+        'label and tap; the long press is on the pill', (tester) async {
+      final handle = tester.ensureSemantics();
+      var taps = 0;
+      var actions = 0;
+      var longs = 0;
+      await tester.pumpWidget(
+        hosted(
+          _tile(
+            onTap: () => taps++,
+            onAction: () => actions++,
+            onLongPress: () => longs++,
+          ),
+        ),
+      );
+
+      expect(semanticsLabels(tester), [_spoken, _actionSpoken]);
+      expect(
+        tester.getSemantics(body()),
+        isSemantics(
+          label: _spoken,
+          isButton: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasLongPressAction: false,
+        ),
+      );
+      expect(
+        tester.getSemantics(action()),
+        isSemantics(
+          label: _actionSpoken,
+          isButton: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasLongPressAction: true,
+        ),
+      );
+
+      tester.semantics.tap(find.semantics.byLabel(_spoken));
+      expect((taps, actions, longs), (1, 0, 0));
+      tester.semantics.tap(find.semantics.byLabel(_actionSpoken));
+      expect((taps, actions, longs), (1, 1, 0));
+      tester.semantics.longPress(find.semantics.byLabel(_actionSpoken));
+      expect((taps, actions, longs), (1, 1, 1));
+      handle.dispose();
+    });
+
+    testWidgets('busy makes the pill inert by pointer and by semantic action, '
+        'and keeps its focus', (tester) async {
+      final handle = tester.ensureSemantics();
+      var calls = 0;
+      Widget tile({required bool busy}) => hosted(
+        _tile(
+          busy: busy,
+          onTap: () => calls++,
+          onAction: () => calls++,
+          onLongPress: () => calls++,
+        ),
+      );
+      FocusNode focused() => FocusManager.instance.primaryFocus!;
+
+      await tester.pumpWidget(tile(busy: false));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final node = focused();
+      final idle = tester.getRect(action());
+
+      await tester.pumpWidget(tile(busy: true));
+      await tester.tap(action(), warnIfMissed: false);
+      await tester.longPress(action(), warnIfMissed: false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      for (final gesture in [SemanticsAction.tap, SemanticsAction.longPress]) {
+        tester.semantics.performAction(
+          find.semantics.byLabel(_actionSpoken),
+          gesture,
+          checkForAction: false,
+        );
+      }
+      await tester.pump();
+
+      expect(calls, 0);
+      expect(focused(), node);
+      expect(tester.getRect(action()), idle);
+      handle.dispose();
+    });
+
+    testWidgets('the keyboard goes from the body to the bell to the pill, and '
+        'each runs its own', (tester) async {
+      final calls = <String>[];
+      await tester.pumpWidget(
+        hosted(
+          _tile(
+            onTap: () => calls.add('body'),
+            onWatch: () => calls.add('bell'),
+            onAction: () => calls.add('pill'),
+          ),
+        ),
+      );
+
+      for (var i = 0; i < 3; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      expect(calls, ['body', 'bell', 'pill']);
+    });
+
+    test('a pill button without a spoken label is a mistake', () {
+      for (final label in [null, '']) {
+        expect(
+          () => ItemBeacon(
+            item: const ItemView(
+              id: 'washer',
+              name: 'Washer',
+              icon: AppIcons.washer,
+            ),
+            status: ItemStatus.free,
+            statusLabel: 'Free',
+            semanticLabel: _spoken,
+            onTap: () {},
+            onAction: () {},
+            actionSemanticLabel: label,
+          ),
+          throwsAssertionError,
+        );
+      }
     });
   });
 
