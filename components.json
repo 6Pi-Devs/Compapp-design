@@ -936,13 +936,15 @@
         "onTap is optional: without it the tile is plain, as before. With it the tile node itself is the button (label, button role, tap action and focus all on the one node) and the beacons are its children, so a screen reader meets the room first and its items inside it. The focus ring is 2 px of ink outside the shape, drawn only for the tile that holds the primary focus (not while a beacon does) and only in keyboard mode; the press layer is the surface state layer (8%) over the wall. A press that starts on a beacon is the beacon's: the tile shows no press layer for it, from the first moment to the release (a Listener around each beacon, as Material's markChildInkResponsePressed does). The node also has the focus action (not on iOS), so screen-reader focus moves the input focus. Going from no onTap to one, or back, remounts the tile and drops its focus. A parent that clips needs 2 px of room, and a neighbor must not paint over the ring.",
         "The contract state archived is not drawn: the board shows no archived tile.",
         "RoomDrawBoard is the one reader left (the draw form). FloorplanMap, which used the plain tile with beacons and onTap, is removed (Compapp-design#75); the states away and occupied, beacons and onTap stay public until the draw tile is re-skinned.",
-        "The contract variant draw is the draw prop, not a manifest variant: the form only makes sense for a bedroom that receives people (home) or stays empty (free), and a variant here would need a fixed use case for away and occupied too, which a draw never produces. RoomDrawBoard shows it in both states, and the draw tests of this molecule cover all four. In the draw form the caption moves from under the name to the bottom line beside the pebbles; the wall, the edge, the lock and the semantics are the same, and a debug assert says the spoken label holds the visible name and that there are no beacons. Nothing changes for a tile without draw."
+        "The contract variant draw is the draw prop, not a manifest variant: the form only makes sense for a bedroom that receives people (home) or stays empty (free), and a variant here would need a fixed use case for away and occupied too, which a draw never produces. RoomDrawBoard shows it in both states, and the draw tests of this molecule cover all four. In the draw form the caption moves from under the name to the bottom line beside the pebbles; the wall, the edge, the lock and the semantics are the same, and a debug assert says the spoken label holds the visible name and that there are no beacons. Nothing changes for a tile without draw.",
+        "The text is inset by half of radius.tile at the sides, so it clears the rounded corners; in the draw form the pebbles share that inset with their caption, and in the other form the pebbles and the beacons sit closer to the edge. The lock of an occupied tile drops under the name when the two do not fit on one line, so the name is not cut. Story tile-draw shows the draw form."
       ],
       "stories": [
         "Molecules/RoomTile/tile-home",
         "Molecules/RoomTile/tile-away",
         "Molecules/RoomTile/tile-occupied",
-        "Molecules/RoomTile/tile-free"
+        "Molecules/RoomTile/tile-free",
+        "Molecules/RoomTile/tile-draw"
       ]
     },
     {

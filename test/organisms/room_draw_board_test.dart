@@ -10,6 +10,7 @@ import '../helpers/bundled_fonts.dart';
 import '../helpers/contrast.dart';
 import '../helpers/host.dart';
 import '../helpers/painted_color.dart';
+import '../helpers/rounded_outline.dart';
 import '../helpers/word_breaks.dart';
 
 const _ana = MemberView(
@@ -775,6 +776,15 @@ void main() {
             }
             final grid = tester.getRect(_k('roomDraw.draw-1'));
             for (final id in ['b1', 'b2', 'b3', 'b4']) {
+              expectClearOfTileOutline(
+                tester,
+                tile: _tile(id),
+                content: find.descendant(
+                  of: _tile(id),
+                  matching: find.byType(Text),
+                ),
+                reason: '$id at ${scale}x in ${direction.name}',
+              );
               final item = tester.getRect(_item(id));
               expect(item.left, greaterThanOrEqualTo(grid.left - 0.01));
               expect(item.right, lessThanOrEqualTo(grid.right + 0.01));
