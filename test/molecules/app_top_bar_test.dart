@@ -1283,6 +1283,46 @@ void main() {
       }
     });
 
+    testWidgets('a long name in the greeting shrinks it instead of '
+        'breaking, and the buttons stay', (tester) async {
+      const greeting = 'Buenas noches, Bartholomew';
+      double shrink() =>
+          tester.getRect(_key('title')).width /
+          tester.getSize(_key('title')).width;
+
+      for (final textScale in [1.15, 1.29, 3.1]) {
+        for (final direction in TextDirection.values) {
+          await tester.pumpWidget(
+            barHost(
+              _home(title: greeting),
+              width: 320,
+              textScale: textScale,
+              direction: direction,
+            ),
+          );
+
+          final reason = '$textScale $direction';
+          final title = tester.getRect(_key('title'));
+          final bell = tester.getRect(_key('activity'));
+          expect(tester.takeException(), isNull, reason: reason);
+          expectNoMidWordBreaks(tester, _key('title'), reason: reason);
+          expect(shrink(), lessThan(1), reason: reason);
+          expect(
+            bell.top,
+            textScale < 1.3
+                ? lessThan(title.bottom)
+                : greaterThanOrEqualTo(title.bottom),
+            reason: reason,
+          );
+          expect(title.overlaps(bell), isFalse, reason: reason);
+        }
+      }
+
+      await tester.pumpWidget(barHost(_home(title: 'Hola, Ana'), width: 320));
+
+      expect(shrink(), 1);
+    });
+
     testWidgets(
       'no word of the title or subtitle breaks at 1.0x, 1.3x or 2.0x',
       (tester) async {
@@ -1526,8 +1566,43 @@ void main() {
       handle.dispose();
     });
 
-    group('a long word of the title', () {
+    group('a long word of the title or subtitle', () {
       setUpAll(loadBundledFonts);
+
+      testWidgets('of the subtitle moves the buttons under it too', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          barHost(
+            AppTopBar.tab(
+              title: 'Tasks',
+              subtitle: 'Electroencefalografistas',
+              actions: [
+                for (final id in ['0', '1'])
+                  TopBarAction(
+                    id: id,
+                    icon: AppIcons.add,
+                    semanticLabel: id,
+                    onPressed: _noop,
+                  ),
+              ],
+            ),
+            width: 320,
+            textScale: 1.29,
+          ),
+        );
+
+        expectNoMidWordBreaks(tester, _key('subtitle'));
+        expect(
+          tester.getSize(_key('title')).width,
+          lessThan(tester.getSize(_key('subtitle')).width),
+          reason: 'the title alone would fit beside them',
+        );
+        expect(
+          tester.getRect(_key('action.0')).top,
+          greaterThanOrEqualTo(tester.getRect(_key('subtitle')).bottom),
+        );
+      });
 
       AppTopBar calendar({int actions = 0}) => AppTopBar.tab(
         title: 'Calendario',
@@ -1585,16 +1660,40 @@ void main() {
         }
       });
 
-      testWidgets('is never shrunk beside the buttons', (tester) async {
-        await tester.pumpWidget(
-          barHost(calendar(actions: 3), width: 320, textScale: 1.2),
-        );
+      testWidgets('moves the buttons under it instead of breaking or '
+          'shrinking', (tester) async {
+        for (final direction in TextDirection.values) {
+          await tester.pumpWidget(
+            barHost(calendar(actions: 1), width: 320, direction: direction),
+          );
 
-        expect(shrink(tester), 1);
-        expect(
-          tester.getRect(_key('title')).right,
-          lessThan(tester.getRect(_key('action.0')).left),
-        );
+          expect(
+            tester.getRect(_key('action.0')).top,
+            lessThan(tester.getRect(_key('title')).bottom),
+            reason: 'beside a title that fits, $direction',
+          );
+
+          for (final textScale in [1.15, 1.29]) {
+            await tester.pumpWidget(
+              barHost(
+                calendar(actions: 1),
+                width: 320,
+                textScale: textScale,
+                direction: direction,
+              ),
+            );
+
+            final reason = '$textScale $direction';
+            expect(tester.takeException(), isNull, reason: reason);
+            expectNoMidWordBreaks(tester, _key('title'), reason: reason);
+            expect(shrink(tester), 1, reason: reason);
+            expect(
+              tester.getRect(_key('action.0')).top,
+              greaterThanOrEqualTo(tester.getRect(_key('title')).bottom),
+              reason: reason,
+            );
+          }
+        }
       });
 
       testWidgets('keeps its size while it fits', (tester) async {

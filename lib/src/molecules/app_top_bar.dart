@@ -48,9 +48,9 @@ enum AppTopBarVariant { home, pushed, tab }
 ///
 /// [AppTopBar.tab] is the bar of the other tabs: the title, an optional
 /// subtitle and up to three [actions], round buttons of `size.float-button`
-/// (48), Glass unless an action is primary. When the title has the width of
-/// the bar (no actions, or from a text scale of 1.3, with the buttons under
-/// it), a word wider than that shrinks the title just enough to fit, so no
+/// (48), Glass unless an action is primary. The actions move under the title
+/// when a word of the title or the subtitle does not fit beside them. A word
+/// of the title wider than the whole bar shrinks it just enough to fit, so no
 /// word breaks.
 ///
 /// [AppTopBar.pushed] shows a round Glass back button beside the title and, at
@@ -88,11 +88,12 @@ enum AppTopBarVariant { home, pushed, tab }
 /// padding, as Material's `AppBar` does, so it needs no `SafeArea` above it.
 ///
 /// Text grows with the system text scale, so a long title wraps onto more lines
-/// and the bar grows with it. The one limit is the title of the pushed and tab
-/// bars, which grows no further than its longest word fits the width of the
-/// bar. From a scale of 1.3 the round buttons of the bars, back aside, move to
-/// a row of their own under the title, so the title keeps the width instead of
-/// breaking inside its words.
+/// and the bar grows with it. The one limit is the title, which grows no
+/// further than its longest word fits the width it has: that of the bar on the
+/// pushed and tab bars, and on the home bar what its buttons leave, as they do
+/// not move for a word of the greeting. From a scale of 1.3 the round buttons
+/// of the bars, back aside, move to a row of their own under the title, so the
+/// title keeps the width instead of breaking inside its words.
 /// The count badge of the bell grows to the side of the glyph, never over it,
 /// and the bell takes the room it needs.
 class AppTopBar extends StatelessWidget {
@@ -241,19 +242,12 @@ class AppTopBar extends StatelessWidget {
       key: const Key('topBar.title'),
       style: _titleStyle.copyWith(color: scheme.onSurface),
     );
-    // Only where the title has the whole width: beside the buttons of a tab
-    // bar it would shrink while a full row is still to be had.
-    final shrinks = switch (variant) {
-      AppTopBarVariant.home => false,
-      AppTopBarVariant.pushed => true,
-      AppTopBarVariant.tab => actions.isEmpty || _largeText(context),
-    };
     final heading = Semantics(
       container: true,
       header: true,
       namesRoute: namesRoute,
       sortKey: const OrdinalSortKey(0),
-      child: shrinks ? FitWord(child: text) : text,
+      child: FitWord(child: text),
     );
 
     return Semantics(
@@ -329,6 +323,14 @@ class AppTopBar extends StatelessWidget {
       ),
       child: row == null
           ? Align(alignment: AlignmentDirectional.centerStart, child: titles)
+          : variant == AppTopBarVariant.tab
+          ? TitleButtons(
+              title: titles,
+              trailing: row,
+              stacked: stacked,
+              spacing: _gap,
+              textDirection: Directionality.of(context),
+            )
           : stacked
           ? Column(
               mainAxisSize: MainAxisSize.min,
